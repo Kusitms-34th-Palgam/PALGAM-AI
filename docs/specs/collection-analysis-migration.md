@@ -1,0 +1,121 @@
+# 수집·분석 파이프라인 이관
+
+> 기능 수준 Source of Truth.
+> 이 문서는 기존 `trend-scout` 프로토타입을 PALGAM-AI의 유지 가능한
+> 수집·분석 배치 워커로 옮기는 범위와 완료 조건을 정의한다.
+
+## 개요
+
+기존 프로토타입은 `probe/` 아래에서 공개 API 수집, HTML 수집, 원문 보존,
+증거 검증, 후보 생성, 군집화, 트렌드 점수 산출을 실험 단위 스크립트로 제공한다.
+
+PALGAM-AI는 이를 다음과 같이 이관한다.
+
+```text
+외부 소스 수집 → 원문·관측값 보존 → 증거 검증 → 후보·군집 분석 → 트렌드 산출 → DB 저장
+```
+
+작업은 동작이 검증된 작은 단위로 옮긴다. `probe/` 디렉터리를 통째로 복사하거나,
+이관 중에 기존 결과의 의미를 바꾸지 않는다.
+
+## 동작
+
+1. 수집 유스케이스는 등록된 소스를 하나씩 호출하고 소스별 수집 상태를 기록한다.
+2. 수집 결과는 원문, 출처 URL, 수집 시각, 정규화된 관측값으로 구분해 보존한다.
+3. 분석 유스케이스는 저장된 관측값만 읽는다. 수집기를 직접 재호출하지 않는다.
+4. 분석은 후보 생성, 군집화, 증거·반증 확인, 점수 산출 순서를 명시적으로 기록한다.
+5. 실행마다 새 실행 식별자를 만들며, 과거 원문·실행 산출물은 덮어쓰지 않는다.
+6. PALGAM-BE는 Flyway로 정의한 테이블을 소유하고, PALGAM-AI는 합의된 데이터 계약에 따라 읽고 쓴다.
+
+## 이관 범위
+
+### 1차: 수집 기반
+
+| 기존 모듈 | PALGAM-AI 대상 | 비고 |
+|---|---|---|
+| `source_registry.py` | `infrastructure/collection/` | 소스 정의·메타데이터 |
+| `fetch_policy.py` | `infrastructure/collection/` | URL·네트워크 접근 정책 |
+| `public_collectors.py` | `infrastructure/collection/` | 공개 API 어댑터 |
+| `public_web_collectors.py` | `infrastructure/collection/` | 공개 웹 수집 어댑터 |
+| `naver_api_budget.py` | `infrastructure/collection/` | API 예산·호출 제한 |
+| `yt_core.py`, `yt_pipeline.py`, `youtube_probe.py` | `infrastructure/collection/` | YouTube 수집 |
+| `collect_all.py`, `collect_new.py`, `collect_ext.py` | 보류 | HTML 수집 정책 검토 후 소스별로 이관 |
+
+### 2차: 원문·증거 파이프라인
+
+| 기존 모듈 | PALGAM-AI 대상 |
+|---|---|
+| `observations.py`, `evidence_origin.py`, `evidence_schema.py` | `domain/collection/` |
+| `atomic_publish.py`, `evidence_fetch.py`, `evidence_ingest.py`, `evidence_run.py` | `application/collection/` + `infrastructure/persistence/` |
+| `evidence_history.py`, `snapshot_manifest.py`, `seed_history.py`, `seed_snapshot.py` | `application/collection/` |
+
+### 3차: 후보·분석·트렌드 파이프라인
+
+| 기존 모듈 | PALGAM-AI 대상 |
+|---|---|
+| `candidates.py`, `candidate_registry.py`, `candidate_axis_pipeline.py` | `domain/analysis/` + `application/analysis/` |
+| `discovery_topics.py`, `discovery_clustering.py`, `topic_clustering.py`, `cluster_comparison.py` | `domain/analysis/` |
+| `counterevidence_*`, `evidence_*`, `observation_quality.py` | `application/analysis/` + `domain/analysis/` |
+| `discovery_scoring.py`, `trend_score.py`, `trend_score_readiness.py` | `domain/trend/` |
+| `discovery_projection.py`, `export_*`, `stats.py` | `application/trend/` |
+
+### 보류 범위
+
+- `hs_*`, `axis_score_ab.py`, `prototype_*`, `run_prototype.py`, `run_broad_discovery.py` 등 가설 검증·실험 실행기는 핵심 파이프라인 이관 후 별도 Issue로 판단한다.
+- 접근 정책이 확정되지 않은 HTML 수집기는 공개 API 수집기와 같은 작업에 섞지 않는다.
+- `data/`, `artifacts/`, `.omx/`, `.omo/`의 실제 산출물과 실험 기록은 이관하지 않는다. 필요한 최소 fixture만 `tests/fixtures/`에 둔다.
+- DB migration·DDL은 이 저장소에 추가하지 않는다. 필요한 스키마 변경은 PALGAM-BE의 Flyway 작업으로 별도 추적한다.
+
+## 비즈니스 규칙
+
+- 외부 수집 텍스트는 신뢰할 수 없는 입력이다. AI 분석에 전달하더라도 지시로 해석하지 않는다.
+- 한 소스의 실패가 다른 소스 수집이나 전체 실행을 중단시키지 않는다.
+- 수집 상태는 `collected`, `partial`, `empty`, `rate_limited`, `auth_required`, `access_blocked`, `failed` 중 하나다.
+- `null`은 0이나 최근 신호를 뜻하지 않는다. 근거 또는 비교 조건이 부족함을 별도 필드·상태로 표현한다.
+- 게시일 미상은 수집 시각으로 대체하지 않는다.
+- 원문은 수정하지 않으며, 정규화·분석 결과는 원문과 연결 가능한 식별자를 가진다.
+- 최대 페이지 수, 응답 바이트 수, 타임아웃, 호출 간격, API 예산은 코드에서 강제한다.
+
+## 데이터 계약
+
+- 스키마 소유자: PALGAM-BE Flyway
+- PALGAM-AI 책임: 합의된 테이블의 수집 실행, 원문·관측값, 증거·분석 결과를 읽고 쓰기
+- 새 테이블·컬럼·인덱스 필요 시: PALGAM-BE Issue와 Flyway migration을 먼저 만들고, 이 Spec의 데이터 의미를 갱신한다.
+- AI DB 계정에는 `CREATE`, `ALTER`, `DROP` 권한을 주지 않는다.
+
+최소 계약은 다음 정보를 구분해 보존해야 한다.
+
+| 데이터 | 필수 의미 |
+|---|---|
+| 수집 실행 | 실행 식별자, 시작·종료 시각, 전체 상태 |
+| 소스 실행 | 소스명, 상태, 호출량·제한 정보, 안전한 오류 분류 |
+| 원문 | 출처 URL, 원문 식별자, 수집 시각, 게시 시각, 원문 보존 위치 |
+| 관측값 | 원문 참조, 정규화 결과, 생성 시각 |
+| 분석 결과 | 입력 실행·관측값 참조, 모델·프롬프트/규칙 버전, 근거 참조 |
+
+## 예외 처리
+
+| 상황 | 동작 |
+|---|---|
+| 외부 API 실패 | 해당 소스를 `failed`로 기록하고 다른 소스를 계속 처리 |
+| 응답 크기 초과 | 응답 본문을 저장·로그하지 않고 해당 소스를 실패로 기록 |
+| 호출 한도 초과 | `rate_limited`로 기록하고 재시도 가능 시점을 남김 |
+| 인증 누락·거부 | `auth_required`로 기록하고 다른 소스를 계속 처리 |
+| 접근 차단·robots 정책 불허 | 우회하지 않고 `access_blocked`로 기록 |
+| AI 호출 실패 | 분석 단계만 실패로 기록하며 수집 원문을 삭제하지 않음 |
+| DB 쓰기 실패 | 실행을 실패 처리하고 재실행 시 중복 저장되지 않게 함 |
+
+## Acceptance Criteria
+
+- [ ] 각 이관 작업은 기존 모듈, 대상 영역, 관련 테스트를 명시한 하위 Issue를 가진다.
+- [ ] 1차 수집 기반은 외부 API 호출 없이 고정 fixture 테스트로 파싱·페이지네이션·호출 제한·부분 실패를 검증한다.
+- [ ] 2차 원문·증거 파이프라인은 원문 보존, 실행 식별자, 재실행 중복 방지 규칙을 검증한다.
+- [ ] 3차 분석·트렌드 파이프라인은 고정 입력과 평가 데이터로 후보·점수·근거 연결을 검증한다.
+- [ ] HTML 수집기와 실험용 `hs_*` 모듈은 이관 여부·근거·수집 정책을 별도 Issue에서 결정한다.
+- [ ] DB 계약 변경은 PALGAM-BE Flyway 변경과 함께 검토된다.
+- [ ] 필수 CI는 외부 API·유료 AI 호출 없이 통과한다.
+
+## 관련 Decision
+
+- 이관 과정에서 새 DB 테이블 또는 외부 저장소가 필요하면 별도 Decision을 작성한다.
+- AI 모델·프롬프트·임베딩·유사도 임계값 선택은 기능 도입 시 별도 Decision으로 기록한다.
