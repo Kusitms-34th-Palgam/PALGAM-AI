@@ -1,0 +1,51 @@
+name: Feature
+description: 새로운 기능 단위 작업
+title: "feat: "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 기능 설명
+      description: 어떤 문제를 해결하고 어떤 기능을 제공하는지 작성
+    validations:
+      required: true
+
+  - type: textarea
+    id: spec
+    attributes:
+      label: 관련 문서
+      description: 관련 PRD / Spec / Decision 경로. Spec이 없으면 작성 필요 여부를 함께 적는다.
+      placeholder: |
+        - docs/specs/trend-collection.md
+        - docs/decisions/001-source-access-policy.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: 범위
+      value: |
+        - [ ] 작업 내용 1
+        - [ ] 작업 내용 2
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 완료 조건
+      description: 기능 전체의 Acceptance Criteria. 하위 작업 완료만으로는 종료하지 않는다.
+      value: |
+        - [ ] 기능 동작 확인
+        - [ ] 검증 완료
+        - [ ] 필요한 문서 반영
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: 참고
+      description: 화면, 기획, 레퍼런스

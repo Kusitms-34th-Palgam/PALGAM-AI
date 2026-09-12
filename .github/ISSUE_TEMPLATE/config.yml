@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 개발 원칙
+    url: https://github.com/Kusitms-34th-Palgam/PALGAM-AI/blob/main/docs/GROUND_RULES.md
+    about: 문서 기준, 아키텍처 경계, 검증 기준
+  - name: 작업 절차
+    url: https://github.com/Kusitms-34th-Palgam/PALGAM-AI/blob/main/CONTRIBUTING.md
+    about: 브랜치, 커밋, PR, 리뷰 절차

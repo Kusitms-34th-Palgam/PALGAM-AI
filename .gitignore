@@ -1,0 +1,37 @@
+### Python build and test output ###
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+### Virtual environments ###
+.venv/
+venv/
+
+### Secrets ###
+# 인증정보는 절대 커밋하지 않는다. .env.example만 추적한다.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+### Runtime data ###
+# 실제 수집 원문과 실행 산출물은 Git이 아닌 운영 저장소에 보관한다.
+data/
+artifacts/
+logs/
+
+### IDE ###
+.idea/
+.vscode/
+*.iml
