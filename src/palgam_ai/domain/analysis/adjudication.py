@@ -1,0 +1,53 @@
+"""Evidence adjudication contracts with no dependency on an LLM SDK or storage."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from palgam_ai.domain.analysis.candidates import EvidenceAxis
+
+
+class EvidenceStance(StrEnum):
+    SUPPORT = "support"
+    COUNTER = "counter"
+    CONTEXT = "context"
+
+
+class SourceRole(StrEnum):
+    DISCOVERY = "discovery"
+    INTERESTED = "interested"
+    THIRD_PARTY = "third_party"
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceDocument:
+    """One preserved original document supplied as untrusted text to a model."""
+
+    document_id: str
+    source_url: str
+    content: str
+    content_sha256: str
+    source_role: SourceRole
+
+
+@dataclass(frozen=True, slots=True)
+class AcceptedJudgment:
+    """A proposal that passed deterministic attribution and identity checks."""
+
+    candidate_id: str
+    document_id: str
+    document_sha256: str
+    axis: EvidenceAxis
+    stance: EvidenceStance
+    quote: str
+    source_role: SourceRole
+
+
+@dataclass(frozen=True, slots=True)
+class AdjudicationResult:
+    """Valid proposals and rejected proposal count; failures do not erase source text."""
+
+    accepted: tuple[AcceptedJudgment, ...]
+    rejected_count: int
+    error_category: str | None = None
