@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from palgam_ai.domain.analysis.clustering import CandidateCluster
 from palgam_ai.domain.analysis.scoring import CandidateScore
@@ -77,7 +78,7 @@ class AnalysisBatch:
         for item in self._inputs.load_inputs(source_run_id):
             score, cluster = self._processor.process(item)
             result = AnalysisResultRecord(
-                result_id=uuid4(),
+                result_id=_result_id(source_run_id, item, rule_version, model_version, prompt_version),
                 source_run_id=source_run_id,
                 candidate_id=item.candidate_id,
                 score=score,
@@ -90,3 +91,26 @@ class AnalysisBatch:
             self._results.save_if_absent(result)
             saved.append(result)
         return tuple(saved)
+
+
+def _result_id(
+    source_run_id: UUID,
+    item: AnalysisInput,
+    rule_version: str,
+    model_version: str | None,
+    prompt_version: str | None,
+) -> UUID:
+    """Derive a stable idempotency key from every versioned input to a result."""
+
+    payload = {
+        "candidate_id": item.candidate_id,
+        "input_observation_ids": sorted(item.input_observation_ids),
+        "model_version": model_version,
+        "prompt_version": prompt_version,
+        "rule_version": rule_version,
+        "source_run_id": str(source_run_id),
+    }
+    return uuid5(
+        NAMESPACE_URL,
+        "palgam-ai.analysis-result:" + json.dumps(payload, ensure_ascii=True, separators=(",", ":"), sort_keys=True),
+    )

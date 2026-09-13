@@ -21,13 +21,13 @@ ROLE_WEIGHT = {SourceRole.THIRD_PARTY: 1.0, SourceRole.INTERESTED: 0.6, SourceRo
 def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: float | None = None) -> CandidateScore:
     """Calculate only from accepted evidence; absent evidence is never converted to zero."""
 
-    all_evidence = tuple(evidence)
+    all_evidence = tuple(item for item in evidence if item.source_role is not SourceRole.DISCOVERY)
     pain = _for_axis(all_evidence, EvidenceAxis.PAIN)
     market = _deduplicated_market(all_evidence)
     demand = _strength(pain)
     market_score = _strength(market)
     direct_demand = _strength(_direct(pain))
-    direct_market = _strength(_direct(market, allow_interested=True))
+    direct_market = _strength(_direct(market))
     technology_gate = _technology_gate(_for_axis(all_evidence, EvidenceAxis.TECHNOLOGY))
     attention = _for_axis(all_evidence, EvidenceAxis.ATTENTION)
     momentum_state = "MEASURED" if attention_growth is not None else "SNAPSHOT_ONLY" if attention else "UNOBSERVED"
@@ -107,7 +107,7 @@ def _direct(evidence: tuple[ScoringEvidence, ...], *, allow_interested: bool = F
 
 
 def _technology_gate(evidence: tuple[ScoringEvidence, ...]) -> str:
-    direct = _direct(evidence, allow_interested=True)
+    direct = _direct(evidence)
     if any(item.stance is EvidenceStance.SUPPORT for item in direct):
         return "PASS"
     if any(item.stance is EvidenceStance.COUNTER for item in direct):

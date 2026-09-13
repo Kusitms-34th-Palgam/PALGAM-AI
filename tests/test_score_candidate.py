@@ -50,3 +50,35 @@ def test_missing_evidence_is_insufficient_not_zero() -> None:
     assert score.market is None
     assert score.overall is None
     assert score.readiness is EvidenceReadiness.INSUFFICIENT
+
+
+def test_discovery_evidence_never_creates_an_exploration_or_direct_score() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "search-pain", SourceRole.DISCOVERY),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "search-market", SourceRole.DISCOVERY),
+        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "search-tech", SourceRole.DISCOVERY),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.demand is None
+    assert score.market is None
+    assert score.overall is None
+    assert score.direct_overall is None
+    assert score.readiness is EvidenceReadiness.INSUFFICIENT
+
+
+def test_interested_market_evidence_is_not_direct_ready_without_third_party_evidence() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain", SourceRole.THIRD_PARTY),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "brand-market", SourceRole.INTERESTED),
+        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "brand-tech", SourceRole.INTERESTED),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.overall is not None
+    assert score.direct_market is None
+    assert score.direct_overall is None
+    assert score.readiness is EvidenceReadiness.PROVISIONAL
+    assert score.technology_gate == "HOLD"
