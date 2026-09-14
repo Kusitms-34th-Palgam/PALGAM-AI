@@ -3,6 +3,7 @@ from __future__ import annotations
 from palgam_ai.application.collection.expand_topic_frontier import TopicFrontierExpander
 from palgam_ai.domain.collection.frontier import FrontierQueueItem, FrontierState, TopicObservation
 from palgam_ai.domain.collection.models import CollectionStatus
+from palgam_ai.infrastructure.collection.insane_search_result import MAX_UNTRUSTED_TEXT_BYTES
 from palgam_ai.infrastructure.collection.instagram_frontier import (
     InsaneSearchTopicPageCollector,
     extract_adjacent_topics,
@@ -127,3 +128,13 @@ def test_insane_search_adapter_accepts_current_engine_content_field() -> None:
 
     assert fetched.observation.status is CollectionStatus.COLLECTED
     assert fetched.observation.adjacent_slugs == ("robot-vacuum",)
+
+
+def test_insane_search_adapter_rejects_an_oversized_response() -> None:
+    page = "x" * (MAX_UNTRUSTED_TEXT_BYTES + 1)
+
+    fetched = InsaneSearchTopicPageCollector(lambda _url, **_kwargs: CurrentEngineResult(page)).fetch("kitchen", 0)
+
+    assert fetched.observation.status is CollectionStatus.FAILED
+    assert fetched.observation.error_category == "engine_failed"
+    assert fetched.raw_content is None

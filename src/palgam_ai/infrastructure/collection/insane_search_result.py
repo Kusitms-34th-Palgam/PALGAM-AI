@@ -11,6 +11,9 @@ class InsaneSearchResult(Protocol):
     ok: bool
 
 
+MAX_UNTRUSTED_TEXT_BYTES = 2_000_000
+
+
 def untrusted_text(result: InsaneSearchResult) -> str:
     """Read an engine response without assigning any trust to its contents."""
 
@@ -18,6 +21,8 @@ def untrusted_text(result: InsaneSearchResult) -> str:
     text = legacy() if callable(legacy) else getattr(result, "content", None)
     if not isinstance(text, str):
         raise TypeError("insane-search result did not contain text")
+    if len(text.encode("utf-8")) > MAX_UNTRUSTED_TEXT_BYTES:
+        raise ValueError("insane-search result exceeded response size limit")
     return text
 
 
