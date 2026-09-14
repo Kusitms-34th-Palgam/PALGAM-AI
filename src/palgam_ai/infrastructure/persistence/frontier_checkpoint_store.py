@@ -17,15 +17,20 @@ from palgam_ai.domain.collection.frontier import FrontierQueueItem, FrontierRun,
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.instagram_frontier import canonical_slug
 from palgam_ai.infrastructure.persistence.atomic_file import publish_text_exclusive, write_text_atomic
+from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 
 class FileFrontierCheckpointStore:
     """Atomically save each page before replacing the resumable frontier manifest."""
 
-    def __init__(self, run_directory: Path) -> None:
-        self.run_directory = run_directory
-        self._manifest_path = run_directory / "frontier.json"
-        self._lock_path = run_directory / ".frontier.lock"
+    def __init__(self, layout: RunLayout) -> None:
+        self._layout = layout
+        self._manifest_path = layout.frontier_path
+        self._lock_path = layout.frontier_lock_path
+
+    @property
+    def run_directory(self) -> Path:
+        return self._layout.run_directory
 
     @contextmanager
     def lock(self) -> Iterator[None]:
@@ -74,7 +79,7 @@ class FileFrontierCheckpointStore:
         pointless work at best and a lost first response at worst.
         """
 
-        directory = self.run_directory / "pages"
+        directory = self._layout.pages_directory
         if not directory.is_dir():
             return state
         known = {observation.slug for observation in state.observations}
@@ -110,11 +115,11 @@ class FileFrontierCheckpointStore:
         """
 
         page_stem = _page_stem(observation.slug)
-        metadata_path = self.run_directory / "pages" / f"{page_stem}.json"
+        metadata_path = self._layout.pages_directory / f"{page_stem}.json"
         raw_path: Path | None = None
         if raw_content is not None:
             digest = hashlib.sha256(raw_content.encode()).hexdigest()[:16]
-            raw_path = self.run_directory / "pages" / f"{page_stem}-{digest}.txt"
+            raw_path = self._layout.pages_directory / f"{page_stem}-{digest}.txt"
             publish_text_exclusive(raw_path, raw_content)
         payload = {
             "schema": "palgam_ai.instagram_topic_page.v1",

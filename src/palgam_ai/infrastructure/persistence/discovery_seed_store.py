@@ -9,13 +9,14 @@ from pathlib import Path
 
 from palgam_ai.domain.analysis.discovery import DiscoverySeed
 from palgam_ai.infrastructure.persistence.atomic_file import publish_text_exclusive
+from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 
 class FileDiscoverySeedStore:
     """Persist seeds and the reason the run cannot progress to a score."""
 
-    def __init__(self, run_directory: Path) -> None:
-        self._path = run_directory / "discovery-seeds.json"
+    def __init__(self, layout: RunLayout) -> None:
+        self._path = layout.discovery_seeds_path
 
     def save_if_absent(self, seeds: tuple[DiscoverySeed, ...], *, outcome: str, detail: str) -> Path:
         """Create one immutable manifest; reruns must use a fresh run directory."""

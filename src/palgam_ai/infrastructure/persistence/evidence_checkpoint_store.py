@@ -10,19 +10,22 @@ from pathlib import Path
 
 from palgam_ai.infrastructure.collection.insane_search_evidence import EvidenceFetch
 from palgam_ai.infrastructure.persistence.atomic_file import publish_text_exclusive
+from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 
 class FileEvidenceCheckpointStore:
     """Save one untrusted engine response as a raw text file plus immutable metadata."""
 
-    def __init__(self, run_directory: Path) -> None:
-        self.run_directory = run_directory
+    def __init__(self, layout: RunLayout) -> None:
+        self._layout = layout
+
+    @property
+    def run_directory(self) -> Path:
+        return self._layout.run_directory
 
     def save_if_absent(self, kind: str, fetch: EvidenceFetch, *, context: dict[str, str]) -> Path:
-        if kind not in {"search", "original"}:
-            raise ValueError("kind must be search or original")
+        directory = self._layout.evidence_kind_directory(kind)
         digest = hashlib.sha256(fetch.requested_url.encode()).hexdigest()[:24]
-        directory = self.run_directory / kind
         metadata_path = directory / f"{digest}.json"
         if metadata_path.exists():
             return metadata_path
