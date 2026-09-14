@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from palgam_ai.domain.collection.models import CollectionStatus
@@ -54,3 +55,27 @@ class FrontierRun:
     state: FrontierState
     collected_count: int
     remaining_queue_count: int
+
+
+def aggregate_frontier_status(
+    observations: Iterable[TopicObservation], *, has_pending: bool
+) -> CollectionStatus:
+    """Report a completed run honestly; success never absorbs a failed observation.
+
+    A run that collected some pages and failed others is `PARTIAL`, not `COLLECTED`.
+    A run whose observations all share one terminal failure keeps that status, because
+    `access_blocked` and `rate_limited` drive different operator responses than `failed`.
+    """
+
+    if has_pending:
+        return CollectionStatus.PARTIAL
+    statuses = {observation.status for observation in observations}
+    if not statuses:
+        return CollectionStatus.EMPTY
+    if statuses == {CollectionStatus.COLLECTED}:
+        return CollectionStatus.COLLECTED
+    if CollectionStatus.COLLECTED in statuses:
+        return CollectionStatus.PARTIAL
+    if len(statuses) == 1:
+        return statuses.pop()
+    return CollectionStatus.FAILED
