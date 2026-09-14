@@ -9,11 +9,15 @@ import pytest
 from palgam_ai.domain.collection.frontier import FrontierRun, FrontierState, TopicObservation
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.persistence.atomic_file import publish_text_exclusive
-from palgam_ai.infrastructure.persistence.frontier_checkpoint_store import FileFrontierCheckpointStore
+from palgam_ai.infrastructure.persistence.frontier_checkpoint_store import FileFrontierCheckpointStore, _page_stem
 
 
 def _observation(slug: str) -> TopicObservation:
     return TopicObservation(slug, 0, f"https://www.instagram.com/popular/{slug}/", CollectionStatus.COLLECTED)
+
+
+def _body_digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()[:16]
 
 
 def test_a_page_saved_before_a_manifest_failure_is_recovered_on_resume(tmp_path: Path) -> None:
@@ -52,21 +56,27 @@ def test_a_repeated_request_never_replaces_the_preserved_first_response(tmp_path
     assert metadata["observation"]["slug"] == "cleaning"
 
 
-def test_metadata_always_describes_the_raw_body_it_points_at(tmp_path: Path) -> None:
+def test_metadata_points_at_its_own_raw_body_after_a_raw_only_interruption(tmp_path: Path) -> None:
+    interrupted = "body from the interrupted attempt"
+    retried = "body from the retry"
+
+    # Reproduce the crash boundary directly: the raw body is on disk and its metadata was
+    # never published, so the resumed run requests the same slug again.
+    orphan = tmp_path / "pages" / f"{_page_stem('cleaning')}-{_body_digest(interrupted)}.txt"
+    orphan.parent.mkdir(parents=True, exist_ok=True)
+    orphan.write_text(interrupted, encoding="utf-8")
+
     store = FileFrontierCheckpointStore(tmp_path)
     with store.lock():
-        # The crash happens between these two: the raw body is on disk with no metadata.
-        store.save_page(_observation("cleaning"), "body from the interrupted attempt")
+        store.save_page(_observation("cleaning"), retried)
 
-    with store.lock():
-        store.save_page(_observation("cleaning"), "body from the retry")
+    metadata = json.loads(next((tmp_path / "pages").glob("*.json")).read_text())
+    raw = tmp_path / metadata["raw_content_path"]
 
-    for metadata_path in (tmp_path / "pages").glob("*.json"):
-        metadata = json.loads(metadata_path.read_text())
-        raw = tmp_path / metadata["raw_content_path"]
-        digest = hashlib.sha256(raw.read_text().encode()).hexdigest()[:16]
-        assert raw.is_file()
-        assert digest in metadata["raw_content_path"]
+    assert raw.read_text() == retried
+    assert _body_digest(retried) in metadata["raw_content_path"]
+    # The interrupted attempt's body is preserved rather than overwritten.
+    assert orphan.read_text() == interrupted
 
 
 def test_an_interrupted_process_does_not_leave_the_checkpoint_permanently_locked(tmp_path: Path) -> None:
