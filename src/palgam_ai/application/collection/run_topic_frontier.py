@@ -6,7 +6,14 @@ import time
 from contextlib import AbstractContextManager
 from typing import Protocol
 
-from palgam_ai.domain.collection.frontier import DEFAULT_FRONTIER_SEEDS, FrontierQueueItem, FrontierRun, FrontierState
+from palgam_ai.domain.collection.frontier import (
+    DEFAULT_FRONTIER_SEEDS,
+    FrontierQueueItem,
+    FrontierRun,
+    FrontierState,
+    TopicObservation,
+    aggregate_frontier_status,
+)
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.instagram_frontier import TopicPageFetch
 
@@ -75,13 +82,11 @@ def _append_unseen(
             queued.add(slug)
 
 
-def _run(pending: list[FrontierQueueItem], visited: set[str], observations: list[object], calls: int) -> FrontierRun:
+def _run(
+    pending: list[FrontierQueueItem], visited: set[str], observations: list[TopicObservation], calls: int
+) -> FrontierRun:
     typed_observations = tuple(observations)
-    status = CollectionStatus.PARTIAL if pending else CollectionStatus.EMPTY
-    if not pending and any(getattr(item, "status", None) is CollectionStatus.COLLECTED for item in typed_observations):
-        status = CollectionStatus.COLLECTED
-    elif not pending and calls and status is CollectionStatus.EMPTY:
-        status = CollectionStatus.FAILED
+    status = aggregate_frontier_status(typed_observations, has_pending=bool(pending))
     return FrontierRun(
         status, FrontierState(tuple(pending), frozenset(visited), typed_observations), calls, len(pending)
     )

@@ -86,7 +86,9 @@ class AnalysisBatch:
                 rule_version=rule_version,
                 model_version=model_version,
                 prompt_version=prompt_version,
-                input_observation_ids=item.input_observation_ids,
+                # The idempotency key sorts these IDs, so the stored record must sort them
+                # too. Otherwise two orderings share one result ID with different payloads.
+                input_observation_ids=tuple(sorted(item.input_observation_ids)),
             )
             self._results.save_if_absent(result)
             saved.append(result)

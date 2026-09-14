@@ -73,7 +73,9 @@ def _hrefs(text: str) -> Iterable[str]:
 
 def _slug_from_topic_pill(href: str) -> str | None:
     parsed = urllib.parse.urlsplit(html.unescape(href.strip()).strip("<>"))
-    if parsed.scheme and parsed.hostname and parsed.hostname.casefold().rstrip(".") not in INSTAGRAM_TOPIC_HOSTS:
+    # A protocol-relative link such as //evil.example/popular/x carries a host but no scheme,
+    # so every explicit host is checked regardless of whether a scheme is present.
+    if parsed.hostname and parsed.hostname.casefold().rstrip(".") not in INSTAGRAM_TOPIC_HOSTS:
         return None
     parts = parsed.path.split("/")
     if len(parts) < 3 or parts[1].casefold() != "popular":
@@ -207,6 +209,7 @@ def _looks_like_changed_surface(
 ) -> bool:
     """Fail safely only when the response has none of the expected topic-page signals."""
 
-    normalized = content.casefold()
-    has_topic_marker = "/popular/" in normalized or "instagram" in normalized
+    # A bare "instagram" mention also appears on login and block pages, so only a
+    # topic-specific marker counts as evidence that a topic page was really served.
+    has_topic_marker = "/popular/" in content.casefold()
     return not has_topic_marker and title is None and summary is None and not adjacent

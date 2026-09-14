@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from palgam_ai.domain.collection.frontier import FrontierQueueItem, FrontierRun, FrontierState, TopicObservation
+from palgam_ai.domain.collection.frontier import (
+    FrontierQueueItem,
+    FrontierRun,
+    FrontierState,
+    TopicObservation,
+    aggregate_frontier_status,
+)
 from palgam_ai.domain.collection.models import CollectionStatus
 
 
@@ -44,7 +50,7 @@ class TopicFrontierExpander:
 
         next_state = FrontierState(tuple(pending), frozenset(visited), tuple(observations))
         return FrontierRun(
-            status=_run_status(next_state, collected_count),
+            status=aggregate_frontier_status(next_state.observations, has_pending=bool(next_state.pending)),
             state=next_state,
             collected_count=collected_count,
             remaining_queue_count=len(next_state.pending),
@@ -59,15 +65,3 @@ def _append_unseen(
         if slug not in visited and slug not in queued:
             pending.append(FrontierQueueItem(slug, depth))
             queued.add(slug)
-
-
-def _run_status(state: FrontierState, collected_count: int) -> CollectionStatus:
-    if state.pending:
-        return CollectionStatus.PARTIAL
-    if not state.observations:
-        return CollectionStatus.EMPTY
-    if any(observation.status is CollectionStatus.COLLECTED for observation in state.observations):
-        return CollectionStatus.COLLECTED
-    if collected_count == 0:
-        return CollectionStatus.EMPTY
-    return CollectionStatus.FAILED
