@@ -42,6 +42,8 @@ def main(
             build_parser().error("collect requires at least one --query")
         if not args.source:
             build_parser().error("collect requires at least one --source")
+        if len(set(args.source)) != len(args.source):
+            build_parser().error("collect requires each --source to be given once")
         run = _collect_public_api(tuple(args.query), tuple(args.source))
         print(_safe_run_json(run))
         return run

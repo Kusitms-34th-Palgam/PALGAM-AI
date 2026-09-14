@@ -122,7 +122,12 @@ def _strength(evidence: tuple[ScoringEvidence, ...]) -> float | None:
         return None
     support_weight = sum(_weight(item) for item in supports)
     counter_weight = sum(_weight(item) for item in counters)
-    net = (support_weight - counter_weight) / (support_weight + counter_weight)
+    total_weight = support_weight + counter_weight
+    if total_weight == 0:
+        # Unrecognized independence or disclosure values mean the evidence cannot be
+        # weighed. Absent weight is reported as unknown rather than converted to zero.
+        return None
+    net = (support_weight - counter_weight) / total_weight
     third_party_groups = {item.source_group for item in supports if item.source_role is SourceRole.THIRD_PARTY}
     volume = min(1.0, len(third_party_groups) / 3.0)
     return round(100 * (0.65 * (net + 1) / 2 + 0.35 * volume), 1)

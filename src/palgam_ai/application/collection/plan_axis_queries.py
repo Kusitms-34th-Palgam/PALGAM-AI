@@ -40,6 +40,8 @@ def plan_axis_queries(candidates: tuple[CandidateEntity, ...], *, budget: int) -
 
     if budget < 0:
         raise ValueError("budget must not be negative")
+    if budget == 0:
+        return ()
     ordered = tuple(sorted(candidates, key=lambda candidate: candidate.candidate_id))
     modes = tuple(
         (axis, intent, term)

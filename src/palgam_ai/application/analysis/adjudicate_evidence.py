@@ -118,14 +118,16 @@ def _validated_item(item: object, candidate: CandidateEntity, document: Evidence
 
 
 def _names_candidate(quote: str, candidate: CandidateEntity) -> bool:
-    normalized_quote = quote.casefold()
+    # Substring matching attaches a quote about T300 to candidate T30, so both sides are
+    # tokenized and compared as whole tokens.
+    quote_tokens = set(_tokens(quote))
     brand_tokens = _tokens(candidate.brand)
     model_tokens = _tokens(candidate.product_or_model)
-    if not brand_tokens or not any(token in normalized_quote for token in brand_tokens):
+    if not brand_tokens or not any(token in quote_tokens for token in brand_tokens):
         return False
     distinctive_model_tokens = [token for token in model_tokens if any(character.isdigit() for character in token)]
     required = distinctive_model_tokens or model_tokens
-    return bool(required) and any(token in normalized_quote for token in required)
+    return bool(required) and any(token in quote_tokens for token in required)
 
 
 def _tokens(value: str) -> list[str]:

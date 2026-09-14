@@ -19,9 +19,10 @@ MODEL_RE = re.compile(r"^[ \t]*((?:[A-Z0-9][\w./+-]*|[가-힣]+)(?:[ \t]+(?:[A-Z
 TASK_PATTERNS = {
     "청소": r"vacuum|mop|clean|robot cleaner|청소|먼지",
     "세탁": r"wash|launder|dryer|steamer|garment|세탁|건조|다림",
-    "주방": r"kitchen|cook|oven|fridge|blend|coffee|drink|frozen|주방|조리",
+    "주방": r"kitchen|cook|oven|fridge|blend|coffee|drink|frozen|fry|주방|조리",
     "수납": r"storage|organiz|shelf|cabinet|wardrobe|수납|정리",
-    "공기": r"purif|humid|air|fan|공기|가습",
+    # A bare "air" also matches "Air Fryer", so air quality needs its own context.
+    "공기": r"purif|humid|air[ -]?(?:condition|quality|clean)|\bfan\b|공기|가습",
     "반려": r"pet|litter|cat|dog|반려",
     "조명·분위기": r"light|lamp|projector|조명|프로젝터",
     "보안·센서": r"sensor|camera|lock|doorbell|보안|센서",
