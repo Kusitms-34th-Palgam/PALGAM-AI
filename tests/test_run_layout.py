@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -59,12 +59,27 @@ def test_parse_rejects_a_directory_that_is_not_under_a_date() -> None:
         RunLayout.parse(Path("data/instagram-frontier/insane-search"))
 
 
+@pytest.mark.parametrize("date_name", ["20260913", "2026-W37-1", "2026-9-13", "2026-13-45"])
+def test_parse_rejects_a_date_directory_that_is_not_the_exact_contract_form(date_name: str) -> None:
+    # date.fromisoformat also accepts compact and ISO week forms, which would resolve to a
+    # directory other than the one that was read.
+    with pytest.raises(RunLayoutError):
+        RunLayout.parse(Path("data") / date_name / "insane-search")
+
+
+def test_layout_rejects_a_datetime_so_the_directory_carries_no_time_component() -> None:
+    with pytest.raises(RunLayoutError):
+        RunLayout(Path("data"), datetime(2026, 9, 13), "insane-search")
+
+
 def test_discover_runs_returns_oldest_first_and_skips_foreign_directories(tmp_path: Path) -> None:
     (tmp_path / "2026-09-13" / "insane-search").mkdir(parents=True)
     (tmp_path / "2026-09-13" / "insane-search-rerun-1").mkdir(parents=True)
     (tmp_path / "2026-09-12" / "public-api-robot-vacuum").mkdir(parents=True)
     (tmp_path / "instagram-frontier" / "legacy").mkdir(parents=True)
     (tmp_path / "2026-09-13" / "Not A Run").mkdir(parents=True)
+    (tmp_path / "20260913" / "compact-date").mkdir(parents=True)
+    (tmp_path / "2026-W37-1" / "iso-week-date").mkdir(parents=True)
 
     discovered = discover_runs(tmp_path)
 
@@ -73,6 +88,18 @@ def test_discover_runs_returns_oldest_first_and_skips_foreign_directories(tmp_pa
         (date(2026, 9, 13), "insane-search"),
         (date(2026, 9, 13), "insane-search-rerun-1"),
     ]
+
+
+def test_every_discovered_run_reads_back_as_the_directory_it_was_found_in(tmp_path: Path) -> None:
+    (tmp_path / "2026-09-13" / "insane-search").mkdir(parents=True)
+    (tmp_path / "20260913" / "compact-date").mkdir(parents=True)
+
+    discovered = discover_runs(tmp_path)
+
+    assert discovered
+    for layout in discovered:
+        assert layout.run_directory.is_dir()
+        assert RunLayout.parse(layout.run_directory) == layout
 
 
 def test_discover_runs_on_a_missing_root_is_empty_rather_than_an_error(tmp_path: Path) -> None:
