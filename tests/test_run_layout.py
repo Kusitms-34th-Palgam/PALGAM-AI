@@ -13,6 +13,7 @@ def test_layout_resolves_every_preserved_path_from_the_date_and_run_id() -> None
     assert layout.frontier_path == Path("data/2026-09-13/insane-search/frontier.json")
     assert layout.discovery_seeds_path == Path("data/2026-09-13/insane-search/discovery-seeds.json")
     assert layout.pages_directory == Path("data/2026-09-13/insane-search/pages")
+    assert layout.frontier_lock_path == Path("data/2026-09-13/insane-search/.frontier.lock")
     assert layout.evidence_kind_directory("search") == Path("data/2026-09-13/insane-search/search")
     assert layout.evidence_kind_directory("original") == Path("data/2026-09-13/insane-search/original")
 

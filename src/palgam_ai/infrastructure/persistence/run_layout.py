@@ -66,6 +66,12 @@ class RunLayout:
 
         return self.run_directory / "pages"
 
+    @property
+    def frontier_lock_path(self) -> Path:
+        """Advisory lock guarding one run's frontier checkpoint."""
+
+        return self.run_directory / ".frontier.lock"
+
     def evidence_kind_directory(self, kind: str) -> Path:
         """Keep search responses and original documents separable after the run ends.
 

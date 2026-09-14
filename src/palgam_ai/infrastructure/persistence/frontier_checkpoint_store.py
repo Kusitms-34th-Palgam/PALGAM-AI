@@ -26,7 +26,7 @@ class FileFrontierCheckpointStore:
     def __init__(self, layout: RunLayout) -> None:
         self._layout = layout
         self._manifest_path = layout.frontier_path
-        self._lock_path = layout.run_directory / ".frontier.lock"
+        self._lock_path = layout.frontier_lock_path
 
     @property
     def run_directory(self) -> Path:
