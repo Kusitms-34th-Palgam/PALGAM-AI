@@ -16,15 +16,20 @@ from urllib.parse import quote
 from palgam_ai.domain.collection.frontier import FrontierQueueItem, FrontierRun, FrontierState, TopicObservation
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.instagram_frontier import canonical_slug
+from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 
 class FileFrontierCheckpointStore:
     """Atomically save each page before replacing the resumable frontier manifest."""
 
-    def __init__(self, run_directory: Path) -> None:
-        self.run_directory = run_directory
-        self._manifest_path = run_directory / "frontier.json"
-        self._lock_path = run_directory / ".frontier.lock"
+    def __init__(self, layout: RunLayout) -> None:
+        self._layout = layout
+        self._manifest_path = layout.frontier_path
+        self._lock_path = layout.run_directory / ".frontier.lock"
+
+    @property
+    def run_directory(self) -> Path:
+        return self._layout.run_directory
 
     @contextmanager
     def lock(self) -> Iterator[None]:
@@ -62,8 +67,8 @@ class FileFrontierCheckpointStore:
         """Persist parsed metadata and its raw source separately; never print either body."""
 
         page_stem = _page_stem(observation.slug)
-        raw_path = self.run_directory / "pages" / f"{page_stem}.txt"
-        metadata_path = self.run_directory / "pages" / f"{page_stem}.json"
+        raw_path = self._layout.pages_directory / f"{page_stem}.txt"
+        metadata_path = self._layout.pages_directory / f"{page_stem}.json"
         if raw_content is not None:
             _write_text_atomic(raw_path, raw_content)
         payload = {

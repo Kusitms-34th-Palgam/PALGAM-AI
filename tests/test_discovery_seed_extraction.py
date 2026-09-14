@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 from palgam_ai.application.analysis.extract_discovery_seeds import extract_discovery_seeds
 from palgam_ai.domain.collection.frontier import TopicObservation
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.persistence.discovery_seed_store import FileDiscoverySeedStore
+from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 
 def _observation(slug: str, status: CollectionStatus = CollectionStatus.COLLECTED) -> TopicObservation:
@@ -28,7 +30,7 @@ def test_extracts_only_collected_allowlisted_task_hypotheses() -> None:
 
 
 def test_seed_checkpoint_is_immutable(tmp_path) -> None:
-    store = FileDiscoverySeedStore(tmp_path)
+    store = FileDiscoverySeedStore(RunLayout(tmp_path, date(2026, 9, 13), "insane-search"))
     seeds = extract_discovery_seeds((_observation("washing-machine-drum-cleaning-powder"),))
 
     first = store.save_if_absent(seeds, outcome="WAITING_FOR_ORIGINAL_EVIDENCE", detail="engine budget exhausted")
