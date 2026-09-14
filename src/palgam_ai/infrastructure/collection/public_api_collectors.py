@@ -421,20 +421,30 @@ def _single_page_rows(
 def _arxiv(
     query: str,
     query_index: int,
+    page_size: int,
     transport: Callable[..., HttpResponse],
     last_request: list[float],
 ) -> tuple[list[dict[str, object]], dict[str, object], str | None]:
     run = _query_run(query, query_index)
     url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(
-        {"search_query": f"all:{query}", "start": 0, "max_results": 30}
+        {"search_query": f"all:{query}", "start": 0, "max_results": page_size}
     )
     try:
         _pace(last_request)
         response = _request(transport, url)
-        root = ET.fromstring(response.body) if response.status == 200 else None
-        if root is None:
-            raise ValueError("unexpected response")
-    except (ResponseTooLargeError, TransportFailure, ValueError, ET.ParseError):
+    except (ResponseTooLargeError, TransportFailure):
+        run["status"] = "failed"
+        run["pages"].append(_page(0, "failed", 0, detail=_safe_detail("arxiv", "failed")))  # type: ignore[index]
+        return [], run, _safe_detail("arxiv", "failed")
+    if response.status != 200:
+        # A 429 must stay rate_limited so the caller stops the remaining queries.
+        status = _status_for_http("arxiv", response.status, response.headers)
+        run["status"] = status
+        run["pages"].append(_page(0, status, 0, detail=_safe_detail("arxiv", status)))  # type: ignore[index]
+        return [], run, _safe_detail("arxiv", status)
+    try:
+        root = ET.fromstring(response.body)
+    except (ValueError, ET.ParseError):
         run["status"] = "failed"
         run["pages"].append(_page(0, "failed", 0, detail=_safe_detail("arxiv", "failed")))  # type: ignore[index]
         return [], run, _safe_detail("arxiv", "failed")
@@ -470,13 +480,14 @@ def _basic_adapter(
     source: str,
     query: str,
     query_index: int,
+    page_size: int,
     transport: Callable[..., HttpResponse],
     last_request: list[float],
     credentials: Mapping[str, str],
 ) -> tuple[list[dict[str, object]], dict[str, object], str | None]:
     if source == "apple_app_store":
         url = "https://itunes.apple.com/search?" + urllib.parse.urlencode(
-            {"term": query, "country": "KR", "media": "software", "limit": 30}
+            {"term": query, "country": "KR", "media": "software", "limit": page_size}
         )
         payload, run, detail = _single_page_rows(source, query, query_index, transport, last_request, url=url)
         items = payload.get("results", []) if isinstance(payload, dict) else []
@@ -501,7 +512,7 @@ def _basic_adapter(
         ]
     elif source == "hugging_face":
         url = "https://huggingface.co/api/models?" + urllib.parse.urlencode(
-            {"search": query, "limit": 30, "full": "true"}
+            {"search": query, "limit": page_size, "full": "true"}
         )
         headers = {"Authorization": f"Bearer {credentials['HF_TOKEN']}"} if credentials.get("HF_TOKEN") else None
         payload, run, detail = _single_page_rows(
@@ -530,7 +541,7 @@ def _basic_adapter(
             "X-Naver-Client-Secret": credentials["NAVER_CLIENT_SECRET"],
         }
         url = "https://openapi.naver.com/v1/search/shop.json?" + urllib.parse.urlencode(
-            {"query": query, "display": 30, "start": 1, "sort": "sim"}
+            {"query": query, "display": page_size, "start": 1, "sort": "sim"}
         )
         payload, run, detail = _single_page_rows(
             source, query, query_index, transport, last_request, url=url, headers=headers
@@ -561,12 +572,13 @@ def _basic_adapter(
 def _youtube(
     query: str,
     query_index: int,
+    page_size: int,
     transport: Callable[..., HttpResponse],
     last_request: list[float],
     key: str,
 ) -> tuple[list[dict[str, object]], dict[str, object], str | None]:
     search_url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(
-        {"part": "snippet", "q": query, "type": "video", "maxResults": 30, "key": key}
+        {"part": "snippet", "q": query, "type": "video", "maxResults": page_size, "key": key}
     )
     payload, run, detail = _single_page_rows("youtube", query, query_index, transport, last_request, url=search_url)
     items = payload.get("items", []) if isinstance(payload, dict) else []
@@ -598,7 +610,7 @@ def _youtube(
     metrics_url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
         {"part": "statistics,contentDetails", "id": ",".join(str(item["id"]["videoId"]) for item in videos), "key": key}
     )
-    metrics_payload, _metrics_run, metrics_detail = _single_page_rows(
+    metrics_payload, metrics_run, metrics_detail = _single_page_rows(
         "youtube", query, query_index, transport, last_request, url=metrics_url
     )
     metric_items = metrics_payload.get("items", []) if isinstance(metrics_payload, dict) else []
@@ -618,8 +630,15 @@ def _youtube(
         }
         if isinstance(native, dict) and content.get("duration"):
             native["duration"] = content["duration"]
-    run["status"] = "collected"
     run["row_count"] = len(rows)
+    metrics_status = str(metrics_run["status"])
+    if metrics_status in {"rate_limited", "auth_required", "access_blocked", "failed"}:
+        # Search rows were collected but their metrics were not. Reporting this as
+        # collected would hide a rate limit and let the remaining queries keep running.
+        run["status"] = metrics_status
+        run["pages"].extend(metrics_run["pages"])  # type: ignore[union-attr]
+        return rows, run, metrics_detail
+    run["status"] = "collected"
     return rows, run, metrics_detail
 
 
@@ -650,9 +669,9 @@ def collect_public_source(
         raise ValueError(f"unsupported public source: {source_id}")
     if not queries or any(not isinstance(query, str) for query in queries):
         raise ValueError("queries must contain strings")
-    if isinstance(max_pages, bool) or not 1 <= max_pages <= MAX_PAGES:
+    if isinstance(max_pages, bool) or not isinstance(max_pages, int) or not 1 <= max_pages <= MAX_PAGES:
         raise ValueError(f"max_pages must be an integer between 1 and {MAX_PAGES}")
-    if isinstance(page_size, bool) or not 1 <= page_size <= MAX_PAGE_SIZE:
+    if isinstance(page_size, bool) or not isinstance(page_size, int) or not 1 <= page_size <= MAX_PAGE_SIZE:
         raise ValueError(f"page_size must be an integer between 1 and {MAX_PAGE_SIZE}")
     credentials = credentials or {}
     cleaned_queries = tuple(query.strip() for query in queries if query.strip())
@@ -701,11 +720,15 @@ def collect_public_source(
         elif source_id == "hn":
             source_rows, run, _detail = _hn(query, index, max_pages, page_size, sender, last_request)
         elif source_id == "arxiv":
-            source_rows, run, _detail = _arxiv(query, index, sender, last_request)
+            source_rows, run, _detail = _arxiv(query, index, page_size, sender, last_request)
         elif source_id == "youtube":
-            source_rows, run, _detail = _youtube(query, index, sender, last_request, credentials["YOUTUBE_API_KEY"])
+            source_rows, run, _detail = _youtube(
+                query, index, page_size, sender, last_request, credentials["YOUTUBE_API_KEY"]
+            )
         else:
-            source_rows, run, _detail = _basic_adapter(source_id, query, index, sender, last_request, credentials)
+            source_rows, run, _detail = _basic_adapter(
+                source_id, query, index, page_size, sender, last_request, credentials
+            )
         rows.extend(source_rows)
         runs.append(run)
         stopped = run["status"] == "rate_limited"
