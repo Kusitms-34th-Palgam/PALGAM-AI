@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
-import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -16,6 +16,7 @@ from urllib.parse import quote
 from palgam_ai.domain.collection.frontier import FrontierQueueItem, FrontierRun, FrontierState, TopicObservation
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.instagram_frontier import canonical_slug
+from palgam_ai.infrastructure.persistence.atomic_file import publish_text_exclusive, write_text_atomic
 
 
 class FileFrontierCheckpointStore:
@@ -28,18 +29,24 @@ class FileFrontierCheckpointStore:
 
     @contextmanager
     def lock(self) -> Iterator[None]:
-        """Reject concurrent mutation of a single frontier checkpoint directory."""
+        """Reject concurrent mutation; the operating system releases this on process exit.
+
+        A lock based on file existence survives a crash and blocks every later resume.
+        An advisory lock is owned by the descriptor, so an interrupted run stays resumable.
+        """
 
         self.run_directory.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(self._lock_path, os.O_CREAT | os.O_RDWR)
         try:
-            descriptor = os.open(self._lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError as error:
-            raise RuntimeError("frontier checkpoint is already in use") from error
-        try:
-            os.close(descriptor)
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as error:
+                raise RuntimeError("frontier checkpoint is already in use") from error
             yield
         finally:
-            self._lock_path.unlink(missing_ok=True)
+            # The lock file itself carries no state and is left in place; unlinking it
+            # would let a second holder acquire a lock on an already-removed file.
+            os.close(descriptor)
 
     def load_state(self) -> FrontierState | None:
         try:
@@ -54,8 +61,44 @@ class FileFrontierCheckpointStore:
             if isinstance(item, dict) and canonical_slug(item.get("slug")) == item.get("slug")
         )
         observations = tuple(_observation(item) for item in payload.get("observations", []) if isinstance(item, dict))
-        return FrontierState(
+        state = FrontierState(
             pending, frozenset(payload.get("visited_slugs", [])), tuple(item for item in observations if item)
+        )
+        return self._reconcile_saved_pages(state)
+
+    def _reconcile_saved_pages(self, state: FrontierState) -> FrontierState:
+        """Treat each saved page as a write-ahead record of a request that already ran.
+
+        A run can save a page and then fail before the manifest is replaced. Without this,
+        the next run requests the same slug again and its preserved response would be
+        pointless work at best and a lost first response at worst.
+        """
+
+        directory = self.run_directory / "pages"
+        if not directory.is_dir():
+            return state
+        known = {observation.slug for observation in state.observations}
+        visited = set(state.visited_slugs)
+        recovered: list[TopicObservation] = []
+        for metadata_path in sorted(directory.glob("*.json")):
+            try:
+                payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+            if not isinstance(payload, dict) or not isinstance(payload.get("observation"), dict):
+                continue
+            observation = _observation(payload["observation"])
+            if observation is None or observation.slug in known:
+                continue
+            known.add(observation.slug)
+            visited.add(observation.slug)
+            recovered.append(observation)
+        if not recovered:
+            return state
+        return FrontierState(
+            tuple(item for item in state.pending if item.slug not in visited),
+            frozenset(visited),
+            state.observations + tuple(recovered),
         )
 
     def save_page(self, observation: TopicObservation, raw_content: str | None) -> None:
@@ -65,14 +108,15 @@ class FileFrontierCheckpointStore:
         raw_path = self.run_directory / "pages" / f"{page_stem}.txt"
         metadata_path = self.run_directory / "pages" / f"{page_stem}.json"
         if raw_content is not None:
-            _write_text_atomic(raw_path, raw_content)
+            publish_text_exclusive(raw_path, raw_content)
         payload = {
             "schema": "palgam_ai.instagram_topic_page.v1",
             "saved_at": datetime.now(UTC).isoformat(),
             "observation": _observation_payload(observation),
             "raw_content_path": str(raw_path.relative_to(self.run_directory)) if raw_content is not None else None,
         }
-        _write_json_atomic(metadata_path, payload)
+        # Append-only: a repeated request for the same slug never replaces the first response.
+        publish_text_exclusive(metadata_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
 
     def save_run(self, run: FrontierRun) -> None:
         payload = {
@@ -128,18 +172,4 @@ def _page_stem(slug: str) -> str:
 
 
 def _write_json_atomic(path: Path, payload: object) -> None:
-    _write_text_atomic(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
-
-
-def _write_text_atomic(path: Path, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    temporary_path = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(value)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_path, path)
-    finally:
-        temporary_path.unlink(missing_ok=True)
+    write_text_atomic(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
