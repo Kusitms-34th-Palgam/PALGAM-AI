@@ -102,18 +102,25 @@ class FileFrontierCheckpointStore:
         )
 
     def save_page(self, observation: TopicObservation, raw_content: str | None) -> None:
-        """Persist parsed metadata and its raw source separately; never print either body."""
+        """Persist parsed metadata and its raw source separately; never print either body.
+
+        The raw file is named after its own content, so a run that saved a body and then
+        failed before publishing metadata cannot leave metadata describing one body while
+        the file on disk holds another.
+        """
 
         page_stem = _page_stem(observation.slug)
-        raw_path = self.run_directory / "pages" / f"{page_stem}.txt"
         metadata_path = self.run_directory / "pages" / f"{page_stem}.json"
+        raw_path: Path | None = None
         if raw_content is not None:
+            digest = hashlib.sha256(raw_content.encode()).hexdigest()[:16]
+            raw_path = self.run_directory / "pages" / f"{page_stem}-{digest}.txt"
             publish_text_exclusive(raw_path, raw_content)
         payload = {
             "schema": "palgam_ai.instagram_topic_page.v1",
             "saved_at": datetime.now(UTC).isoformat(),
             "observation": _observation_payload(observation),
-            "raw_content_path": str(raw_path.relative_to(self.run_directory)) if raw_content is not None else None,
+            "raw_content_path": str(raw_path.relative_to(self.run_directory)) if raw_path is not None else None,
         }
         # Append-only: a repeated request for the same slug never replaces the first response.
         publish_text_exclusive(metadata_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")

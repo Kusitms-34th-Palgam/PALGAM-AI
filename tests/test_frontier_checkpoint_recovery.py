@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -44,11 +45,28 @@ def test_a_repeated_request_never_replaces_the_preserved_first_response(tmp_path
         store.save_page(_observation("cleaning"), "first body")
         store.save_page(_observation("cleaning"), "second body")
 
-    raw = next((tmp_path / "pages").glob("*.txt"))
     metadata = json.loads(next((tmp_path / "pages").glob("*.json")).read_text())
+    raw = tmp_path / metadata["raw_content_path"]
 
     assert raw.read_text() == "first body"
     assert metadata["observation"]["slug"] == "cleaning"
+
+
+def test_metadata_always_describes_the_raw_body_it_points_at(tmp_path: Path) -> None:
+    store = FileFrontierCheckpointStore(tmp_path)
+    with store.lock():
+        # The crash happens between these two: the raw body is on disk with no metadata.
+        store.save_page(_observation("cleaning"), "body from the interrupted attempt")
+
+    with store.lock():
+        store.save_page(_observation("cleaning"), "body from the retry")
+
+    for metadata_path in (tmp_path / "pages").glob("*.json"):
+        metadata = json.loads(metadata_path.read_text())
+        raw = tmp_path / metadata["raw_content_path"]
+        digest = hashlib.sha256(raw.read_text().encode()).hexdigest()[:16]
+        assert raw.is_file()
+        assert digest in metadata["raw_content_path"]
 
 
 def test_an_interrupted_process_does_not_leave_the_checkpoint_permanently_locked(tmp_path: Path) -> None:
