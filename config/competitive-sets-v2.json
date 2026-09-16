@@ -1,0 +1,638 @@
+{
+  "version": "competitive-sets-v2",
+  "supersedes": "competitive-sets-v1",
+  "query_version": "queries-v4",
+  "query_versioning_rule": "seeds[].category_query / category_terms / feature_query / feature_terms 와 aliases[].news 는 좌표 산출 입력이다. 이 값 중 하나라도 바꾸면 query_version 을 올리고, 이전 배치 결과와 섞어 비교하지 않는다. 질의 변경은 좌표 변경과 동일하게 취급한다.",
+  "measurement_note": "뉴스 축은 2단계 질의를 쓴다. category_query 는 제품 카테고리 수준이며 X축(시장 활동성)에 쓴다. feature_query 는 기능 특이 수준이며 해당 기능의 존재 확인과 Y축(LG 상대 결핍)에 쓴다. 네이버 뉴스 API 는 두 단어를 본문 전체 AND 로 매칭하므로, 좌표에는 회사 별칭이 제목에 등장하고 지표 용어가 제목·요약에 등장하는 귀속 건수만 쓴다. v4 부터 지표 용어는 공백 단위로 나눠 각 부분이 모두 나타나는지로 판정한다. v3 는 여러 단어를 붙인 한 덩어리만 인정해 어순이나 조사가 끼면 귀속이 0으로 떨어졌고, 그 때문에 기능 축 관측 대부분이 실제 기사 수와 무관하게 0이었다.",
+  "note": "카테고리별 비교군. LG + 경쟁사 4개사 고정. 시드별 검색 결과를 보고 교체하지 않는다.",
+  "default_set": [
+    "LG전자",
+    "삼성전자",
+    "다이슨",
+    "샤오미",
+    "로보락"
+  ],
+  "aliases": {
+    "LG전자": {
+      "news": [
+        "LG전자",
+        "LG Electronics",
+        "엘지전자"
+      ],
+      "patent": [
+        "엘지전자",
+        "LG Electronics Inc"
+      ]
+    },
+    "삼성전자": {
+      "news": [
+        "삼성전자",
+        "Samsung Electronics"
+      ],
+      "patent": [
+        "삼성전자주식회사",
+        "Samsung Electronics"
+      ]
+    },
+    "다이슨": {
+      "news": [
+        "다이슨",
+        "Dyson"
+      ],
+      "patent": [
+        "Dyson Technology"
+      ]
+    },
+    "샤오미": {
+      "news": [
+        "샤오미",
+        "Xiaomi"
+      ],
+      "patent": [
+        "Xiaomi",
+        "Beijing Xiaomi"
+      ]
+    },
+    "로보락": {
+      "news": [
+        "로보락",
+        "Roborock"
+      ],
+      "patent": [
+        "Beijing Roborock"
+      ]
+    },
+    "드리미": {
+      "news": [
+        "드리미",
+        "Dreame"
+      ]
+    },
+    "에코백스": {
+      "news": [
+        "에코백스",
+        "Ecovacs"
+      ]
+    },
+    "하이얼": {
+      "news": [
+        "하이얼",
+        "Haier"
+      ]
+    },
+    "미디어": {
+      "news": [
+        "Midea",
+        "메이디",
+        "미데아"
+      ]
+    },
+    "일렉트로룩스": {
+      "news": [
+        "일렉트로룩스",
+        "Electrolux"
+      ]
+    },
+    "GE Appliances": {
+      "news": [
+        "GE Appliances",
+        "GE어플라이언스",
+        "GE 어플라이언스"
+      ]
+    },
+    "보쉬": {
+      "news": [
+        "보쉬",
+        "Bosch"
+      ]
+    },
+    "Ome": {
+      "news": [
+        "Ome Kitchen",
+        "오메키친"
+      ]
+    },
+    "코웨이": {
+      "news": [
+        "코웨이",
+        "Coway"
+      ]
+    },
+    "신일전자": {
+      "news": [
+        "신일전자",
+        "신일"
+      ]
+    },
+    "위닉스": {
+      "news": [
+        "위닉스",
+        "Winix"
+      ]
+    },
+    "엡손": {
+      "news": [
+        "엡손",
+        "Epson"
+      ]
+    },
+    "앤커": {
+      "news": [
+        "앤커",
+        "Anker"
+      ]
+    },
+    "니카사": {
+      "news": [
+        "Neakasa",
+        "니카사"
+      ]
+    },
+    "티네코": {
+      "news": [
+        "티네코",
+        "Tineco"
+      ]
+    },
+    "스위치봇": {
+      "news": [
+        "스위치봇",
+        "SwitchBot"
+      ]
+    },
+    "아카라": {
+      "news": [
+        "아카라",
+        "Aqara"
+      ]
+    },
+    "닌자": {
+      "news": [
+        "닌자",
+        "Ninja"
+      ]
+    },
+    "쿠쿠": {
+      "news": [
+        "쿠쿠",
+        "Cuckoo"
+      ]
+    },
+    "필립스": {
+      "news": [
+        "필립스",
+        "Philips"
+      ]
+    },
+    "브레빌": {
+      "news": [
+        "브레빌",
+        "Breville"
+      ]
+    },
+    "드롱기": {
+      "news": [
+        "드롱기",
+        "DeLonghi"
+      ]
+    },
+    "애플": {
+      "news": [
+        "애플",
+        "Apple"
+      ]
+    },
+    "가민": {
+      "news": [
+        "가민",
+        "Garmin"
+      ]
+    },
+    "오우라": {
+      "news": [
+        "오우라",
+        "Oura"
+      ]
+    },
+    "이케아": {
+      "news": [
+        "이케아",
+        "IKEA"
+      ]
+    },
+    "뱀부랩": {
+      "news": [
+        "뱀부랩",
+        "Bambu Lab",
+        "BambuLab"
+      ]
+    },
+    "크리얼리티": {
+      "news": [
+        "크리얼리티",
+        "Creality"
+      ]
+    },
+    "프루사": {
+      "news": [
+        "프루사",
+        "Prusa"
+      ]
+    }
+  },
+  "seeds": [
+    {
+      "id": "roborock-saros-z70",
+      "title": "Roborock Saros Z70 기계팔 청소기",
+      "category": "robot_vacuum",
+      "division": "LIVING_SOLUTION",
+      "keyword": "로봇청소기 로봇팔",
+      "category_query": "로봇청소기",
+      "category_terms": [
+        "로봇청소기"
+      ],
+      "feature_query": "로봇청소기 로봇팔",
+      "feature_terms": [
+        "로봇팔",
+        "기계팔",
+        "로봇암"
+      ],
+      "query_note": "v1 질의 '기계팔 로봇청소기'는 5개사 전부 0건이었다. 기계팔은 국내 보도에서 '로봇팔'로 표기된다.",
+      "competitors": [
+        "삼성전자",
+        "로보락",
+        "드리미",
+        "에코백스"
+      ]
+    },
+    {
+      "id": "haier-leader-3drum",
+      "title": "Haier/Leader 3드럼 세탁기",
+      "category": "laundry",
+      "division": "LIVING_SOLUTION",
+      "keyword": "분리세탁",
+      "category_query": "드럼세탁기",
+      "category_terms": [
+        "세탁기"
+      ],
+      "feature_query": "분리세탁",
+      "feature_terms": [
+        "분리세탁",
+        "3드럼",
+        "트윈워시"
+      ],
+      "query_note": "LG 트윈워시는 같은 분리세탁 기능이므로 feature_terms 에 포함한다. 제외하면 LG 결핍이 과대계상된다.",
+      "competitors": [
+        "삼성전자",
+        "하이얼",
+        "미디어",
+        "일렉트로룩스"
+      ]
+    },
+    {
+      "id": "ome-smart-knob",
+      "title": "Ome Kitchen 스마트 손잡이",
+      "category": "cooking_safety",
+      "division": "BUILTIN_COOKING",
+      "keyword": "가스레인지 자동잠금",
+      "category_query": "가스레인지",
+      "category_terms": [
+        "가스레인지",
+        "쿡탑"
+      ],
+      "feature_query": "가스레인지 자동잠금",
+      "feature_terms": [
+        "자동잠금",
+        "안전잠금",
+        "자동차단"
+      ],
+      "query_note": "v1 질의는 수식어 4개를 붙여 전부 0건이었다.",
+      "competitors": [
+        "삼성전자",
+        "GE Appliances",
+        "보쉬",
+        "Ome"
+      ]
+    },
+    {
+      "id": "hat-care-device",
+      "title": "모자 전용 관리 기기",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "모자 관리",
+      "category_query": "의류관리기",
+      "category_terms": [
+        "의류관리기",
+        "스타일러"
+      ],
+      "feature_query": "모자 관리",
+      "feature_terms": [
+        "모자"
+      ],
+      "query_note": "카테고리는 의류관리기(스타일러)로 본다.",
+      "competitors": [
+        "삼성전자",
+        "코웨이",
+        "신일전자",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "sneaker-washer",
+      "title": "상업용 운동화 세척 기기",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "운동화 세척기",
+      "category_query": "신발관리기",
+      "category_terms": [
+        "신발관리기",
+        "슈케어",
+        "운동화"
+      ],
+      "feature_query": "운동화 세척기",
+      "feature_terms": [
+        "운동화세척",
+        "신발세척",
+        "슈워시"
+      ],
+      "query_note": "카테고리 신발관리기는 국내 시장이 실재한다(LG 슈케이스/슈케어).",
+      "competitors": [
+        "삼성전자",
+        "코웨이",
+        "위닉스",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "virtual-window-projector",
+      "title": "가상 창문용 침실 프로젝터",
+      "category": "projector",
+      "division": "LIVING_SOLUTION",
+      "keyword": "가상 창문",
+      "category_query": "프로젝터",
+      "category_terms": [
+        "프로젝터",
+        "빔프로젝터"
+      ],
+      "feature_query": "가상 창문",
+      "feature_terms": [
+        "가상창문",
+        "창문영상",
+        "무드영상"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "엡손",
+        "샤오미",
+        "앤커"
+      ]
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "title": "Veilexor 양동이 세탁 장치",
+      "category": "laundry",
+      "division": "LIVING_SOLUTION",
+      "keyword": "휴대용 세탁기",
+      "category_query": "미니세탁기",
+      "category_terms": [
+        "미니세탁기",
+        "소형세탁기"
+      ],
+      "feature_query": "휴대용 세탁기",
+      "feature_terms": [
+        "휴대용세탁",
+        "양동이세탁",
+        "여행용세탁"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "하이얼",
+        "샤오미",
+        "일렉트로룩스"
+      ]
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "title": "Neakasa 흡입 스티머",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "흡입 스티머",
+      "category_query": "스티머",
+      "category_terms": [
+        "스티머",
+        "스팀다리미"
+      ],
+      "feature_query": "흡입 스티머",
+      "feature_terms": [
+        "흡입스티머",
+        "진공스티머",
+        "석션스티머"
+      ],
+      "query_note": "v1 은 'LG전자 흡입 스티머 의류관리' 132건으로 LG만 높게 나왔다. 본문 AND 매칭 노이즈로 보인다.",
+      "competitors": [
+        "삼성전자",
+        "다이슨",
+        "니카사",
+        "티네코"
+      ]
+    },
+    {
+      "id": "switchbot-curtain",
+      "title": "SwitchBot 기존 커튼 자동화",
+      "category": "smart_home",
+      "division": "LIVING_SOLUTION",
+      "keyword": "커튼 자동화",
+      "category_query": "전동커튼",
+      "category_terms": [
+        "전동커튼",
+        "스마트커튼",
+        "커튼"
+      ],
+      "feature_query": "커튼 자동화",
+      "feature_terms": [
+        "커튼자동화",
+        "커튼봇",
+        "커튼모터"
+      ],
+      "query_note": "v1 카테고리 질의가 '스마트홈'이어서 플랫폼 보도가 커튼 시장으로 오인됐다.",
+      "competitors": [
+        "삼성전자",
+        "스위치봇",
+        "아카라",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "ninja-slushi",
+      "title": "Ninja SLUSHi 계열 냉동 음료",
+      "category": "kitchen_appliance",
+      "division": "KITCHEN_SOLUTION",
+      "keyword": "슬러시",
+      "category_query": "블렌더",
+      "category_terms": [
+        "블렌더",
+        "믹서기"
+      ],
+      "feature_query": "슬러시",
+      "feature_terms": [
+        "슬러시",
+        "프라페"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "닌자",
+        "쿠쿠",
+        "필립스"
+      ]
+    },
+    {
+      "id": "breville-oracle",
+      "title": "Breville Oracle 커피 자동화",
+      "category": "coffee",
+      "division": "KITCHEN_SOLUTION",
+      "keyword": "전자동 에스프레소",
+      "category_query": "에스프레소",
+      "category_terms": [
+        "에스프레소",
+        "커피머신"
+      ],
+      "feature_query": "전자동 에스프레소",
+      "feature_terms": [
+        "전자동",
+        "자동추출"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "브레빌",
+        "드롱기",
+        "필립스"
+      ]
+    },
+    {
+      "id": "luffu-link",
+      "title": "Luffu Link 돌봄 웨어러블",
+      "category": "health_wearable",
+      "division": "LIVING_SOLUTION",
+      "keyword": "돌봄 웨어러블",
+      "category_query": "웨어러블",
+      "category_terms": [
+        "웨어러블",
+        "스마트워치",
+        "스마트밴드"
+      ],
+      "feature_query": "돌봄 웨어러블",
+      "feature_terms": [
+        "돌봄",
+        "보호자알림",
+        "낙상"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "애플",
+        "가민",
+        "오우라"
+      ]
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "title": "TECH CYBOT 무한거울 키 보관대",
+      "category": "interior_prop",
+      "division": "LIVING_SOLUTION",
+      "keyword": "무한거울",
+      "category_query": "인테리어 소품",
+      "category_terms": [
+        "인테리어소품",
+        "무드등"
+      ],
+      "feature_query": "무한거울",
+      "feature_terms": [
+        "무한거울",
+        "인피니티미러",
+        "키홀더"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "샤오미",
+        "이케아",
+        "필립스"
+      ]
+    },
+    {
+      "id": "womp-3d",
+      "title": "Womp 3D 취향 물건 제작",
+      "category": "three_d_print",
+      "division": "LIVING_SOLUTION",
+      "keyword": "가정용 3D프린터",
+      "category_query": "3D 프린터",
+      "category_terms": [
+        "3d프린터",
+        "3d프린팅"
+      ],
+      "feature_query": "가정용 3D프린터",
+      "feature_terms": [
+        "가정용3d",
+        "데스크톱3d"
+      ],
+      "query_note": null,
+      "competitors": [
+        "삼성전자",
+        "뱀부랩",
+        "크리얼리티",
+        "프루사"
+      ]
+    },
+    {
+      "id": "inciardi-art-vending",
+      "title": "Inciardi 소액 아트 자판기",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "category_query": null,
+      "category_terms": [],
+      "feature_query": null,
+      "feature_terms": [],
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "제품·제조사 비교군이 성립하지 않는 서비스 사례"
+    },
+    {
+      "id": "sunday-reset-routine",
+      "title": "Sunday reset 청소 루틴",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "category_query": null,
+      "category_terms": [],
+      "feature_query": null,
+      "feature_terms": [],
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "생활 루틴이며 제품·모델을 특정할 수 없음"
+    },
+    {
+      "id": "media-wall-storage",
+      "title": "미디어월 숨김 수납",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "category_query": null,
+      "category_terms": [],
+      "feature_query": null,
+      "feature_terms": [],
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "시공 영역이며 제조사 비교군이 성립하지 않음"
+    }
+  ],
+  "query_changelog": {
+    "queries-v2": "2단계 질의(카테고리/기능) 도입. v1 의 단일 좁은 질의를 대체.",
+    "queries-v3": "네이버 뉴스가 공백을 AND 토큰으로 처리해 3토큰 이상 질의가 시장을 과소계상했다(예: '닌자 가정용 블렌더' 총 6건). 카테고리 질의를 단일 복합명사로 축약하고 기능 질의를 2토큰 이하로 줄였다."
+  },
+  "attribution_rule": "좌표 입력은 count_attributed 다. 회사 별칭이 제목에 있고 지표 용어가 제목·요약에 있어야 센다. 'LG'·'삼성' 같은 단축 별칭은 제외한다. 실측에서 단축 별칭만 걸리는 제목은 'IFA 개막 삼성LG 맞붙는' 류 업계 종합 기사였고, 이는 회사별 활동량이 아니라 종합 보도량을 재기 때문이다."
+}
