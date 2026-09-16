@@ -16,7 +16,8 @@
 |---|---|
 | 산식, 상태 어휘, 필드 의미, 버전 규칙 | **이 저장소(PALGAM-AI)**. 이 문서가 정본 |
 | DB 스키마 DDL, migration | PALGAM-BE Flyway |
-| 좌표 적재 실행 | 이슈 #21 import-run CLI |
+| 좌표 적재 SQL 생성 | 이 저장소의 `scripts/build_positioning_load_sql.py` |
+| 좌표 적재 실행 | 운영자가 생성된 SQL을 psql로 실행 |
 | 비교군·별칭 설정값 | `config/competitive-sets-v2.json` (버전 관리 대상) |
 
 이 저장소는 migration을 만들지 않는다. 아래 "데이터 계약"은 BE가 3C 전용
@@ -354,6 +355,11 @@ X < 20이면 `LOW_ACTIVITY`로 보고 Y를 표시하지 않는다. **이 값은 
 | `news_aliases` | 뉴스 검색 별칭 목록 |
 | `patent_aliases` | 특허 출원인 별칭 목록. 뉴스 별칭과 별도 |
 
+`company_key`는 `config/competitive-sets-v2.json`의 `aliases[].key`다. ASCII 소문자와
+하이픈만 쓰고, 한 번 정하면 표시명이 바뀌어도 바꾸지 않는다. 표시명을 식별자로 쓰면
+표기를 고치는 순간 같은 회사가 새 회사가 되어 실행 간 관측이 이어지지 않는다. 키가
+없는 회사는 적재기가 만들어 내지 않고 설정을 먼저 고치게 한다.
+
 ### 지표별 원시 관측
 
 `(analysis_run, block, company, metric, query_tier)`가 유일해야 한다.
@@ -376,7 +382,26 @@ X < 20이면 `LOW_ACTIVITY`로 보고 Y를 표시하지 않는다. **이 값은 
 | `dedup_method` | 중복 제거 기준 |
 | `row_count_raw` | 중복 제거 전 행 수. `value`와 함께 보존 |
 
+뉴스의 `dedup_method`는 `canonical_url+normalized_title`이다. canonical URL과 정규화
+제목이 같으면 같은 기사로 보고, 발행일이 없는 행은 기간 판정을 할 수 없어 제외한다.
+
+`window_start`와 `window_end`는 수집 시각과 창 길이에서 되살린다. 수집 산출물이
+행마다 기간을 남기지 않기 때문이며, 창 길이가 바뀌면 그 실행의 관측 기간도 함께 바뀐다.
+
 `value`가 NULL인 것은 0이 아니다. 집계 분모에 넣지 않는다.
+
+### 적재
+
+이 저장소는 DB 드라이버를 쓰지 않는다. 산출물을 읽어 멱등한 생성 SQL을 만들고,
+운영자가 그 파일을 psql로 실행한다. 적재 경로가 파일로 남아야 무엇을 넣었는지
+사후에 확인할 수 있고, 같은 파일을 다시 실행해도 행이 늘지 않아야 한다.
+
+- 실행은 `run_key`, 회사는 `company_key`, Block은 `external_key`로 식별해 조인한다.
+- Block 행이 없는 시드는 조인에서 조용히 사라지지 않고 적재를 중단시킨다.
+- 적재 전 상태·값·기간·좌표 정합을 생성 단계에서 먼저 검사한다. DB가 어차피
+  거부하지만, 생성 단계에서 막아야 어느 시드의 어느 회사가 어긋났는지 말할 수 있다.
+- `--rollback` 모드로 같은 문장을 넣고 되돌려 문법·제약·FK를 미리 확인한다.
+- COMMIT 직전에 `assert_competitive_product_evidence()`를 호출한다.
 
 특허와 제품은 질의 계층이 없다. 계층 없음을 NULL로 두면 유일 키가 성립하지
 않으므로 `CATEGORY` 한 행만 가진다. X축은 `CATEGORY` 행을, 뉴스 Y축은 `FEATURE`
@@ -497,6 +522,9 @@ NAVER API Hub(`naverapihub.apigw.ntruss.com/search/v1/`):
       않고, 어휘 밖의 값은 조용히 대체되지 않는다.
 - [ ] 제품 관측 `1`의 공식 제품 근거 검사가 적재 트랜잭션의 COMMIT 직전에
       실행 전체를 대상으로 수행된다.
+- [ ] 같은 적재 SQL을 두 번 실행해도 실행·회사·관측·좌표 행이 늘지 않는다.
+- [ ] Block 행이 없는 시드의 좌표가 조용히 누락되지 않고 적재를 중단시킨다.
+- [ ] `company_key`가 표시명이 아니라 설정이 정한 고정 키에서 온다.
 - [ ] 위 항목이 유료 AI 호출과 실제 외부 API 호출 없이 고정 fixture로 검증된다.
 
 ## 관련 Decision

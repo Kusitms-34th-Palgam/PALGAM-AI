@@ -5,6 +5,7 @@
   "query_versioning_rule": "seeds[].category_query / category_terms / feature_query / feature_terms 와 aliases[].news 는 좌표 산출 입력이다. 이 값 중 하나라도 바꾸면 query_version 을 올리고, 이전 배치 결과와 섞어 비교하지 않는다. 질의 변경은 좌표 변경과 동일하게 취급한다.",
   "measurement_note": "뉴스 축은 2단계 질의를 쓴다. category_query 는 제품 카테고리 수준이며 X축(시장 활동성)에 쓴다. feature_query 는 기능 특이 수준이며 해당 기능의 존재 확인과 Y축(LG 상대 결핍)에 쓴다. 네이버 뉴스 API 는 두 단어를 본문 전체 AND 로 매칭하므로, 좌표에는 회사 별칭이 제목에 등장하고 지표 용어가 제목·요약에 등장하는 귀속 건수만 쓴다. v4 부터 지표 용어는 공백 단위로 나눠 각 부분이 모두 나타나는지로 판정한다. v3 는 여러 단어를 붙인 한 덩어리만 인정해 어순이나 조사가 끼면 귀속이 0으로 떨어졌고, 그 때문에 기능 축 관측 대부분이 실제 기사 수와 무관하게 0이었다.",
   "note": "카테고리별 비교군. LG + 경쟁사 4개사 고정. 시드별 검색 결과를 보고 교체하지 않는다.",
+  "company_key_rule": "aliases 의 바깥 이름은 설정 안에서 시드가 참조하는 표시명이고, key 는 저장 계약의 company_key 다. 표시명은 표기가 바뀔 수 있으므로 식별자로 쓰지 않는다. key 는 ASCII 소문자와 하이픈만 쓰는 고정값이며 한 번 정하면 표시명이 바뀌어도 바꾸지 않는다. 회사를 실제로 교체할 때만 새 key 를 만든다.",
   "default_set": [
     "LG전자",
     "삼성전자",
@@ -14,6 +15,7 @@
   ],
   "aliases": {
     "LG전자": {
+      "key": "lg-electronics",
       "news": [
         "LG전자",
         "LG Electronics",
@@ -25,6 +27,7 @@
       ]
     },
     "삼성전자": {
+      "key": "samsung-electronics",
       "news": [
         "삼성전자",
         "Samsung Electronics"
@@ -35,6 +38,7 @@
       ]
     },
     "다이슨": {
+      "key": "dyson",
       "news": [
         "다이슨",
         "Dyson"
@@ -44,6 +48,7 @@
       ]
     },
     "샤오미": {
+      "key": "xiaomi",
       "news": [
         "샤오미",
         "Xiaomi"
@@ -54,6 +59,7 @@
       ]
     },
     "로보락": {
+      "key": "roborock",
       "news": [
         "로보락",
         "Roborock"
@@ -63,24 +69,28 @@
       ]
     },
     "드리미": {
+      "key": "dreame",
       "news": [
         "드리미",
         "Dreame"
       ]
     },
     "에코백스": {
+      "key": "ecovacs",
       "news": [
         "에코백스",
         "Ecovacs"
       ]
     },
     "하이얼": {
+      "key": "haier",
       "news": [
         "하이얼",
         "Haier"
       ]
     },
     "미디어": {
+      "key": "midea",
       "news": [
         "Midea",
         "메이디",
@@ -88,12 +98,14 @@
       ]
     },
     "일렉트로룩스": {
+      "key": "electrolux",
       "news": [
         "일렉트로룩스",
         "Electrolux"
       ]
     },
     "GE Appliances": {
+      "key": "ge-appliances",
       "news": [
         "GE Appliances",
         "GE어플라이언스",
@@ -101,126 +113,147 @@
       ]
     },
     "보쉬": {
+      "key": "bosch",
       "news": [
         "보쉬",
         "Bosch"
       ]
     },
     "Ome": {
+      "key": "ome-kitchen",
       "news": [
         "Ome Kitchen",
         "오메키친"
       ]
     },
     "코웨이": {
+      "key": "coway",
       "news": [
         "코웨이",
         "Coway"
       ]
     },
     "신일전자": {
+      "key": "shinil-electronics",
       "news": [
         "신일전자",
         "신일"
       ]
     },
     "위닉스": {
+      "key": "winix",
       "news": [
         "위닉스",
         "Winix"
       ]
     },
     "엡손": {
+      "key": "epson",
       "news": [
         "엡손",
         "Epson"
       ]
     },
     "앤커": {
+      "key": "anker",
       "news": [
         "앤커",
         "Anker"
       ]
     },
     "니카사": {
+      "key": "neakasa",
       "news": [
         "Neakasa",
         "니카사"
       ]
     },
     "티네코": {
+      "key": "tineco",
       "news": [
         "티네코",
         "Tineco"
       ]
     },
     "스위치봇": {
+      "key": "switchbot",
       "news": [
         "스위치봇",
         "SwitchBot"
       ]
     },
     "아카라": {
+      "key": "aqara",
       "news": [
         "아카라",
         "Aqara"
       ]
     },
     "닌자": {
+      "key": "ninja",
       "news": [
         "닌자",
         "Ninja"
       ]
     },
     "쿠쿠": {
+      "key": "cuckoo",
       "news": [
         "쿠쿠",
         "Cuckoo"
       ]
     },
     "필립스": {
+      "key": "philips",
       "news": [
         "필립스",
         "Philips"
       ]
     },
     "브레빌": {
+      "key": "breville",
       "news": [
         "브레빌",
         "Breville"
       ]
     },
     "드롱기": {
+      "key": "delonghi",
       "news": [
         "드롱기",
         "DeLonghi"
       ]
     },
     "애플": {
+      "key": "apple",
       "news": [
         "애플",
         "Apple"
       ]
     },
     "가민": {
+      "key": "garmin",
       "news": [
         "가민",
         "Garmin"
       ]
     },
     "오우라": {
+      "key": "oura",
       "news": [
         "오우라",
         "Oura"
       ]
     },
     "이케아": {
+      "key": "ikea",
       "news": [
         "이케아",
         "IKEA"
       ]
     },
     "뱀부랩": {
+      "key": "bambu-lab",
       "news": [
         "뱀부랩",
         "Bambu Lab",
@@ -228,12 +261,14 @@
       ]
     },
     "크리얼리티": {
+      "key": "creality",
       "news": [
         "크리얼리티",
         "Creality"
       ]
     },
     "프루사": {
+      "key": "prusa",
       "news": [
         "프루사",
         "Prusa"
