@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from palgam_ai.application.analysis.adjudicate_evidence import adjudicate, validate_proposals
-from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole
+from palgam_ai.domain.analysis.adjudication import ClaimType, EvidenceDocument, SourceRole
 from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention
 
 
@@ -20,7 +20,11 @@ def _candidate() -> CandidateEntity:
 
 
 def _document(
-    content: str, *, product_model_verified: bool = True, direct_experience_verified: bool = False
+    content: str,
+    *,
+    product_model_verified: bool = True,
+    direct_experience_verified: bool = False,
+    verified_claim_type: ClaimType | None = ClaimType.TECHNOLOGY_CAPABILITY,
 ) -> EvidenceDocument:
     return EvidenceDocument(
         "doc-1",
@@ -30,6 +34,7 @@ def _document(
         SourceRole.THIRD_PARTY,
         product_model_verified,
         direct_experience_verified,
+        verified_claim_type,
     )
 
 
@@ -150,7 +155,9 @@ def test_adjudication_rejects_wrong_claim_scope_and_preserves_corrected_case_reg
 
 
 def test_pain_requires_a_candidate_task_quote_and_other_axes_require_product_scope() -> None:
-    pain_document = _document("Roborock Saros Z70 makes 청소 less tiring.")
+    pain_document = _document(
+        "Roborock Saros Z70 makes 청소 less tiring.", verified_claim_type=ClaimType.CUSTOMER_PAIN
+    )
     pain = validate_proposals(
         _proposal(
             pain_document,
@@ -202,6 +209,28 @@ def test_adjudication_uses_server_owned_direct_experience_and_product_scope() ->
     assert accepted.accepted[0].direct_experience is True
 
 
+def test_adjudication_rejects_a_self_consistent_model_claim_that_conflicts_with_quote_bound_metadata() -> None:
+    document = _document(
+        "A reviewer tested Roborock Saros Z70 object pickup performance.",
+        verified_claim_type=ClaimType.TECHNOLOGY_CAPABILITY,
+    )
+    result = validate_proposals(
+        _proposal(
+            document,
+            axis="Commitment",
+            stance="support",
+            quote=document.content,
+            claim_type="purchase_or_adoption",
+            applicability="product_model",
+        ),
+        _candidate(),
+        document,
+    )
+
+    assert result.accepted == ()
+    assert result.rejected_count == 1
+
+
 def test_duplicate_direct_experience_self_reports_have_the_same_server_owned_result_in_both_orders() -> None:
     document = _document("Roborock Saros Z70 cleans rugs.", direct_experience_verified=False)
     proposed_true = json.loads(
@@ -245,6 +274,7 @@ def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
             SourceRole(case["source_role"]),
             product_model_verified=case["product_model_verified"],
             direct_experience_verified=case["direct_experience"],
+            verified_claim_type=ClaimType(case["claim_type"]),
         )
         result = validate_proposals(
             _proposal(

@@ -48,6 +48,7 @@ class EvidenceDocument:
     source_role: SourceRole
     product_model_verified: bool = False
     direct_experience_verified: bool = False
+    verified_claim_type: ClaimType | None = None
 
 
 @dataclass(frozen=True, slots=True)
