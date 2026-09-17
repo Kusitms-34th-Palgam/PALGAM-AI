@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from palgam_ai.domain.analysis.adjudication import EvidenceStance, SourceRole
 from palgam_ai.domain.analysis.candidates import EvidenceAxis
 from palgam_ai.domain.analysis.scoring import CandidateScore, EvidenceReadiness, ScoringEvidence
+from palgam_ai.domain.trend.interest import AttentionMeasurement
 
 INDEPENDENCE_WEIGHT = {"separate_source": 1.0, "unknown": 0.6, "same_source": 0.5}
 DISCLOSURE_WEIGHT = {
@@ -18,7 +19,11 @@ DISCLOSURE_WEIGHT = {
 ROLE_WEIGHT = {SourceRole.THIRD_PARTY: 1.0, SourceRole.INTERESTED: 0.6, SourceRole.DISCOVERY: 0.4}
 
 
-def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: float | None = None) -> CandidateScore:
+def score_candidate(
+    evidence: Iterable[ScoringEvidence],
+    *,
+    attention: AttentionMeasurement | None = None,
+) -> CandidateScore:
     """Calculate only from accepted evidence; absent evidence is never converted to zero."""
 
     all_evidence = tuple(item for item in evidence if item.source_role is not SourceRole.DISCOVERY)
@@ -29,8 +34,9 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
     direct_demand = _strength(_direct(pain))
     direct_market = _strength(_direct(market))
     technology_gate = _technology_gate(_for_axis(all_evidence, EvidenceAxis.TECHNOLOGY))
-    attention = _for_axis(all_evidence, EvidenceAxis.ATTENTION)
-    momentum_state = "MEASURED" if attention_growth is not None else "SNAPSHOT_ONLY" if attention else "UNOBSERVED"
+    attention_evidence = _for_axis(all_evidence, EvidenceAxis.ATTENTION)
+    momentum_state = attention.state.value if attention else "SNAPSHOT_ONLY" if attention_evidence else "UNOBSERVED"
+    momentum_growth = attention.growth if attention else None
 
     if technology_gate == "BLOCKED":
         return CandidateScore(
@@ -42,7 +48,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             None,
             technology_gate,
             momentum_state,
-            attention_growth,
+            momentum_growth,
             EvidenceReadiness.INSUFFICIENT,
             "NOT_COMPARABLE",
             "BLOCKED",
@@ -59,7 +65,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             None,
             technology_gate,
             momentum_state,
-            attention_growth,
+            momentum_growth,
             EvidenceReadiness.INSUFFICIENT,
             "NOT_COMPARABLE",
             "PENDING",
@@ -86,7 +92,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
         round((direct_demand + direct_market) / 2, 1) if is_direct_ready else None,
         technology_gate,
         momentum_state,
-        attention_growth,
+        momentum_growth,
         EvidenceReadiness.DIRECT_READY if is_direct_ready else EvidenceReadiness.PROVISIONAL,
         "COMPARABLE" if is_direct_ready else "PARTIAL_EVIDENCE",
         "SCORED",
