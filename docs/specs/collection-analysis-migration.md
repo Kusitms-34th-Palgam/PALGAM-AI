@@ -36,10 +36,10 @@ PALGAM-AI는 이를 다음과 같이 이관한다.
 | `source_registry.py` | `infrastructure/collection/` | 소스 정의·메타데이터 |
 | `fetch_policy.py` | `infrastructure/collection/` | URL·네트워크 접근 정책 |
 | `public_collectors.py` | `infrastructure/collection/` | 공개 API 어댑터 |
-| `public_web_collectors.py` | `infrastructure/collection/` | 공개 웹 수집 어댑터 |
+| `public_web_collectors.py` | 이관 보류 | 접근 정책·robots·인증·비용·원문 보존 검증 전에는 운영 경로에 연결하지 않음 |
 | `naver_api_budget.py` | `infrastructure/collection/` | API 예산·호출 제한 |
-| `yt_core.py`, `yt_pipeline.py`, `youtube_probe.py` | `infrastructure/collection/` | YouTube 수집 |
-| `collect_all.py`, `collect_new.py`, `collect_ext.py` | 보류 | HTML 수집 정책 검토 후 소스별로 이관 |
+| `yt_core.py`, `yt_pipeline.py`, `youtube_probe.py` | `infrastructure/collection/public_api_collectors.py` | 등록 YouTube Data API 어댑터의 검색 페이지네이션·통계 조회로 최소 이관 |
+| `collect_all.py`, `collect_new.py`, `collect_ext.py` | 이관 보류 | HTML 수집 정책·robots·인증·한도·비용·원문 보존 검증 후 소스별로 판단 |
 
 ### 2차: 원문·증거 파이프라인
 
@@ -61,7 +61,7 @@ PALGAM-AI는 이를 다음과 같이 이관한다.
 
 ### 보류 범위
 
-- `hs_*`, `axis_score_ab.py`, `prototype_*`, `run_prototype.py`, `run_broad_discovery.py` 등 가설 검증·실험 실행기는 핵심 파이프라인 이관 후 별도 Issue로 판단한다.
+- `hs_*`, `axis_score_ab.py`, `prototype_*`, `run_prototype.py`, `run_broad_discovery.py` 등 가설 검증·실험 실행기는 연구 보관하며 운영 경로에 연결하지 않는다. 재채택은 접근 정책·근거 역할·보존 경계를 검증하는 별도 Feature에서 판단한다.
 - 접근 정책이 확정되지 않은 HTML 수집기는 공개 API 수집기와 같은 작업에 섞지 않는다.
 - `data/`, `artifacts/`, `.omx/`, `.omo/`의 실제 산출물과 실험 기록은 이관하지 않는다. 필요한 최소 fixture만 `tests/fixtures/`에 둔다.
 - DB migration·DDL은 이 저장소에 추가하지 않는다. 필요한 스키마 변경은 PALGAM-BE의 Flyway 작업으로 별도 추적한다.
@@ -151,7 +151,7 @@ data/<YYYY-MM-DD>/<run-id>/
 - [ ] 1차 수집 기반은 외부 API 호출 없이 고정 fixture 테스트로 파싱·페이지네이션·호출 제한·부분 실패를 검증한다.
 - [ ] 2차 원문·증거 파이프라인은 원문 보존, 실행 식별자, 재실행 중복 방지 규칙을 검증한다.
 - [ ] 3차 분석·트렌드 파이프라인은 고정 입력과 평가 데이터로 후보·점수·근거 연결을 검증한다.
-- [ ] HTML 수집기와 실험용 `hs_*` 모듈은 이관 여부·근거·수집 정책을 별도 Issue에서 결정한다.
+- [x] HTML 수집기와 실험용 `hs_*` 모듈을 이관 보류·연구 보관으로 분류하고, 운영 채택 재검토 조건을 Decision 002에 기록한다.
 - [ ] DB 계약 변경은 PALGAM-BE Flyway 변경과 함께 검토된다.
 - [ ] 필수 CI는 외부 API·유료 AI 호출 없이 통과한다.
 
@@ -159,3 +159,4 @@ data/<YYYY-MM-DD>/<run-id>/
 
 - 이관 과정에서 새 DB 테이블 또는 외부 저장소가 필요하면 별도 Decision을 작성한다.
 - AI 모델·프롬프트·임베딩·유사도 임계값 선택은 기능 도입 시 별도 Decision으로 기록한다.
+- `docs/decisions/002-collection-runtime-and-source-adoption.md`는 엔진 주입 경계, YouTube 공개 API의 페이지네이션, 운영 소스 채택 분류를 정의한다.

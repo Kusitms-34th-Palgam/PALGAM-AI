@@ -31,6 +31,22 @@ uv run pytest
 필수 CI는 실제 외부 API 호출이나 유료 AI 호출 없이 통과해야 한다.
 실제 연동 확인과 모델 품질 평가는 별도 통합 테스트로 분리한다.
 
+## 수집 런타임
+
+등록 공개 API는 `palgam-ai collect --query <질의> --source <소스>`로 명시적으로
+선택해 실행한다. YouTube를 선택할 때는 실행 환경에 `YOUTUBE_API_KEY`를 주입한다.
+키가 없으면 네트워크 요청 없이 `auth_required` 상태로 끝난다.
+
+Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search` 호환 fetch 어댑터를
+배치 조립부에서 주입할 때만 실행한다. 승인된 엔진 패키지를 설치한 환경에서
+`PALGAM_INSANE_SEARCH_FETCHER=패키지.모듈:호출가능객체`를 설정한다. 이 저장소는 엔진
+경로나 브라우저 fallback을 고정하지 않는다. 수동 smoke는 승인된 엔진 환경에서만
+수행하고, 키·쿠키·원문 전문은 출력하거나 커밋하지 않는다. 엔진이 차단·인증·호출 제한을
+보고하면 우회하지 않고 각각 `access_blocked`, `auth_required`, `rate_limited`로 기록한다.
+
+운영 채택 소스와 이관 보류·연구 보관 모듈의 분류는
+[`Decision 002`](docs/decisions/002-collection-runtime-and-source-adoption.md)를 따른다.
+
 ## 문서
 
 | 문서 | 내용 |
