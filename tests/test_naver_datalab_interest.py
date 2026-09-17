@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime
 
+from palgam_ai.application.trend.derive_attention import derive_attention
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.naver_datalab_interest import (
     InterestHttpResponse,
@@ -62,6 +63,7 @@ def test_monthly_historical_series_preserves_request_conditions_and_raw_hash() -
     ]
     assert all(item.conditions_version == request().conditions_version for item in fetched.observations)
     assert all(item.source_method == "historical_series" for item in fetched.observations)
+    assert {item.cohort_id for item in fetched.observations} == {fetched.raw_sha256}
     assert fetched.raw_sha256 is not None
     assert captured["body"] == request().request_body()
     assert captured["headers"] == {
@@ -95,6 +97,37 @@ def test_a_different_lookup_window_is_a_different_normalization_condition() -> N
     )
 
     assert extended.conditions_version != request().conditions_version
+
+
+def test_observations_from_different_responses_are_not_comparable_even_with_same_request() -> None:
+    first_transport, _ = fixture_transport(
+        payload={"results": [{"title": "로봇청소기", "data": [{"period": "2026-04-01", "ratio": 20.0}]}]}
+    )
+    second_transport, _ = fixture_transport(
+        payload={"results": [{"title": "로봇청소기", "data": [{"period": "2026-05-01", "ratio": 30.0}]}]}
+    )
+    first = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=first_transport
+    ).collect(request(), retrieved_at=datetime(2026, 7, 1))
+    second = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=second_transport
+    ).collect(request(), retrieved_at=datetime(2026, 7, 1))
+
+    measurement = derive_attention(first.observations + second.observations)
+
+    assert measurement.growth is None
+    assert first.observations[0].cohort_id != second.observations[0].cohort_id
+
+
+def test_default_transport_rejects_non_official_endpoint_before_sending_credentials() -> None:
+    collector = NaverDataLabInterestCollector(
+        "http://untrusted.example/v1/datalab/search", client_id="id", client_secret="secret"
+    )
+
+    fetched = collector.collect(request())
+
+    assert fetched.status is CollectionStatus.FAILED
+    assert fetched.error_category == "endpoint_not_allowed"
 
 
 def test_mismatched_or_invalid_response_is_failed_without_preserving_untrusted_body() -> None:

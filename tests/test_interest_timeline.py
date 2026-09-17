@@ -23,10 +23,12 @@ def observation(
     *,
     query_version: str = "query-v1",
     conditions_version: str = "conditions-v1",
+    cohort_id: str = "fixture-cohort",
+    observation_id: str | None = None,
     status: CollectionStatus = CollectionStatus.COLLECTED,
 ) -> InterestObservation:
     return InterestObservation(
-        observation_id=f"{period_start}:{query_version}:{conditions_version}",
+        observation_id=observation_id or f"{period_start}:{query_version}:{conditions_version}",
         query="robot vacuum",
         query_version=query_version,
         conditions_version=conditions_version,
@@ -38,11 +40,24 @@ def observation(
         retrieved_at=datetime(2026, 9, 17, 12, 0),
         source="fixture-search",
         source_method="historical_series",
+        cohort_id=cohort_id,
     )
 
 
 def test_single_completed_observation_is_snapshot_only_not_zero_growth() -> None:
     result = derive_attention((observation(date(2026, 7, 1), date(2026, 7, 31), 42),))
+
+    assert result.state is AttentionState.SNAPSHOT_ONLY
+    assert result.growth is None
+
+
+def test_recollected_or_corrected_same_period_is_snapshot_only_not_measured() -> None:
+    result = derive_attention(
+        (
+            observation(date(2026, 7, 1), date(2026, 7, 31), 42),
+            observation(date(2026, 7, 1), date(2026, 7, 31), 43, observation_id="correction"),
+        )
+    )
 
     assert result.state is AttentionState.SNAPSHOT_ONLY
     assert result.growth is None
@@ -130,6 +145,12 @@ def test_an_incomplete_calendar_period_is_never_used_even_when_collected() -> No
 
     assert result.state is AttentionState.INCOMPLETE_PERIOD
     assert result.growth is None
+
+
+@pytest.mark.parametrize("value", (float("nan"), float("inf"), float("-inf")))
+def test_non_finite_interest_value_is_rejected(value: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        observation(date(2026, 7, 1), date(2026, 7, 31), value)
 
 
 def test_provenance_has_an_idempotency_key_that_changes_for_a_new_raw_hash_or_version() -> None:

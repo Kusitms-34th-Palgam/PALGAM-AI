@@ -32,8 +32,15 @@ def derive_attention(
     previous = ordered[:-1]
     if not previous:
         return _result(AttentionState.SNAPSHOT_ONLY, current=current)
-    compatible = tuple(item for item in previous if item.comparison_key == current.comparison_key)
+    same_conditions = tuple(item for item in previous if item.comparison_key == current.comparison_key)
+    compatible = tuple(
+        item
+        for item in same_conditions
+        if (item.period_start, item.period_end) != (current.period_start, current.period_end)
+    )
     if not compatible:
+        if same_conditions:
+            return _result(AttentionState.SNAPSHOT_ONLY, current=current)
         return _result(AttentionState.CONDITIONS_CHANGED, baseline=previous[-1], current=current)
     baseline = compatible[-1]
     if baseline.status is CollectionStatus.FAILED:

@@ -105,6 +105,7 @@ def test_attention_comparison_state_is_carried_to_the_score_without_affecting_ov
                 datetime(2026, 9, 17),
                 "fixture",
                 "historical_series",
+                "fixture-cohort",
             ),
             InterestObservation(
                 "b",
@@ -119,6 +120,7 @@ def test_attention_comparison_state_is_carried_to_the_score_without_affecting_ov
                 datetime(2026, 9, 17),
                 "fixture",
                 "historical_series",
+                "fixture-cohort",
             ),
         )
     )

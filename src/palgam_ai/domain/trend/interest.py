@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from enum import StrEnum
@@ -40,15 +41,16 @@ class InterestObservation:
     retrieved_at: datetime
     source: str
     source_method: str
+    cohort_id: str
 
     def __post_init__(self) -> None:
         if self.period_end < self.period_start:
             raise ValueError("interest observation period must end on or after it starts")
-        if self.value is not None and self.value < 0:
-            raise ValueError("interest observation value must not be negative")
+        if self.value is not None and (not math.isfinite(self.value) or self.value < 0):
+            raise ValueError("interest observation value must be finite and non-negative")
 
     @property
-    def comparison_key(self) -> tuple[str, str, str, str, str, str]:
+    def comparison_key(self) -> tuple[str, str, str, str, str, str, str]:
         """All provider/query/normalization conditions that must agree before comparison."""
 
         return (
@@ -58,6 +60,7 @@ class InterestObservation:
             self.conditions_version,
             self.normalization_version,
             self.source_method,
+            self.cohort_id,
         )
 
 

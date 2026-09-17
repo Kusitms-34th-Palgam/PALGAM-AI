@@ -15,6 +15,7 @@ from palgam_ai.domain.trend.interest import InterestObservation
 
 MAX_RESPONSE_BYTES = 2_000_000
 DEFAULT_TIMEOUT_SECONDS = 15.0
+NAVER_DATALAB_SEARCH_ENDPOINT = "https://openapi.naver.com/v1/datalab/search"
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,14 +104,16 @@ class NaverDataLabInterestCollector:
         self._endpoint = endpoint
         self._client_id = client_id
         self._client_secret = client_secret
-        self._transport = transport or _post
+        self._transport = transport
 
     def collect(self, request: NaverDataLabRequest, *, retrieved_at: datetime | None = None) -> NaverDataLabFetch:
         if not self._client_id or not self._client_secret:
             return NaverDataLabFetch(CollectionStatus.AUTH_REQUIRED, (), None, None, "credentials_missing")
+        if self._transport is None and self._endpoint != NAVER_DATALAB_SEARCH_ENDPOINT:
+            return NaverDataLabFetch(CollectionStatus.FAILED, (), None, None, "endpoint_not_allowed")
         body = json.dumps(request.request_body(), ensure_ascii=False, separators=(",", ":")).encode()
         try:
-            response = self._transport(
+            response = (self._transport or _post)(
                 self._endpoint,
                 body=body,
                 headers={
@@ -132,7 +135,12 @@ class NaverDataLabInterestCollector:
         try:
             raw_content = response.body.decode("utf-8")
             payload = json.loads(raw_content)
-            observations = _observations(request, payload, retrieved_at or datetime.now(UTC))
+            observations = _observations(
+                request,
+                payload,
+                retrieved_at or datetime.now(UTC),
+                cohort_id=hashlib.sha256(response.body).hexdigest(),
+            )
         except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError):
             return NaverDataLabFetch(CollectionStatus.FAILED, (), None, None, "invalid_response")
         status = CollectionStatus.COLLECTED if observations else CollectionStatus.EMPTY
@@ -146,7 +154,7 @@ class NaverDataLabInterestCollector:
 
 
 def _observations(
-    request: NaverDataLabRequest, payload: object, retrieved_at: datetime
+    request: NaverDataLabRequest, payload: object, retrieved_at: datetime, *, cohort_id: str
 ) -> tuple[InterestObservation, ...]:
     if not isinstance(payload, dict) or not isinstance(payload.get("results"), list) or len(payload["results"]) != 1:
         raise ValueError("expected one DataLab result group")
@@ -181,6 +189,7 @@ def _observations(
                 retrieved_at,
                 "naver_datalab_search",
                 "historical_series",
+                cohort_id,
             )
         )
     return tuple(values)
