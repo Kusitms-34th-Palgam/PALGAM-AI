@@ -243,7 +243,7 @@ def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
             case["quote"],
             hashlib.sha256(case["quote"].encode()).hexdigest(),
             SourceRole(case["source_role"]),
-            product_model_verified=case["axis"] != "Pain" and case["accepted"],
+            product_model_verified=case["product_model_verified"],
             direct_experience_verified=case["direct_experience"],
         )
         result = validate_proposals(
