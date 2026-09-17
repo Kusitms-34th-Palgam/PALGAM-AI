@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from palgam_ai.application.analysis.score_candidate import score_candidate
 from palgam_ai.domain.analysis.adjudication import EvidenceStance, SourceRole
 from palgam_ai.domain.analysis.candidates import EvidenceAxis
@@ -72,6 +74,7 @@ def test_interested_market_evidence_is_not_direct_ready_without_third_party_evid
     evidence = (
         item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain", SourceRole.THIRD_PARTY),
         item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "brand-market", SourceRole.INTERESTED),
+        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "brand-commitment", SourceRole.INTERESTED),
         item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "brand-tech", SourceRole.INTERESTED),
     )
 
@@ -82,3 +85,25 @@ def test_interested_market_evidence_is_not_direct_ready_without_third_party_evid
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.PROVISIONAL
     assert score.technology_gate == "HOLD"
+    assert score.comparison_status == "PARTIAL_EVIDENCE"
+
+
+@pytest.mark.parametrize("removed_axis", list(EvidenceAxis))
+def test_removed_observation_never_promotes_a_partial_score_to_a_comparable_business_rank(
+    removed_axis: EvidenceAxis,
+) -> None:
+    baseline = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain"),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "market"),
+        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "commitment"),
+        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "technology"),
+        item(EvidenceAxis.ATTENTION, EvidenceStance.SUPPORT, "attention"),
+    )
+
+    score = score_candidate(entry for entry in baseline if entry.axis is not removed_axis)
+
+    if removed_axis is EvidenceAxis.ATTENTION:
+        assert score.comparison_status == "COMPARABLE"
+    else:
+        assert score.comparison_status != "COMPARABLE"
+        assert score.readiness is not EvidenceReadiness.DIRECT_READY

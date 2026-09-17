@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 
-from palgam_ai.domain.analysis.clustering import CandidateCluster
+from palgam_ai.domain.analysis.clustering import CandidateCluster, ClusterCandidate
 
 
 def cluster_candidates(
@@ -33,6 +33,75 @@ def cluster_candidates(
         members = tuple(sorted(component))
         clusters.append(CandidateCluster(f"cluster:{members[0]}", members, similarity_threshold))
     return tuple(clusters)
+
+
+def cluster_candidate_profiles(
+    candidates: Sequence[ClusterCandidate], *, similarity_threshold: float = 0.72
+) -> tuple[CandidateCluster, ...]:
+    """Cluster only similar candidates sharing a product family or household task.
+
+    This guarded entry point is used when candidate metadata is available.  The
+    embedding-only helper remains for legacy callers that cannot provide the
+    boundary data and therefore cannot claim a product/task-safe cluster.
+    """
+
+    by_id = {candidate.candidate_id: candidate for candidate in candidates}
+    if len(by_id) != len(candidates):
+        raise ValueError("candidate IDs must be unique")
+    clusters = _profile_components(by_id, similarity_threshold)
+    return tuple(
+        CandidateCluster(
+            cluster.cluster_id,
+            cluster.candidate_ids,
+            cluster.similarity_threshold,
+            evidence_document_ids=_cluster_evidence_document_ids(cluster, by_id),
+        )
+        for cluster in clusters
+    )
+
+
+def _cluster_evidence_document_ids(
+    cluster: CandidateCluster, candidates: Mapping[str, ClusterCandidate]
+) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            {
+                document_id
+                for candidate_id in cluster.candidate_ids
+                for document_id in candidates[candidate_id].evidence_document_ids
+            }
+        )
+    )
+
+
+def _profile_components(
+    candidates: Mapping[str, ClusterCandidate], similarity_threshold: float
+) -> tuple[CandidateCluster, ...]:
+    if not -1.0 <= similarity_threshold <= 1.0:
+        raise ValueError("similarity_threshold must be between -1 and 1")
+    ordered = tuple(sorted(candidates))
+    vectors = {candidate_id: _normalized(candidates[candidate_id].embedding) for candidate_id in ordered}
+    neighbors = {candidate_id: set() for candidate_id in ordered}
+    for index, left in enumerate(ordered):
+        for right in ordered[index + 1 :]:
+            if (
+                _shares_boundary(candidates[left], candidates[right])
+                and _dot(vectors[left], vectors[right]) >= similarity_threshold
+            ):
+                neighbors[left].add(right)
+                neighbors[right].add(left)
+    clusters: list[CandidateCluster] = []
+    unvisited = set(ordered)
+    while unvisited:
+        root = min(unvisited)
+        members = tuple(sorted(_component(root, neighbors)))
+        unvisited.difference_update(members)
+        clusters.append(CandidateCluster(f"cluster:{members[0]}", members, similarity_threshold))
+    return tuple(clusters)
+
+
+def _shares_boundary(left: ClusterCandidate, right: ClusterCandidate) -> bool:
+    return left.product_family == right.product_family or bool(set(left.household_tasks) & set(right.household_tasks))
 
 
 def _normalized(vector: Sequence[float]) -> tuple[float, ...]:

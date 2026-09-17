@@ -20,6 +20,23 @@ class SourceRole(StrEnum):
     THIRD_PARTY = "third_party"
 
 
+class ClaimType(StrEnum):
+    """What a quoted statement establishes, independent of its source role."""
+
+    CUSTOMER_PAIN = "customer_pain"
+    ATTENTION_SIGNAL = "attention_signal"
+    PRODUCT_OFFERING = "product_offering"
+    TECHNOLOGY_CAPABILITY = "technology_capability"
+    PURCHASE_OR_ADOPTION = "purchase_or_adoption"
+
+
+class Applicability(StrEnum):
+    """The subject scope explicitly supported by a judgment proposal."""
+
+    PRODUCT_MODEL = "product_model"
+    CUSTOMER_TASK = "customer_task"
+
+
 @dataclass(frozen=True, slots=True)
 class EvidenceDocument:
     """One preserved original document supplied as untrusted text to a model."""
@@ -42,6 +59,9 @@ class AcceptedJudgment:
     stance: EvidenceStance
     quote: str
     source_role: SourceRole
+    claim_type: ClaimType
+    applicability: Applicability
+    direct_experience: bool
 
 
 @dataclass(frozen=True, slots=True)

@@ -44,6 +44,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             momentum_state,
             attention_growth,
             EvidenceReadiness.INSUFFICIENT,
+            "NOT_COMPARABLE",
             "BLOCKED",
             "Technology evidence is counter-only",
         )
@@ -60,12 +61,22 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             momentum_state,
             attention_growth,
             EvidenceReadiness.INSUFFICIENT,
+            "NOT_COMPARABLE",
             "PENDING",
             reason,
         )
 
     overall = round((demand + market_score) / 2, 1)
-    is_direct_ready = direct_demand is not None and direct_market is not None and technology_gate == "PASS"
+    has_direct_product_and_commitment = all(
+        _strength(_direct(_for_axis(all_evidence, axis))) is not None
+        for axis in (EvidenceAxis.PRODUCT, EvidenceAxis.COMMITMENT)
+    )
+    is_direct_ready = (
+        direct_demand is not None
+        and direct_market is not None
+        and has_direct_product_and_commitment
+        and technology_gate == "PASS"
+    )
     return CandidateScore(
         demand,
         market_score,
@@ -77,6 +88,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
         momentum_state,
         attention_growth,
         EvidenceReadiness.DIRECT_READY if is_direct_ready else EvidenceReadiness.PROVISIONAL,
+        "COMPARABLE" if is_direct_ready else "PARTIAL_EVIDENCE",
         "SCORED",
         None,
     )
