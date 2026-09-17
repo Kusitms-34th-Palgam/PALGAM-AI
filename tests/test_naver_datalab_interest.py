@@ -34,20 +34,24 @@ def fixture_transport(*, status: int = 200, payload: object | None = None):
     return transport, captured
 
 
+def response(data: list[dict[str, object]], *, end_date: str = "2026-06-30", keywords: list[str] | None = None):
+    return {
+        "startDate": "2026-04-01",
+        "endDate": end_date,
+        "timeUnit": "month",
+        "results": [{"title": "로봇청소기", "keywords": keywords or ["로봇청소기"], "data": data}],
+    }
+
+
 def test_monthly_historical_series_preserves_request_conditions_and_raw_hash() -> None:
     transport, captured = fixture_transport(
-        payload={
-            "results": [
-                {
-                    "title": "로봇청소기",
-                    "data": [
-                        {"period": "2026-04-01", "ratio": 20.0},
-                        {"period": "2026-05-01", "ratio": 30.0},
-                        {"period": "2026-06-01", "ratio": 25.0},
-                    ],
-                }
+        payload=response(
+            [
+                {"period": "2026-04-01", "ratio": 20.0},
+                {"period": "2026-05-01", "ratio": 30.0},
+                {"period": "2026-06-01", "ratio": 25.0},
             ]
-        }
+        )
     )
     collector = NaverDataLabInterestCollector(
         "https://fixture.example/v1/datalab/search", client_id="id", client_secret="secret", transport=transport
@@ -101,10 +105,10 @@ def test_a_different_lookup_window_is_a_different_normalization_condition() -> N
 
 def test_observations_from_different_responses_are_not_comparable_even_with_same_request() -> None:
     first_transport, _ = fixture_transport(
-        payload={"results": [{"title": "로봇청소기", "data": [{"period": "2026-04-01", "ratio": 20.0}]}]}
+        payload=response([{"period": "2026-04-01", "ratio": 20.0}])
     )
     second_transport, _ = fixture_transport(
-        payload={"results": [{"title": "로봇청소기", "data": [{"period": "2026-05-01", "ratio": 30.0}]}]}
+        payload=response([{"period": "2026-05-01", "ratio": 30.0}])
     )
     first = NaverDataLabInterestCollector(
         "https://fixture.example", client_id="id", client_secret="secret", transport=first_transport
@@ -131,7 +135,7 @@ def test_default_transport_rejects_non_official_endpoint_before_sending_credenti
 
 
 def test_mismatched_or_invalid_response_is_failed_without_preserving_untrusted_body() -> None:
-    transport, _ = fixture_transport(payload={"results": [{"title": "다른 질의", "data": []}]})
+    transport, _ = fixture_transport(payload=response([], keywords=["다른 검색어"]))
     collector = NaverDataLabInterestCollector(
         "https://fixture.example", client_id="id", client_secret="secret", transport=transport
     )
@@ -140,4 +144,40 @@ def test_mismatched_or_invalid_response_is_failed_without_preserving_untrusted_b
 
     assert fetched.status is CollectionStatus.FAILED
     assert fetched.raw_content is None
+    assert fetched.error_category == "invalid_response"
+
+
+def test_partial_calendar_period_is_preserved_and_not_marked_collected() -> None:
+    partial_request = NaverDataLabRequest(
+        "로봇청소기",
+        "query-v1",
+        ("로봇청소기",),
+        date(2026, 4, 1),
+        date(2026, 6, 17),
+        "month",
+        device="mo",
+    )
+    transport, _ = fixture_transport(
+        payload=response([{"period": "2026-06-01", "ratio": 25.0}], end_date="2026-06-17")
+    )
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(partial_request)
+
+    assert fetched.status is CollectionStatus.PARTIAL
+    assert fetched.observations[0].status is CollectionStatus.PARTIAL
+    assert fetched.observations[0].period_end == date(2026, 6, 30)
+
+
+def test_response_conditions_must_match_the_request_before_ratio_is_accepted() -> None:
+    transport, _ = fixture_transport(payload=response([], end_date="2026-05-31"))
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(request())
+
+    assert fetched.status is CollectionStatus.FAILED
     assert fetched.error_category == "invalid_response"

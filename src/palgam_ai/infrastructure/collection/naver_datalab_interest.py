@@ -143,7 +143,12 @@ class NaverDataLabInterestCollector:
             )
         except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError):
             return NaverDataLabFetch(CollectionStatus.FAILED, (), None, None, "invalid_response")
-        status = CollectionStatus.COLLECTED if observations else CollectionStatus.EMPTY
+        if not observations:
+            status = CollectionStatus.EMPTY
+        elif any(item.status is CollectionStatus.PARTIAL for item in observations):
+            status = CollectionStatus.PARTIAL
+        else:
+            status = CollectionStatus.COLLECTED
         return NaverDataLabFetch(
             status,
             observations,
@@ -159,7 +164,15 @@ def _observations(
     if not isinstance(payload, dict) or not isinstance(payload.get("results"), list) or len(payload["results"]) != 1:
         raise ValueError("expected one DataLab result group")
     result = payload["results"][0]
-    if not isinstance(result, dict) or result.get("title") != request.query or not isinstance(result.get("data"), list):
+    if (
+        payload.get("startDate") != request.start_date.isoformat()
+        or payload.get("endDate") != request.end_date.isoformat()
+        or payload.get("timeUnit") != request.time_unit
+        or not isinstance(result, dict)
+        or result.get("title") != request.query
+        or tuple(result.get("keywords", ())) != request.keywords
+        or not isinstance(result.get("data"), list)
+    ):
         raise ValueError("DataLab result does not match request")
     values: list[InterestObservation] = []
     for item in result["data"]:
@@ -169,9 +182,10 @@ def _observations(
         ratio = float(item["ratio"])
         if ratio < 0:
             raise ValueError("DataLab ratio is invalid")
-        period_end = min(_period_end(period_start, request.time_unit), request.end_date)
-        if period_start < request.start_date or period_end < period_start:
+        period_end = _period_end(period_start, request.time_unit)
+        if period_start < request.start_date or period_start > request.end_date:
             raise ValueError("DataLab period is outside request range")
+        status = CollectionStatus.COLLECTED if period_end <= request.end_date else CollectionStatus.PARTIAL
         observation_id = hashlib.sha256(
             f"{request.query_version}|{request.conditions_version}|{period_start.isoformat()}".encode()
         ).hexdigest()
@@ -185,7 +199,7 @@ def _observations(
                 period_start,
                 period_end,
                 ratio,
-                CollectionStatus.COLLECTED,
+                status,
                 retrieved_at,
                 "naver_datalab_search",
                 "historical_series",
