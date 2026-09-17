@@ -572,74 +572,103 @@ def _basic_adapter(
 def _youtube(
     query: str,
     query_index: int,
+    max_pages: int,
     page_size: int,
     transport: Callable[..., HttpResponse],
     last_request: list[float],
     key: str,
 ) -> tuple[list[dict[str, object]], dict[str, object], str | None]:
-    search_url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(
-        {"part": "snippet", "q": query, "type": "video", "maxResults": page_size, "key": key}
-    )
-    payload, run, detail = _single_page_rows("youtube", query, query_index, transport, last_request, url=search_url)
-    items = payload.get("items", []) if isinstance(payload, dict) else []
-    videos = [
-        item
-        for item in items
-        if isinstance(item, dict) and isinstance(item.get("id"), dict) and item["id"].get("videoId")
-    ]
     rows: list[dict[str, object]] = []
-    for item in videos:
-        snippet = item.get("snippet") if isinstance(item.get("snippet"), dict) else {}
-        video_id = str(item["id"]["videoId"])
-        rows.append(
-            _base_row(
-                "youtube",
-                query,
-                query_index,
-                0,
-                title=snippet.get("title"),
-                url=f"https://www.youtube.com/watch?v={video_id}",
-                excerpt=snippet.get("description"),
-                published_at=snippet.get("publishedAt"),
-                role="video",
-                source_native={"video_id": video_id},
-            )
-        )
-    if not rows:
-        return rows, run, detail
-    metrics_url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
-        {"part": "statistics,contentDetails", "id": ",".join(str(item["id"]["videoId"]) for item in videos), "key": key}
-    )
-    metrics_payload, metrics_run, metrics_detail = _single_page_rows(
-        "youtube", query, query_index, transport, last_request, url=metrics_url
-    )
-    metric_items = metrics_payload.get("items", []) if isinstance(metrics_payload, dict) else []
-    metric_map = {str(item.get("id")): item for item in metric_items if isinstance(item, dict)}
-    for row in rows:
-        native = row["source_native"]
-        video_id = str(native["video_id"]) if isinstance(native, dict) else ""
-        metric = metric_map.get(video_id)
-        if not metric:
-            continue
-        statistics = metric.get("statistics") if isinstance(metric.get("statistics"), dict) else {}
-        content = metric.get("contentDetails") if isinstance(metric.get("contentDetails"), dict) else {}
-        row["metrics"] = {
-            "view_count": _number(statistics.get("viewCount")),
-            "like_count": _number(statistics.get("likeCount")),
-            "comment_count": _number(statistics.get("commentCount")),
+    run = _query_run(query, query_index)
+    page_token: str | None = None
+    for page in range(max_pages):
+        parameters: dict[str, str | int] = {
+            "part": "snippet",
+            "q": query,
+            "type": "video",
+            "maxResults": page_size,
+            "key": key,
         }
-        if isinstance(native, dict) and content.get("duration"):
-            native["duration"] = content["duration"]
+        if page_token:
+            parameters["pageToken"] = page_token
+        search_url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(parameters)
+        payload, search_run, detail = _single_page_rows(
+            "youtube", query, query_index, transport, last_request, url=search_url
+        )
+        search_status = str(search_run["status"])
+        if search_status not in {"collected", "empty"}:
+            run["status"] = search_status
+            run["pages"].append(_page(page, search_status, 0, detail=detail))  # type: ignore[index]
+            run["row_count"] = len(rows)
+            return rows, run, detail
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        videos = [
+            item
+            for item in items
+            if isinstance(item, dict) and isinstance(item.get("id"), dict) and item["id"].get("videoId")
+        ]
+        for item in videos:
+            snippet = item.get("snippet") if isinstance(item.get("snippet"), dict) else {}
+            video_id = str(item["id"]["videoId"])
+            rows.append(
+                _base_row(
+                    "youtube",
+                    query,
+                    query_index,
+                    page,
+                    title=snippet.get("title"),
+                    url=f"https://www.youtube.com/watch?v={video_id}",
+                    excerpt=snippet.get("description"),
+                    published_at=snippet.get("publishedAt"),
+                    role="video",
+                    source_native={"video_id": video_id},
+                )
+            )
+        if videos:
+            metrics_url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
+                {
+                    "part": "statistics,contentDetails",
+                    "id": ",".join(str(item["id"]["videoId"]) for item in videos),
+                    "key": key,
+                }
+            )
+            metrics_payload, metrics_run, metrics_detail = _single_page_rows(
+                "youtube", query, query_index, transport, last_request, url=metrics_url
+            )
+            metrics_status = str(metrics_run["status"])
+            if metrics_status not in {"collected", "empty"}:
+                # Search rows were collected but their metrics were not. Keep them as
+                # partial observations instead of reporting a complete collection.
+                run["status"] = metrics_status
+                run["pages"].append(_page(page, metrics_status, len(videos), detail=metrics_detail))  # type: ignore[index]
+                run["row_count"] = len(rows)
+                return rows, run, metrics_detail
+            metric_items = metrics_payload.get("items", []) if isinstance(metrics_payload, dict) else []
+            metric_map = {str(item.get("id")): item for item in metric_items if isinstance(item, dict)}
+            for row in rows[-len(videos) :]:
+                native = row["source_native"]
+                video_id = str(native["video_id"]) if isinstance(native, dict) else ""
+                metric = metric_map.get(video_id)
+                if not metric:
+                    continue
+                statistics = metric.get("statistics") if isinstance(metric.get("statistics"), dict) else {}
+                content = metric.get("contentDetails") if isinstance(metric.get("contentDetails"), dict) else {}
+                row["metrics"] = {
+                    "view_count": _number(statistics.get("viewCount")),
+                    "like_count": _number(statistics.get("likeCount")),
+                    "comment_count": _number(statistics.get("commentCount")),
+                }
+                if isinstance(native, dict) and content.get("duration"):
+                    native["duration"] = content["duration"]
+        next_token = payload.get("nextPageToken") if isinstance(payload, dict) else None
+        has_next = isinstance(next_token, str) and bool(next_token) and page + 1 < max_pages
+        run["pages"].append(_page(page, "collected" if videos else "empty", len(videos), next_page=has_next))  # type: ignore[index]
+        if not has_next:
+            break
+        page_token = next_token
     run["row_count"] = len(rows)
-    metrics_status = str(metrics_run["status"])
-    if metrics_status in {"rate_limited", "auth_required", "access_blocked", "failed"}:
-        # Search rows were collected but their metrics were not. Reporting this as
-        # collected would hide a rate limit and let the remaining queries keep running.
-        run["status"] = metrics_status
-        run["pages"].extend(metrics_run["pages"])  # type: ignore[union-attr]
-        return rows, run, metrics_detail
-    run["status"] = "collected"
-    return rows, run, metrics_detail
+    run["status"] = "collected" if rows else "empty"
+    return rows, run, None
 
 
 def _redact(value: object, secrets: Sequence[str]) -> object:
@@ -723,7 +752,7 @@ def collect_public_source(
             source_rows, run, _detail = _arxiv(query, index, page_size, sender, last_request)
         elif source_id == "youtube":
             source_rows, run, _detail = _youtube(
-                query, index, page_size, sender, last_request, credentials["YOUTUBE_API_KEY"]
+                query, index, max_pages, page_size, sender, last_request, credentials["YOUTUBE_API_KEY"]
             )
         else:
             source_rows, run, _detail = _basic_adapter(
