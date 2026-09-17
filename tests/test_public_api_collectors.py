@@ -205,6 +205,36 @@ def test_youtube_enrichment_and_naver_credentials_are_redacted() -> None:
     assert "fixture-id" not in json.dumps(naver, ensure_ascii=False)
 
 
+def test_youtube_paginates_search_and_enriches_each_page_within_the_request_bound() -> None:
+    def handler(url: str, _headers: dict[str, str]) -> HttpResponse:
+        parsed = urlsplit(url)
+        parameters = parse_qs(parsed.query)
+        if parsed.path.endswith("/search"):
+            if parameters.get("pageToken") == ["second"]:
+                return response({"items": [{"id": {"videoId": "two"}, "snippet": {"title": "Two"}}]})
+            return response(
+                {
+                    "items": [{"id": {"videoId": "one"}, "snippet": {"title": "One"}}],
+                    "nextPageToken": "second",
+                }
+            )
+        video_id = parameters["id"][0]
+        return response({"items": [{"id": video_id, "statistics": {"viewCount": "1"}}]})
+
+    result = collect_public_source(
+        "youtube",
+        ("dryer",),
+        max_pages=2,
+        credentials={"YOUTUBE_API_KEY": "fixture-youtube-key"},
+        transport=FixtureTransport(handler),
+    )
+
+    assert result["status"] == "collected"
+    assert [row["source_native"]["video_id"] for row in result["rows"]] == ["one", "two"]
+    assert [row["provenance"]["page"] for row in result["rows"]] == [0, 1]
+    assert result["query_runs"][0]["pages"][-1]["next_page"] is False
+
+
 def test_missing_required_credentials_and_untrusted_failures_are_safe() -> None:
     missing = collect_public_source("youtube", ("dryer",), credentials={})
 
