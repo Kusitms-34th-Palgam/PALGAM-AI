@@ -52,12 +52,15 @@ def collect_candidate_evidence(
         for url in extract_original_url_candidates(search_fetch.text)[:1]:
             original = collector.collect_original(url)
             store.save_if_absent("original", original, context=context)
-            original_fetches.append(original)
-        outcomes.append(CandidateEvidenceOutcome(query, "collected", search_fetch, tuple(original_fetches)))
+            if original.text is not None and _is_relevant(original.text, candidate):
+                original_fetches.append(original)
+        outcome = "collected" if original_fetches else "query_failed"
+        outcomes.append(CandidateEvidenceOutcome(query, outcome, search_fetch, tuple(original_fetches)))
     return tuple(outcomes)
 
 
 def _context(query: EvidenceQuery) -> dict[str, str]:
+    """Record the planned query identity without persisting its response body."""
     return {
         "candidate_id": query.candidate_id,
         "axis": query.axis.value,
@@ -76,4 +79,5 @@ def _is_relevant(text: str, candidate: CandidateEntity) -> bool:
 
 
 def _tokens(value: str) -> list[str]:
+    """Split an identity into comparable Korean, Latin, and numeric tokens."""
     return [token for token in re.split(r"[^0-9a-z가-힣]+", value.casefold()) if len(token) > 1]

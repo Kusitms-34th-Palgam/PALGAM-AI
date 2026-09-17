@@ -67,3 +67,25 @@ def test_each_planned_candidate_axis_and_intent_keeps_its_own_checkpoint_context
     assert all(outcome.outcome == "query_failed" for outcome in outcomes)
     metadata = sorted((store.run_directory / "search").glob("*.json"))
     assert len(metadata) == 4
+
+
+def test_unrelated_original_is_preserved_but_cannot_make_a_query_collected(tmp_path) -> None:
+    candidate = _candidate("roborock-saros", "Roborock", "Saros Z70")
+    plan = plan_axis_queries((candidate,), budget=1)
+
+    def fetch(url: str, **_kwargs: object) -> Result:
+        if "publisher.example" in url:
+            return Result("An unrelated lifestyle roundup.")
+        return Result("Roborock Saros Z70 review https%3A%2F%2Fpublisher.example%2Farticle%2F123")
+
+    store = FileEvidenceCheckpointStore(RunLayout(tmp_path, date(2026, 9, 17), "unrelated-original"))
+    outcome = collect_candidate_evidence(
+        plan,
+        (candidate,),
+        InsaneSearchEvidenceCollector(fetch, resolve=lambda _host: ("8.8.8.8",)),
+        store,
+    )[0]
+
+    assert outcome.outcome == "query_failed"
+    assert outcome.original_fetches == ()
+    assert len(list((store.run_directory / "original").glob("*.json"))) == 1
