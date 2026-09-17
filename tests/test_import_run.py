@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,18 @@ def test_import_run_rejects_boolean_axis_score_and_same_input_output_path(tmp_pa
         build_import_sql(source, source)
     with pytest.raises(ImportManifestError, match="axis score"):
         build_import_sql(source, tmp_path / "load.sql")
+
+
+def test_import_run_rejects_hard_link_output_alias(tmp_path: Path) -> None:
+    source = tmp_path / "run.json"
+    output_alias = tmp_path / "load.sql"
+    source.write_text(json.dumps(_manifest()), encoding="utf-8")
+    os.link(source, output_alias)
+
+    with pytest.raises(ImportManifestError, match="input and output"):
+        build_import_sql(source, output_alias)
+
+    assert json.loads(source.read_text(encoding="utf-8"))["schema"] == "palgam_ai.import_run.v1"
 
 
 def test_import_run_separates_block_evidence_and_analysis_savepoints(tmp_path: Path) -> None:

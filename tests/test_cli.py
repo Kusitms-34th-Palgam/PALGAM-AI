@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
 from palgam_ai import cli
+from palgam_ai.domain.collection.frontier import FrontierRun, FrontierState
 from palgam_ai.domain.collection.models import CollectionRun, CollectionStatus, SourceCollectionResult
 
 
@@ -50,3 +51,54 @@ def test_cli_default_collection_emits_source_statuses_without_rows_or_credential
     assert '"status": "partial"' in output
     assert '"source_id": "hn"' in output
     assert "rows" not in output
+
+
+def test_cli_frontier_composes_the_configured_runtime_and_emits_only_summary(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path
+) -> None:
+    frontier = FrontierRun(CollectionStatus.PARTIAL, FrontierState.new(("home",)), 1, 2)
+    calls: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        cli,
+        "_run_topic_frontier",
+        lambda root, run_date, run_id, page_budget: calls.append((root, run_date, run_id, page_budget)) or frontier,
+    )
+
+    returned = cli.main(
+        [
+            "collect-frontier",
+            "--run-date",
+            "2026-09-17",
+            "--run-id",
+            "engine-smoke",
+            "--page-budget",
+            "1",
+            "--data-root",
+            str(tmp_path),
+        ]
+    )
+
+    assert returned is frontier
+    assert calls == [(tmp_path, date(2026, 9, 17), "engine-smoke", 1)]
+    assert capsys.readouterr().out == '{"status": "partial", "collected_count": 1, "remaining_queue_count": 2}\n'
+
+
+def test_frontier_runtime_loads_the_configured_fetcher_before_running(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class EngineResult:
+        ok = True
+        content = "# Home\n\n/popular/cleaning/?utm_source=topic_pill"
+
+    calls: list[str] = []
+
+    def fetch(url: str, **_kwargs: object) -> EngineResult:
+        calls.append(url)
+        return EngineResult()
+
+    monkeypatch.setattr(cli, "configured_insane_search_fetcher", lambda: fetch)
+
+    result = cli._run_topic_frontier(tmp_path, date(2026, 9, 17), "engine-smoke", 1)
+
+    assert calls == ["https://www.instagram.com/popular/home/"]
+    assert result.status is CollectionStatus.PARTIAL

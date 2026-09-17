@@ -56,7 +56,9 @@ class ImportSummary:
 
 def build_import_sql(input_path: Path, output_path: Path) -> ImportSummary:
     """Read a manifest only, validate it, and write a transaction-safe SQL script."""
-    if input_path.resolve() == output_path.resolve():
+    if input_path.resolve() == output_path.resolve() or (
+        input_path.exists() and output_path.exists() and input_path.samefile(output_path)
+    ):
         raise ImportManifestError("input and output paths must be different")
     payload = _read(input_path)
     blocks = _validate_blocks(payload)
