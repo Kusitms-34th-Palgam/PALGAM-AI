@@ -10,6 +10,7 @@ from pathlib import Path
 
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
 from palgam_ai.application.collection.run_topic_frontier import CheckpointedTopicFrontierRun
+from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
 from palgam_ai.domain.collection.frontier import FrontierRun
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionRun
 from palgam_ai.infrastructure.collection.insane_search_runtime import configured_insane_search_fetcher
@@ -24,11 +25,15 @@ from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="PALGAM collection and analysis worker")
-    parser.add_argument("command", nargs="?", choices=("collect", "collect-frontier", "analyze", "run-daily"))
+    parser.add_argument(
+        "command", nargs="?", choices=("collect", "collect-frontier", "analyze", "import-run", "run-daily")
+    )
     parser.add_argument("--query", action="append", default=[], help="Collection query; repeat for multiple queries")
     parser.add_argument(
         "--source", action="append", choices=sorted(SUPPORTED_SOURCES), default=[], help="Public source ID"
     )
+    parser.add_argument("--input", help="File-only import manifest for import-run")
+    parser.add_argument("--output", help="Generated SQL output path for import-run")
     parser.add_argument("--run-date", help="Frontier run date in YYYY-MM-DD form")
     parser.add_argument("--run-id", help="Frontier run ID")
     parser.add_argument("--page-budget", type=int, help="Maximum frontier pages to request")
@@ -59,6 +64,26 @@ def main(
         run = _collect_public_api(tuple(args.query), tuple(args.source))
         print(_safe_run_json(run))
         return run
+    if args.command == "import-run":
+        if not args.input or not args.output:
+            build_parser().error("import-run requires --input and --output")
+        try:
+            summary = build_import_sql(Path(args.input), Path(args.output))
+        except ImportManifestError as exc:
+            build_parser().error(str(exc))
+        print(
+            json.dumps(
+                {
+                    "blocks": summary.blocks,
+                    "evidence": summary.evidence,
+                    "skipped_evidence": summary.skipped_evidence,
+                    "analyses": summary.analyses,
+                    "output": str(summary.output),
+                },
+                ensure_ascii=False,
+            )
+        )
+        return None
     if args.command == "collect-frontier":
         if args.run_date is None or args.run_id is None or args.page_budget is None:
             build_parser().error("collect-frontier requires --run-date, --run-id, and --page-budget")

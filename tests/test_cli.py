@@ -29,6 +29,11 @@ def test_cli_dispatches_only_an_explicitly_composed_command() -> None:
     assert calls == ["analyze"]
 
 
+def test_cli_requires_file_input_and_output_for_import_run() -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["import-run"])
+
+
 def test_cli_default_collection_emits_source_statuses_without_rows_or_credentials(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
