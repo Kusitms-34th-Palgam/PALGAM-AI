@@ -104,6 +104,14 @@ DB 스키마는 PALGAM-BE Flyway가 소유한다. 다음 의미는 구현 전 BE
 | 축 평가 | 점수 또는 `null`, 상태, 반증 요약, 근거 참조 |
 | 분석 결과 | 탐색 점수, 직접 근거 점수, 준비도, 모델/규칙 버전, 입력 실행 참조 |
 
+### BE 적재 경계
+
+- `import-run`은 수집·AI 호출 없이 파일 매니페스트만 검증하고 운영자 실행용 SQL을 생성한다. 이 저장소는 DB 드라이버, DDL, migration을 추가하지 않는다.
+- Block은 `external_key` 충돌 시 기존 행을 변경하지 않는다. Evidence는 `(block_id, source_type, source_url)` 계약에 따라 보존하고, 같은 분석 version과 축도 기존 확정 행을 변경하지 않는다.
+- `collected`가 아닌 fetch 상태는 Evidence 행으로 적재하지 않는다. 원래 상태는 파일 계보와 생성 결과의 `skipped_evidence` 집계에 남긴다.
+- 생성 SQL은 Block별 저장점을 사용한다. Block과 그 Evidence는 함께, 분석과 5축은 함께 확정되며 한 Block의 DB 오류는 경고로 격리해 다음 Block 적재를 계속한다.
+- `overall_score`와 `coverage`는 BE의 nullable 값만 적재한다. `direct_overall`, 준비도, Technology 게이트, Attention 상태, 규칙·모델·프롬프트 버전은 현재 BE 테이블에 임의 JSON 필드로 넣지 않고 파일 계보에 보존한다.
+
 ### 출처 역할
 
 | 역할 | 의미 | 독립 반복 근거 | 직접 운영 점수 |

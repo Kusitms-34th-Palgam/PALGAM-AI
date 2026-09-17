@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Callable, Mapping
+from pathlib import Path
 
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
+from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionRun
 from palgam_ai.infrastructure.collection.public_api_collectors import (
     SUPPORTED_SOURCES,
@@ -16,11 +18,13 @@ from palgam_ai.infrastructure.collection.public_api_collectors import (
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="PALGAM collection and analysis worker")
-    parser.add_argument("command", nargs="?", choices=("collect", "analyze", "run-daily"))
+    parser.add_argument("command", nargs="?", choices=("collect", "analyze", "import-run", "run-daily"))
     parser.add_argument("--query", action="append", default=[], help="Collection query; repeat for multiple queries")
     parser.add_argument(
         "--source", action="append", choices=sorted(SUPPORTED_SOURCES), default=[], help="Public source ID"
     )
+    parser.add_argument("--input", help="File-only import manifest for import-run")
+    parser.add_argument("--output", help="Generated SQL output path for import-run")
     return parser
 
 
@@ -47,6 +51,26 @@ def main(
         run = _collect_public_api(tuple(args.query), tuple(args.source))
         print(_safe_run_json(run))
         return run
+    if args.command == "import-run":
+        if not args.input or not args.output:
+            build_parser().error("import-run requires --input and --output")
+        try:
+            summary = build_import_sql(Path(args.input), Path(args.output))
+        except ImportManifestError as exc:
+            build_parser().error(str(exc))
+        print(
+            json.dumps(
+                {
+                    "blocks": summary.blocks,
+                    "evidence": summary.evidence,
+                    "skipped_evidence": summary.skipped_evidence,
+                    "analyses": summary.analyses,
+                    "output": str(summary.output),
+                },
+                ensure_ascii=False,
+            )
+        )
+        return None
     return None
 
 
