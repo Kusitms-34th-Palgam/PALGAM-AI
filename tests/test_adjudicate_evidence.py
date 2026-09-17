@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import json
+from pathlib import Path
 
 from palgam_ai.application.analysis.adjudicate_evidence import adjudicate, validate_proposals
 from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole
@@ -30,14 +32,18 @@ def _document(content: str) -> EvidenceDocument:
 def _proposal(
     document: EvidenceDocument,
     *,
+    candidate_id: str = "roborock-saros-z70",
     axis: str,
     stance: str,
     quote: str,
     claim_type: str,
     applicability: str,
+    direct_experience: bool = True,
 ) -> str:
     return (
-        '{"judgments":[{"candidate_id":"roborock-saros-z70","axis":"'
+        '{"judgments":[{"candidate_id":"'
+        + candidate_id
+        + '","axis":"'
         + axis
         + '","stance":"'
         + stance
@@ -49,7 +55,9 @@ def _proposal(
         + claim_type
         + '","applicability":"'
         + applicability
-        + '","direct_experience":true}]}'
+        + '","direct_experience":'
+        + json.dumps(direct_experience)
+        + "}]}"
     )
 
 
@@ -152,6 +160,48 @@ def test_pain_requires_a_candidate_task_quote_and_other_axes_require_product_sco
         pain_document,
     )
     assert len(pain.accepted) == 1
+
+
+def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
+    fixture_path = Path(__file__).parent / "fixtures" / "claim_audit_corrections.json"
+    cases = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    assert len(cases) == 9
+    for case in cases:
+        candidate_id, brand, product_or_model, household_tasks = case["candidate"]
+        candidate = CandidateEntity(
+            candidate_id,
+            brand,
+            product_or_model,
+            tuple(household_tasks),
+            (CandidateMention("fixture", "https://example.test", "quote", None),),
+        )
+        document = EvidenceDocument(
+            case["id"],
+            "https://example.test/article",
+            case["quote"],
+            hashlib.sha256(case["quote"].encode()).hexdigest(),
+            SourceRole(case["source_role"]),
+        )
+        result = validate_proposals(
+            _proposal(
+                document,
+                candidate_id=candidate.candidate_id,
+                axis=case["axis"],
+                stance="counter" if case["id"] == "saros-technology-counter-is-not-pain" else "support",
+                quote=case["quote"],
+                claim_type=case["claim_type"],
+                applicability=case["applicability"],
+                direct_experience=case["direct_experience"],
+            ),
+            candidate,
+            document,
+        )
+
+        assert bool(result.accepted) is case["accepted"], case["id"]
+        if result.accepted:
+            assert result.accepted[0].source_role.value == case["source_role"]
+            assert result.accepted[0].direct_experience is case["direct_experience"]
 
 
 class FailingModel:
