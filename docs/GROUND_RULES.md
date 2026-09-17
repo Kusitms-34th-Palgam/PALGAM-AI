@@ -109,7 +109,8 @@ palgam_ai
 ## 7. 브랜치·배포·리뷰
 
 - `main`은 실제 배포 기준, `dev`는 개발 통합 브랜치다. 둘 다 직접 Push와 Force Push를 금지한다.
-- Task/Bug는 `dev` Merge와 검증 완료 시 종료한다. Feature는 기능 전체 Acceptance Criteria 충족 시 종료한다.
+- Issue는 Feature와 Bug만 사용한다. Feature 하나 = 기능 하나 = 브랜치 하나 = PR 하나이며, Sub-Issue 대신 본문 체크리스트와 원자적 커밋으로 세부 작업을 나눈다.
+- Bug는 `dev` Merge와 수정 검증 완료 시, Feature는 `dev` Merge와 기능 전체 Acceptance Criteria 충족 시 종료한다. 미완료 조건이 남으면 닫지 않는다.
 - 모든 PR은 최소 1명 이상의 리뷰 후 Merge한다. `blocking:` / `suggestion:` / `question:` / `nit:`으로 리뷰 의도를 구분한다.
 - AI 리뷰 피드백은 자동 반영하지 않는다. Spec 일치, 재현, 테스트, 기술적 근거로 판단하며 최종 승인 책임은 사람 리뷰어에게 있다.
 
