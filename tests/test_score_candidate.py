@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from palgam_ai.application.analysis.score_candidate import score_candidate
+from palgam_ai.application.trend.derive_attention import derive_attention
 from palgam_ai.domain.analysis.adjudication import EvidenceStance, SourceRole
 from palgam_ai.domain.analysis.candidates import EvidenceAxis
 from palgam_ai.domain.analysis.scoring import EvidenceReadiness, ScoringEvidence
+from palgam_ai.domain.collection.models import CollectionStatus
+from palgam_ai.domain.trend.interest import InterestObservation
 
 
 def item(
@@ -82,3 +87,49 @@ def test_interested_market_evidence_is_not_direct_ready_without_third_party_evid
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.PROVISIONAL
     assert score.technology_gate == "HOLD"
+
+
+def test_attention_comparison_state_is_carried_to_the_score_without_affecting_overall() -> None:
+    attention = derive_attention(
+        (
+            InterestObservation(
+                "a",
+                "robot vacuum",
+                "query-v1",
+                "conditions-v1",
+                "index-v1",
+                date(2026, 4, 1),
+                date(2026, 6, 30),
+                20,
+                CollectionStatus.COLLECTED,
+                datetime(2026, 9, 17),
+                "fixture",
+                "historical_series",
+            ),
+            InterestObservation(
+                "b",
+                "robot vacuum",
+                "query-v1",
+                "conditions-v1",
+                "index-v1",
+                date(2026, 7, 1),
+                date(2026, 9, 16),
+                30,
+                CollectionStatus.COLLECTED,
+                datetime(2026, 9, 17),
+                "fixture",
+                "historical_series",
+            ),
+        )
+    )
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "market-a"),
+        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "tech-a"),
+    )
+
+    score = score_candidate(evidence, attention=attention)
+
+    assert score.momentum_state == "MEASURED"
+    assert score.momentum_growth == 0.5
+    assert score.overall == 76.7

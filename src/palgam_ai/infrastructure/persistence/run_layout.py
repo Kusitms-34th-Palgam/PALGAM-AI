@@ -61,6 +61,12 @@ class RunLayout:
         return self.run_directory / "discovery-seeds.json"
 
     @property
+    def observation_history_directory(self) -> Path:
+        """Cross-run immutable metadata records linked to run-local preserved raw files."""
+
+        return self.root / "observation-history"
+
+    @property
     def pages_directory(self) -> Path:
         """Preserved topic page bodies reached during frontier expansion."""
 
