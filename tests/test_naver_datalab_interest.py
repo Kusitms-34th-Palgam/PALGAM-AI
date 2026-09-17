@@ -208,8 +208,8 @@ def test_missing_result_fields_are_an_invalid_response_not_an_uncaught_exception
     assert fetched.error_category == "invalid_response"
 
 
-def test_bool_and_string_ratio_are_rejected_as_invalid_response() -> None:
-    for ratio in (True, "25.0"):
+def test_bool_and_non_numeric_ratio_are_rejected_as_invalid_response() -> None:
+    for ratio in (True, None):
         transport, _ = fixture_transport(payload=response([{"period": "2026-04-01", "ratio": ratio}]))
         collector = NaverDataLabInterestCollector(
             "https://fixture.example", client_id="id", client_secret="secret", transport=transport
@@ -219,3 +219,15 @@ def test_bool_and_string_ratio_are_rejected_as_invalid_response() -> None:
 
         assert fetched.status is CollectionStatus.FAILED
         assert fetched.error_category == "invalid_response"
+
+
+def test_numeric_string_ratio_is_accepted_for_the_legacy_datalab_response_contract() -> None:
+    transport, _ = fixture_transport(payload=response([{"period": "2026-04-01", "ratio": "25.0"}]))
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(request())
+
+    assert fetched.status is CollectionStatus.COLLECTED
+    assert fetched.observations[0].value == 25.0

@@ -181,7 +181,7 @@ def _observations(
             raise ValueError("DataLab period is invalid")
         period_start = date.fromisoformat(str(item["period"]))
         raw_ratio = item["ratio"]
-        if isinstance(raw_ratio, bool) or not isinstance(raw_ratio, int | float):
+        if isinstance(raw_ratio, bool) or not isinstance(raw_ratio, int | float | str):
             raise ValueError("DataLab ratio is not numeric")
         ratio = float(raw_ratio)
         if not math.isfinite(ratio) or ratio < 0:
