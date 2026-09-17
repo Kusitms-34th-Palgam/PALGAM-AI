@@ -123,6 +123,19 @@ def test_observations_from_different_responses_are_not_comparable_even_with_same
     assert first.observations[0].cohort_id != second.observations[0].cohort_id
 
 
+def test_same_period_from_different_response_cohorts_has_a_distinct_observation_id() -> None:
+    first_transport, _ = fixture_transport(payload=response([{"period": "2026-04-01", "ratio": 20.0}]))
+    second_transport, _ = fixture_transport(payload=response([{"period": "2026-04-01", "ratio": 30.0}]))
+    first = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=first_transport
+    ).collect(request())
+    second = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=second_transport
+    ).collect(request())
+
+    assert first.observations[0].observation_id != second.observations[0].observation_id
+
+
 def test_default_transport_rejects_non_official_endpoint_before_sending_credentials() -> None:
     collector = NaverDataLabInterestCollector(
         "http://untrusted.example/v1/datalab/search", client_id="id", client_secret="secret"
@@ -173,6 +186,18 @@ def test_partial_calendar_period_is_preserved_and_not_marked_collected() -> None
 
 def test_response_conditions_must_match_the_request_before_ratio_is_accepted() -> None:
     transport, _ = fixture_transport(payload=response([], end_date="2026-05-31"))
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(request())
+
+    assert fetched.status is CollectionStatus.FAILED
+    assert fetched.error_category == "invalid_response"
+
+
+def test_missing_result_fields_are_an_invalid_response_not_an_uncaught_exception() -> None:
+    transport, _ = fixture_transport(payload=response([{"period": "2026-04-01"}]))
     collector = NaverDataLabInterestCollector(
         "https://fixture.example", client_id="id", client_secret="secret", transport=transport
     )

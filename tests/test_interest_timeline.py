@@ -25,6 +25,7 @@ def observation(
     conditions_version: str = "conditions-v1",
     cohort_id: str = "fixture-cohort",
     observation_id: str | None = None,
+    retrieved_at: datetime = datetime(2026, 9, 17, 12, 0),
     status: CollectionStatus = CollectionStatus.COLLECTED,
 ) -> InterestObservation:
     return InterestObservation(
@@ -37,7 +38,7 @@ def observation(
         period_end=period_end,
         value=value,
         status=status,
-        retrieved_at=datetime(2026, 9, 17, 12, 0),
+        retrieved_at=retrieved_at,
         source="fixture-search",
         source_method="historical_series",
         cohort_id=cohort_id,
@@ -61,6 +62,31 @@ def test_recollected_or_corrected_same_period_is_snapshot_only_not_measured() ->
 
     assert result.state is AttentionState.SNAPSHOT_ONLY
     assert result.growth is None
+
+
+def test_latest_retrieval_wins_when_corrected_observations_share_a_period() -> None:
+    result = derive_attention(
+        (
+            observation(date(2026, 4, 1), date(2026, 4, 30), 20, observation_id="baseline"),
+            observation(
+                date(2026, 7, 1),
+                date(2026, 7, 31),
+                30,
+                observation_id="z-old",
+                retrieved_at=datetime(2026, 9, 16, 12, 0),
+            ),
+            observation(
+                date(2026, 7, 1),
+                date(2026, 7, 31),
+                40,
+                observation_id="a-correction",
+                retrieved_at=datetime(2026, 9, 17, 12, 0),
+            ),
+        )
+    )
+
+    assert result.current_observation_id == "a-correction"
+    assert result.growth == 1.0
 
 
 def test_same_conditions_and_completed_periods_produce_relative_interest_change() -> None:

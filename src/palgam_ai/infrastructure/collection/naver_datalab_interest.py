@@ -141,7 +141,7 @@ class NaverDataLabInterestCollector:
                 retrieved_at or datetime.now(UTC),
                 cohort_id=hashlib.sha256(response.body).hexdigest(),
             )
-        except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError):
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, OverflowError, TypeError, ValueError):
             return NaverDataLabFetch(CollectionStatus.FAILED, (), None, None, "invalid_response")
         if not observations:
             status = CollectionStatus.EMPTY
@@ -187,7 +187,7 @@ def _observations(
             raise ValueError("DataLab period is outside request range")
         status = CollectionStatus.COLLECTED if period_end <= request.end_date else CollectionStatus.PARTIAL
         observation_id = hashlib.sha256(
-            f"{request.query_version}|{request.conditions_version}|{period_start.isoformat()}".encode()
+            f"{request.query_version}|{request.conditions_version}|{cohort_id}|{period_start.isoformat()}".encode()
         ).hexdigest()
         values.append(
             InterestObservation(

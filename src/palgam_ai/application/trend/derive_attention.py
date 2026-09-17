@@ -18,7 +18,7 @@ def derive_attention(
     seasonally adjusted growth. The caller persists the result alongside both IDs.
     """
 
-    ordered = tuple(sorted(observations, key=lambda item: (item.period_end, item.observation_id)))
+    ordered = tuple(sorted(observations, key=lambda item: (item.period_end, item.retrieved_at, item.observation_id)))
     if not ordered:
         return _result(AttentionState.UNOBSERVED)
     current = ordered[-1]
