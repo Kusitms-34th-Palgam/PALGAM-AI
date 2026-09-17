@@ -56,6 +56,8 @@ class ImportSummary:
 
 def build_import_sql(input_path: Path, output_path: Path) -> ImportSummary:
     """Read a manifest only, validate it, and write a transaction-safe SQL script."""
+    if input_path.resolve() == output_path.resolve():
+        raise ImportManifestError("input and output paths must be different")
     payload = _read(input_path)
     blocks = _validate_blocks(payload)
     sql, kept, skipped, analyses = _render(blocks)
@@ -104,6 +106,7 @@ def _validate_evidence(evidence: Any, key: str) -> None:
         _strings(item, "fetch_status", "channel_code", "source_url", "source_type", "collected_at")
         if item["fetch_status"] != "collected":
             continue
+        _nullable_strings(item, "source_title", "content", "published_at")
         if item["channel_code"] not in REGISTERED_CHANNEL_CODES:
             raise ImportManifestError(f"{key}: unregistered channel_code {item['channel_code']}")
         if item["source_type"] not in {"ORIGINAL", "SEARCH_RESULT"}:
@@ -122,11 +125,17 @@ def _validate_analysis(analysis: Any, key: str) -> None:
         raise ImportManifestError(f"{key}: analysis must be an object")
     _strings(analysis, "analyzed_at")
     _timestamp(analysis["analyzed_at"], f"{key}: analyzed_at")
-    if not isinstance(analysis.get("version"), int) or analysis["version"] < 1:
+    if (
+        isinstance(analysis.get("version"), bool)
+        or not isinstance(analysis.get("version"), int)
+        or analysis["version"] < 1
+    ):
         raise ImportManifestError(f"{key}: analysis version must be positive")
     for field, low, high in (("overall_score", 0, 100), ("coverage", 0, 1)):
         value = analysis.get(field)
-        if value is not None and (not isinstance(value, int | float) or not low <= value <= high):
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, int | float) or not low <= value <= high
+        ):
             raise ImportManifestError(f"{key}: {field} is outside its BE range")
     axes = analysis.get("axes")
     axis_names = {axis.get("axis") for axis in axes if isinstance(axis, dict)} if isinstance(axes, list) else set()
@@ -136,7 +145,9 @@ def _validate_analysis(analysis: Any, key: str) -> None:
         _strings(axis, "axis", "status")
         if axis["status"] not in ASSESSMENT_STATUSES:
             raise ImportManifestError(f"{key}: invalid axis status")
-        if axis.get("score") is not None and (not isinstance(axis["score"], int) or not 1 <= axis["score"] <= 4):
+        if axis.get("score") is not None and (
+            isinstance(axis["score"], bool) or not isinstance(axis["score"], int) or not 1 <= axis["score"] <= 4
+        ):
             raise ImportManifestError(f"{key}: axis score must be 1..4 or null")
 
 
@@ -145,11 +156,18 @@ def _strings(value: dict[str, Any], *fields: str) -> None:
         raise ImportManifestError(f"required non-empty string missing: {', '.join(fields)}")
 
 
+def _nullable_strings(value: dict[str, Any], *fields: str) -> None:
+    if any(value.get(field) is not None and not isinstance(value[field], str) for field in fields):
+        raise ImportManifestError(f"nullable string has an invalid type: {', '.join(fields)}")
+
+
 def _timestamp(value: str, label: str) -> None:
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ImportManifestError(f"{label} must be an ISO-8601 timestamp") from exc
+    if parsed.utcoffset() is None:
+        raise ImportManifestError(f"{label} must include a timezone offset")
 
 
 def _render(blocks: tuple[dict[str, Any], ...]) -> tuple[str, int, int, int]:
@@ -198,14 +216,26 @@ def _render_block(block: dict[str, Any]) -> tuple[str, int, int, int]:
                 "    ON CONFLICT (block_id, source_type, md5(source_url)) DO NOTHING;",
             ]
         )
-    analysis = block.get("analysis")
-    if analysis:
-        lines.extend(_render_analysis(key, analysis))
     lines.extend(
         [
             "  EXCEPTION WHEN OTHERS THEN",
             f"    RAISE WARNING 'PALGAM import failed for external_key %: %', {_q(key)}, SQLERRM;",
             "  END;",
+        ]
+    )
+    analysis = block.get("analysis")
+    if analysis:
+        lines.extend(
+            [
+                "  BEGIN",
+                *_render_analysis(key, analysis),
+                "  EXCEPTION WHEN OTHERS THEN",
+                f"    RAISE WARNING 'PALGAM analysis import failed for external_key %: %', {_q(key)}, SQLERRM;",
+                "  END;",
+            ]
+        )
+    lines.extend(
+        [
             "END $$;",
         ]
     )

@@ -81,3 +81,59 @@ def test_import_run_rejects_unregistered_channel_before_sql_generation(tmp_path:
 
     with pytest.raises(ImportManifestError, match="unregistered channel_code"):
         build_import_sql(source, tmp_path / "load.sql")
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("published_at", 1, "nullable string"),
+        ("content", 1, "nullable string"),
+        ("source_title", 1, "nullable string"),
+        ("collected_at", "2026-09-17T00:00:00", "timezone offset"),
+    ],
+)
+def test_import_run_rejects_invalid_evidence_types_and_naive_timestamps(
+    tmp_path: Path, field: str, value: object, message: str
+) -> None:
+    payload = _manifest()
+    payload["blocks"][0]["evidence"][0][field] = value
+    source = tmp_path / "run.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ImportManifestError, match=message):
+        build_import_sql(source, tmp_path / "load.sql")
+
+
+@pytest.mark.parametrize("field", ["version", "overall_score", "coverage"])
+def test_import_run_rejects_boolean_analysis_numbers(tmp_path: Path, field: str) -> None:
+    payload = _manifest()
+    payload["blocks"][0]["analysis"][field] = True
+    source = tmp_path / "run.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ImportManifestError):
+        build_import_sql(source, tmp_path / "load.sql")
+
+
+def test_import_run_rejects_boolean_axis_score_and_same_input_output_path(tmp_path: Path) -> None:
+    source = tmp_path / "run.json"
+    payload = _manifest()
+    payload["blocks"][0]["analysis"]["axes"][0]["score"] = True
+    source.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ImportManifestError, match="input and output"):
+        build_import_sql(source, source)
+    with pytest.raises(ImportManifestError, match="axis score"):
+        build_import_sql(source, tmp_path / "load.sql")
+
+
+def test_import_run_separates_block_evidence_and_analysis_savepoints(tmp_path: Path) -> None:
+    source = tmp_path / "run.json"
+    output = tmp_path / "load.sql"
+    source.write_text(json.dumps(_manifest()), encoding="utf-8")
+
+    build_import_sql(source, output)
+    sql = output.read_text(encoding="utf-8")
+
+    assert sql.count("  BEGIN") == 2
+    assert "PALGAM analysis import failed for external_key" in sql

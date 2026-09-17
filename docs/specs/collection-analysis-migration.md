@@ -133,7 +133,7 @@ data/<YYYY-MM-DD>/<run-id>/
 | 관측값 | 원문 참조, 정규화 결과, 생성 시각 |
 | 분석 결과 | 입력 실행·관측값 참조, 모델·프롬프트/규칙 버전, 근거 참조 |
 
-파일 기반 `import-run`은 이 계약의 적재 준비 단계다. 매니페스트는 `palgam_ai.import_run.v1`이고, Block의 안정키·표시 필드와 Evidence의 fetch 상태·channel 코드·URL·시각·발췌, 선택 분석의 version·nullable 점수·coverage·5축만 SQL로 옮긴다. 원문 전문과 실행·판독·버전 계보는 실행 파일에 남는다. 생성 SQL 실행은 운영자와 승인된 DB 권한의 책임이며, 필수 CI는 SQL 생성과 fixture 검증까지만 수행한다.
+파일 기반 `import-run`은 이 계약의 적재 준비 단계다. 매니페스트는 `palgam_ai.import_run.v1`이고, Block의 안정키·표시 필드와 **`collected` Evidence만의** channel 코드·URL·시각·발췌, 선택 분석의 version·nullable 점수·coverage·5축만 SQL로 옮긴다. fetch 상태는 SQL 컬럼이 아니며, `collected` 외 상태와 `skipped_evidence` 계보를 포함해 실행 파일에 남는다. 원문 전문과 실행·판독·버전 계보도 실행 파일에 남는다. 생성 SQL 실행은 운영자와 승인된 DB 권한의 책임이며, 필수 CI는 SQL 생성과 fixture 검증까지만 수행한다.
 
 ## 예외 처리
 
