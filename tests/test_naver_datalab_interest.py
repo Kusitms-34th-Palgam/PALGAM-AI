@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+
+from palgam_ai.domain.collection.models import CollectionStatus
+from palgam_ai.infrastructure.collection.naver_datalab_interest import (
+    InterestHttpResponse,
+    NaverDataLabInterestCollector,
+    NaverDataLabRequest,
+)
+
+
+def request() -> NaverDataLabRequest:
+    return NaverDataLabRequest(
+        "로봇청소기",
+        "query-v1",
+        ("로봇청소기",),
+        date(2026, 4, 1),
+        date(2026, 6, 30),
+        "month",
+        device="mo",
+    )
+
+
+def fixture_transport(*, status: int = 200, payload: object | None = None):
+    captured: dict[str, object] = {}
+
+    def transport(url, *, body, headers, timeout, max_bytes):
+        captured.update(url=url, body=json.loads(body), headers=headers, timeout=timeout, max_bytes=max_bytes)
+        return InterestHttpResponse(status, json.dumps(payload if payload is not None else {}).encode())
+
+    return transport, captured
+
+
+def test_monthly_historical_series_preserves_request_conditions_and_raw_hash() -> None:
+    transport, captured = fixture_transport(
+        payload={
+            "results": [
+                {
+                    "title": "로봇청소기",
+                    "data": [
+                        {"period": "2026-04-01", "ratio": 20.0},
+                        {"period": "2026-05-01", "ratio": 30.0},
+                        {"period": "2026-06-01", "ratio": 25.0},
+                    ],
+                }
+            ]
+        }
+    )
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example/v1/datalab/search", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(request(), retrieved_at=datetime(2026, 7, 1))
+
+    assert fetched.status is CollectionStatus.COLLECTED
+    assert [item.period_end for item in fetched.observations] == [
+        date(2026, 4, 30),
+        date(2026, 5, 31),
+        date(2026, 6, 30),
+    ]
+    assert all(item.conditions_version == request().conditions_version for item in fetched.observations)
+    assert all(item.source_method == "historical_series" for item in fetched.observations)
+    assert fetched.raw_sha256 is not None
+    assert captured["body"] == request().request_body()
+    assert captured["headers"] == {
+        "Content-Type": "application/json",
+        "X-Naver-Client-Id": "id",
+        "X-Naver-Client-Secret": "secret",
+    }
+
+
+def test_missing_credentials_and_http_failures_are_not_converted_to_zero_interest() -> None:
+    missing = NaverDataLabInterestCollector("https://fixture.example", client_id=None, client_secret=None)
+    limited_transport, _ = fixture_transport(status=429)
+    limited = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=limited_transport
+    )
+
+    assert missing.collect(request()).status is CollectionStatus.AUTH_REQUIRED
+    assert limited.collect(request()).status is CollectionStatus.RATE_LIMITED
+    assert not missing.collect(request()).observations
+
+
+def test_a_different_lookup_window_is_a_different_normalization_condition() -> None:
+    extended = NaverDataLabRequest(
+        "로봇청소기",
+        "query-v1",
+        ("로봇청소기",),
+        date(2026, 1, 1),
+        date(2026, 6, 30),
+        "month",
+        device="mo",
+    )
+
+    assert extended.conditions_version != request().conditions_version
+
+
+def test_mismatched_or_invalid_response_is_failed_without_preserving_untrusted_body() -> None:
+    transport, _ = fixture_transport(payload={"results": [{"title": "다른 질의", "data": []}]})
+    collector = NaverDataLabInterestCollector(
+        "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+    )
+
+    fetched = collector.collect(request())
+
+    assert fetched.status is CollectionStatus.FAILED
+    assert fetched.raw_content is None
+    assert fetched.error_category == "invalid_response"
