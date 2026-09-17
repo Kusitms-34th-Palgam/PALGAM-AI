@@ -46,6 +46,8 @@ class EvidenceDocument:
     content: str
     content_sha256: str
     source_role: SourceRole
+    product_model_verified: bool = False
+    direct_experience_verified: bool = False
 
 
 @dataclass(frozen=True, slots=True)

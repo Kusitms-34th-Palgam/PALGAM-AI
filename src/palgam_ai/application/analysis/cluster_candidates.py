@@ -101,7 +101,12 @@ def _profile_components(
 
 
 def _shares_boundary(left: ClusterCandidate, right: ClusterCandidate) -> bool:
-    return left.product_family == right.product_family or bool(set(left.household_tasks) & set(right.household_tasks))
+    left_family = left.product_family.strip().casefold()
+    right_family = right.product_family.strip().casefold()
+    shared_family = bool(left_family) and left_family == right_family
+    left_tasks = {task.strip().casefold() for task in left.household_tasks if task.strip()}
+    right_tasks = {task.strip().casefold() for task in right.household_tasks if task.strip()}
+    return shared_family or bool(left_tasks & right_tasks)
 
 
 def _normalized(vector: Sequence[float]) -> tuple[float, ...]:

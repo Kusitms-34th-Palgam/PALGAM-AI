@@ -54,3 +54,22 @@ def test_profile_clusters_require_a_shared_boundary_for_each_similarity_link() -
     )
 
     assert [cluster.candidate_ids for cluster in clusters] == [("a", "b", "c"), ("d",)]
+
+
+def test_profile_clusters_do_not_treat_blank_family_or_task_as_a_shared_boundary() -> None:
+    clusters = cluster_candidate_profiles(
+        (
+            ClusterCandidate("blank-family-a", (1.0, 0.0), "", ("청소",), ()),
+            ClusterCandidate("blank-family-b", (0.9, 0.1), " ", ("세탁",), ()),
+            ClusterCandidate("blank-task-a", (0.8, 0.2), "dryer", ("",), ()),
+            ClusterCandidate("blank-task-b", (0.7, 0.3), "washer", (" ",), ()),
+        ),
+        similarity_threshold=0.8,
+    )
+
+    assert [cluster.candidate_ids for cluster in clusters] == [
+        ("blank-family-a",),
+        ("blank-family-b",),
+        ("blank-task-a",),
+        ("blank-task-b",),
+    ]

@@ -19,13 +19,17 @@ def _candidate() -> CandidateEntity:
     )
 
 
-def _document(content: str) -> EvidenceDocument:
+def _document(
+    content: str, *, product_model_verified: bool = True, direct_experience_verified: bool = False
+) -> EvidenceDocument:
     return EvidenceDocument(
         "doc-1",
         "https://review.example/1",
         content,
         hashlib.sha256(content.encode()).hexdigest(),
         SourceRole.THIRD_PARTY,
+        product_model_verified,
+        direct_experience_verified,
     )
 
 
@@ -78,7 +82,7 @@ def test_adjudication_accepts_only_quote_hash_identity_and_server_owned_role() -
     assert result.rejected_count == 0
     assert result.accepted[0].source_role is SourceRole.THIRD_PARTY
     assert result.accepted[0].quote == content
-    assert result.accepted[0].direct_experience is True
+    assert result.accepted[0].direct_experience is False
 
 
 def test_adjudication_rejects_bad_json_unquoted_text_wrong_entity_and_tampered_document() -> None:
@@ -162,6 +166,63 @@ def test_pain_requires_a_candidate_task_quote_and_other_axes_require_product_sco
     assert len(pain.accepted) == 1
 
 
+def test_adjudication_uses_server_owned_direct_experience_and_product_scope() -> None:
+    content = "Roborock Saros Z70 accessory fits many vacuums."
+    unverified = _document(content, product_model_verified=False, direct_experience_verified=False)
+    proposal = _proposal(
+        unverified,
+        axis="Technology",
+        stance="support",
+        quote=content,
+        claim_type="technology_capability",
+        applicability="product_model",
+        direct_experience=True,
+    )
+
+    assert validate_proposals(proposal, _candidate(), unverified).accepted == ()
+
+    verified = _document(
+        "A reviewer used Roborock Saros Z70 to clean a rug.",
+        product_model_verified=True,
+        direct_experience_verified=True,
+    )
+    accepted = validate_proposals(
+        _proposal(
+            verified,
+            axis="Technology",
+            stance="support",
+            quote=verified.content,
+            claim_type="technology_capability",
+            applicability="product_model",
+            direct_experience=False,
+        ),
+        _candidate(),
+        verified,
+    )
+    assert accepted.accepted[0].direct_experience is True
+
+
+def test_duplicate_direct_experience_self_reports_have_the_same_server_owned_result_in_both_orders() -> None:
+    document = _document("Roborock Saros Z70 cleans rugs.", direct_experience_verified=False)
+    proposed_true = json.loads(
+        _proposal(
+            document,
+            axis="Technology",
+            stance="support",
+            quote=document.content,
+            claim_type="technology_capability",
+            applicability="product_model",
+            direct_experience=True,
+        )
+    )["judgments"][0]
+    proposed_false = {**proposed_true, "direct_experience": False}
+    forward = validate_proposals(json.dumps({"judgments": [proposed_true, proposed_false]}), _candidate(), document)
+    reverse = validate_proposals(json.dumps({"judgments": [proposed_false, proposed_true]}), _candidate(), document)
+
+    assert forward == reverse
+    assert forward.accepted[0].direct_experience is False
+
+
 def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
     fixture_path = Path(__file__).parent / "fixtures" / "claim_audit_corrections.json"
     cases = json.loads(fixture_path.read_text(encoding="utf-8"))
@@ -182,6 +243,8 @@ def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
             case["quote"],
             hashlib.sha256(case["quote"].encode()).hexdigest(),
             SourceRole(case["source_role"]),
+            product_model_verified=case["axis"] != "Pain" and case["accepted"],
+            direct_experience_verified=case["direct_experience"],
         )
         result = validate_proposals(
             _proposal(

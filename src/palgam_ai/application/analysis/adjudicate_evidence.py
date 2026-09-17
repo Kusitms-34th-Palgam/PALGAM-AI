@@ -132,8 +132,9 @@ def _validated_item(item: object, candidate: CandidateEntity, document: Evidence
         applicability = Applicability(item["applicability"])
     except (KeyError, ValueError, TypeError):
         return None
-    direct_experience = item["direct_experience"]
-    if not isinstance(direct_experience, bool) or not _is_compatible(axis, claim_type, applicability, quote, candidate):
+    if not isinstance(item["direct_experience"], bool) or not _is_compatible(
+        axis, claim_type, applicability, quote, candidate, document
+    ):
         return None
     return AcceptedJudgment(
         candidate_id=candidate.candidate_id,
@@ -145,7 +146,7 @@ def _validated_item(item: object, candidate: CandidateEntity, document: Evidence
         source_role=document.source_role,
         claim_type=claim_type,
         applicability=applicability,
-        direct_experience=direct_experience,
+        direct_experience=document.direct_experience_verified,
     )
 
 
@@ -164,6 +165,7 @@ def _is_compatible(
     applicability: Applicability,
     quote: str,
     candidate: CandidateEntity,
+    document: EvidenceDocument,
 ) -> bool:
     """Reject known invalid scope conversions without pretending to infer semantics."""
 
@@ -172,7 +174,7 @@ def _is_compatible(
     if axis is EvidenceAxis.PAIN:
         task_tokens = {token for task in candidate.household_tasks for token in _tokens(task)}
         return applicability is Applicability.CUSTOMER_TASK and bool(task_tokens & set(_tokens(quote)))
-    return applicability is Applicability.PRODUCT_MODEL
+    return applicability is Applicability.PRODUCT_MODEL and document.product_model_verified
 
 
 def _names_candidate(quote: str, candidate: CandidateEntity) -> bool:
