@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -25,7 +25,7 @@ def observation(
     conditions_version: str = "conditions-v1",
     cohort_id: str = "fixture-cohort",
     observation_id: str | None = None,
-    retrieved_at: datetime = datetime(2026, 9, 17, 12, 0),
+    retrieved_at: datetime = datetime(2026, 9, 17, 12, 0, tzinfo=UTC),
     status: CollectionStatus = CollectionStatus.COLLECTED,
 ) -> InterestObservation:
     return InterestObservation(
@@ -73,14 +73,14 @@ def test_latest_retrieval_wins_when_corrected_observations_share_a_period() -> N
                 date(2026, 7, 31),
                 30,
                 observation_id="z-old",
-                retrieved_at=datetime(2026, 9, 16, 12, 0),
+                retrieved_at=datetime(2026, 9, 16, 12, 0, tzinfo=UTC),
             ),
             observation(
                 date(2026, 7, 1),
                 date(2026, 7, 31),
                 40,
                 observation_id="a-correction",
-                retrieved_at=datetime(2026, 9, 17, 12, 0),
+                retrieved_at=datetime(2026, 9, 17, 12, 0, tzinfo=UTC),
             ),
         )
     )
@@ -177,6 +177,11 @@ def test_an_incomplete_calendar_period_is_never_used_even_when_collected() -> No
 def test_non_finite_interest_value_is_rejected(value: float) -> None:
     with pytest.raises(ValueError, match="finite"):
         observation(date(2026, 7, 1), date(2026, 7, 31), value)
+
+
+def test_naive_interest_retrieval_time_is_rejected() -> None:
+    with pytest.raises(ValueError, match="timezone-aware"):
+        observation(date(2026, 7, 1), date(2026, 7, 31), 42, retrieved_at=datetime(2026, 9, 17, 12, 0))
 
 
 def test_provenance_has_an_idempotency_key_that_changes_for_a_new_raw_hash_or_version() -> None:

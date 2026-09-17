@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -179,8 +180,11 @@ def _observations(
         if not isinstance(item, dict):
             raise ValueError("DataLab period is invalid")
         period_start = date.fromisoformat(str(item["period"]))
-        ratio = float(item["ratio"])
-        if ratio < 0:
+        raw_ratio = item["ratio"]
+        if isinstance(raw_ratio, bool) or not isinstance(raw_ratio, int | float):
+            raise ValueError("DataLab ratio is not numeric")
+        ratio = float(raw_ratio)
+        if not math.isfinite(ratio) or ratio < 0:
             raise ValueError("DataLab ratio is invalid")
         period_end = _period_end(period_start, request.time_unit)
         if period_start < request.start_date or period_start > request.end_date:

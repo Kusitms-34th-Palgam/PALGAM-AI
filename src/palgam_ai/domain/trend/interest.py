@@ -44,6 +44,8 @@ class InterestObservation:
     cohort_id: str
 
     def __post_init__(self) -> None:
+        if self.retrieved_at.utcoffset() is None:
+            raise ValueError("interest observation retrieval time must be timezone-aware")
         if self.period_end < self.period_start:
             raise ValueError("interest observation period must end on or after it starts")
         if self.value is not None and (not math.isfinite(self.value) or self.value < 0):

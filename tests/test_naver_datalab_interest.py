@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from palgam_ai.application.trend.derive_attention import derive_attention
 from palgam_ai.domain.collection.models import CollectionStatus
@@ -57,7 +57,7 @@ def test_monthly_historical_series_preserves_request_conditions_and_raw_hash() -
         "https://fixture.example/v1/datalab/search", client_id="id", client_secret="secret", transport=transport
     )
 
-    fetched = collector.collect(request(), retrieved_at=datetime(2026, 7, 1))
+    fetched = collector.collect(request(), retrieved_at=datetime(2026, 7, 1, tzinfo=UTC))
 
     assert fetched.status is CollectionStatus.COLLECTED
     assert [item.period_end for item in fetched.observations] == [
@@ -112,10 +112,10 @@ def test_observations_from_different_responses_are_not_comparable_even_with_same
     )
     first = NaverDataLabInterestCollector(
         "https://fixture.example", client_id="id", client_secret="secret", transport=first_transport
-    ).collect(request(), retrieved_at=datetime(2026, 7, 1))
+    ).collect(request(), retrieved_at=datetime(2026, 7, 1, tzinfo=UTC))
     second = NaverDataLabInterestCollector(
         "https://fixture.example", client_id="id", client_secret="secret", transport=second_transport
-    ).collect(request(), retrieved_at=datetime(2026, 7, 1))
+    ).collect(request(), retrieved_at=datetime(2026, 7, 1, tzinfo=UTC))
 
     measurement = derive_attention(first.observations + second.observations)
 
@@ -206,3 +206,16 @@ def test_missing_result_fields_are_an_invalid_response_not_an_uncaught_exception
 
     assert fetched.status is CollectionStatus.FAILED
     assert fetched.error_category == "invalid_response"
+
+
+def test_bool_and_string_ratio_are_rejected_as_invalid_response() -> None:
+    for ratio in (True, "25.0"):
+        transport, _ = fixture_transport(payload=response([{"period": "2026-04-01", "ratio": ratio}]))
+        collector = NaverDataLabInterestCollector(
+            "https://fixture.example", client_id="id", client_secret="secret", transport=transport
+        )
+
+        fetched = collector.collect(request())
+
+        assert fetched.status is CollectionStatus.FAILED
+        assert fetched.error_category == "invalid_response"

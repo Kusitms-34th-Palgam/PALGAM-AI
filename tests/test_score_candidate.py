@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -103,7 +103,7 @@ def test_attention_comparison_state_is_carried_to_the_score_without_affecting_ov
                 date(2026, 6, 30),
                 20,
                 CollectionStatus.COLLECTED,
-                datetime(2026, 9, 17),
+                datetime(2026, 9, 17, tzinfo=UTC),
                 "fixture",
                 "historical_series",
                 "fixture-cohort",
@@ -118,7 +118,7 @@ def test_attention_comparison_state_is_carried_to_the_score_without_affecting_ov
                 date(2026, 9, 16),
                 30,
                 CollectionStatus.COLLECTED,
-                datetime(2026, 9, 17),
+                datetime(2026, 9, 17, tzinfo=UTC),
                 "fixture",
                 "historical_series",
                 "fixture-cohort",
