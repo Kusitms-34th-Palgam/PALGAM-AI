@@ -1,5 +1,5 @@
 name: Feature
-description: 새로운 기능 단위 작업
+description: 기능 하나 = 브랜치 하나 = PR 하나
 title: "feat: "
 labels: ["feature"]
 body:
@@ -26,6 +26,7 @@ body:
     id: scope
     attributes:
       label: 범위
+      description: Sub-Issue로 나누지 않고 세부 작업은 이 체크리스트와 커밋으로 관리한다.
       value: |
         - [ ] 작업 내용 1
         - [ ] 작업 내용 2
@@ -36,7 +37,7 @@ body:
     id: acceptance
     attributes:
       label: 완료 조건
-      description: 기능 전체의 Acceptance Criteria. 하위 작업 완료만으로는 종료하지 않는다.
+      description: dev Merge와 기능 전체 Acceptance Criteria 충족 시 종료한다. 미완료 조건이 남으면 닫지 않는다.
       value: |
         - [ ] 기능 동작 확인
         - [ ] 검증 완료
