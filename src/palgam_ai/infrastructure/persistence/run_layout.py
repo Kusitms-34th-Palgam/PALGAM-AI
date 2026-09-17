@@ -61,6 +61,12 @@ class RunLayout:
         return self.run_directory / "discovery-seeds.json"
 
     @property
+    def topic_gate_reports_directory(self) -> Path:
+        """Local review reports for model-assisted topic classification."""
+
+        return self.run_directory / "topic-gate-reports"
+
+    @property
     def pages_directory(self) -> Path:
         """Preserved topic page bodies reached during frontier expansion."""
 
