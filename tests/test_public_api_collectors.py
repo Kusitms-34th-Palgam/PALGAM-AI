@@ -4,6 +4,8 @@ import json
 from collections.abc import Callable
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionStatus, SourceCollectionResult
 from palgam_ai.infrastructure.collection.public_api_collectors import (
     HttpResponse,
@@ -233,6 +235,40 @@ def test_youtube_paginates_search_and_enriches_each_page_within_the_request_boun
     assert [row["source_native"]["video_id"] for row in result["rows"]] == ["one", "two"]
     assert [row["provenance"]["page"] for row in result["rows"]] == [0, 1]
     assert result["query_runs"][0]["pages"][-1]["next_page"] is False
+
+
+@pytest.mark.parametrize("failed_endpoint", ["search", "videos"])
+def test_youtube_later_page_failure_keeps_its_actual_page_number(failed_endpoint: str) -> None:
+    def handler(url: str, _headers: dict[str, str]) -> HttpResponse:
+        parsed = urlsplit(url)
+        parameters = parse_qs(parsed.query)
+        is_search = parsed.path.endswith("/search")
+        is_second_page = parameters.get("pageToken") == ["second"]
+        if (failed_endpoint == "search" and is_search and is_second_page) or (
+            failed_endpoint == "videos" and not is_search and parameters["id"] == ["two"]
+        ):
+            return response({}, 429)
+        if is_search:
+            if is_second_page:
+                return response({"items": [{"id": {"videoId": "two"}, "snippet": {"title": "Two"}}]})
+            return response(
+                {
+                    "items": [{"id": {"videoId": "one"}, "snippet": {"title": "One"}}],
+                    "nextPageToken": "second",
+                }
+            )
+        return response({"items": [{"id": parameters["id"][0], "statistics": {"viewCount": "1"}}]})
+
+    result = collect_public_source(
+        "youtube",
+        ("dryer",),
+        max_pages=2,
+        credentials={"YOUTUBE_API_KEY": "fixture-youtube-key"},
+        transport=FixtureTransport(handler),
+    )
+
+    assert result["status"] == "partial"
+    assert result["query_runs"][0]["pages"][-1]["page"] == 1
 
 
 def test_missing_required_credentials_and_untrusted_failures_are_safe() -> None:

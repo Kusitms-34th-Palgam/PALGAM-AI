@@ -35,7 +35,9 @@ uv run pytest
 
 등록 공개 API는 `palgam-ai collect --query <질의> --source <소스>`로 명시적으로
 선택해 실행한다. YouTube를 선택할 때는 실행 환경에 `YOUTUBE_API_KEY`를 주입한다.
-키가 없으면 네트워크 요청 없이 `auth_required` 상태로 끝난다.
+키가 없으면 네트워크 요청 없이 `auth_required` 상태로 끝난다. 프론티어는
+`palgam-ai collect-frontier --run-date YYYY-MM-DD --run-id <실행ID> --page-budget <상한>`으로
+실행하며, 실행 요약만 표준 출력에 남긴다.
 
 Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search` 호환 fetch 어댑터를
 배치 조립부에서 주입할 때만 실행한다. 승인된 엔진 패키지를 설치한 환경에서

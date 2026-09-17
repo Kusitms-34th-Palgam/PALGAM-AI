@@ -21,7 +21,8 @@ def configured_insane_search_fetcher(environ: dict[str, str] | None = None) -> C
     error, rather than permission to fall back to HTTP or browser automation.
     """
 
-    setting = (environ or os.environ).get(INSANE_SEARCH_FETCHER_ENV, "").strip()
+    environment = os.environ if environ is None else environ
+    setting = environment.get(INSANE_SEARCH_FETCHER_ENV, "").strip()
     module_name, separator, attribute = setting.partition(":")
     if not setting or not separator or not module_name or not attribute or ":" in attribute:
         raise RuntimeError(f"{INSANE_SEARCH_FETCHER_ENV} must name module:callable")

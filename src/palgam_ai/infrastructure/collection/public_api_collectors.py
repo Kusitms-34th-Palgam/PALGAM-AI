@@ -598,7 +598,7 @@ def _youtube(
         search_status = str(search_run["status"])
         if search_status not in {"collected", "empty"}:
             run["status"] = search_status
-            run["pages"].extend(search_run["pages"])  # type: ignore[union-attr]
+            run["pages"].append(_page(page, search_status, 0, detail=detail))  # type: ignore[index]
             run["row_count"] = len(rows)
             return rows, run, detail
         items = payload.get("items", []) if isinstance(payload, dict) else []
@@ -640,7 +640,7 @@ def _youtube(
                 # Search rows were collected but their metrics were not. Keep them as
                 # partial observations instead of reporting a complete collection.
                 run["status"] = metrics_status
-                run["pages"].extend(metrics_run["pages"])  # type: ignore[union-attr]
+                run["pages"].append(_page(page, metrics_status, len(videos), detail=metrics_detail))  # type: ignore[index]
                 run["row_count"] = len(rows)
                 return rows, run, metrics_detail
             metric_items = metrics_payload.get("items", []) if isinstance(metrics_payload, dict) else []
