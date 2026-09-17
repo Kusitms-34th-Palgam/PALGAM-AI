@@ -7,6 +7,7 @@ the operator executes the generated script with the approved database account.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -63,7 +64,7 @@ def build_import_sql(input_path: Path, output_path: Path) -> ImportSummary:
     payload = _read(input_path)
     blocks = _validate_blocks(payload)
     sql, kept, skipped, analyses = _render(blocks)
-    output_path.write_text(sql, encoding="utf-8")
+    _write_output_without_symlinks(output_path, sql)
     return ImportSummary(len(blocks), kept, skipped, analyses, output_path)
 
 
@@ -88,6 +89,7 @@ def _validate_blocks(payload: dict[str, Any]) -> tuple[dict[str, Any], ...]:
         if not isinstance(block, dict):
             raise ImportManifestError("each block must be an object")
         _strings(block, "external_key", "title", "business_division")
+        _nullable_strings(block, "summary")
         if len(block["external_key"]) > 200 or len(block["title"]) > 200 or block["external_key"] in keys:
             raise ImportManifestError("external_key/title invalid or external_key duplicated")
         keys.add(block["external_key"])
@@ -149,6 +151,7 @@ def _validate_analysis(analysis: Any, key: str) -> None:
         raise ImportManifestError(f"{key}: analysis must include the five BE axes")
     for axis in axes:
         _strings(axis, "axis", "status")
+        _nullable_strings(axis, "rationale")
         if axis["status"] not in ASSESSMENT_STATUSES:
             raise ImportManifestError(f"{key}: invalid axis status")
         if axis.get("score") is not None and (
@@ -177,6 +180,49 @@ def _timestamp(value: str, label: str) -> None:
         raise ImportManifestError(f"{label} must be an ISO-8601 timestamp") from exc
     if parsed.utcoffset() is None:
         raise ImportManifestError(f"{label} must include a timezone offset")
+
+
+def _write_output_without_symlinks(path: Path, content: str) -> None:
+    """Write SQL through no-follow directory descriptors to reject link substitution."""
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise ImportManifestError("safe output creation requires O_NOFOLLOW support")
+    try:
+        directory_fd, filename = _open_output_parent(path, nofollow)
+        try:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow
+            file_fd = os.open(filename, flags, 0o666, dir_fd=directory_fd)
+            with os.fdopen(file_fd, "w", encoding="utf-8") as output:
+                output.write(content)
+        finally:
+            os.close(directory_fd)
+    except OSError as exc:
+        raise ImportManifestError(f"cannot safely write SQL output: {exc}") from exc
+
+
+def _open_output_parent(path: Path, nofollow: int) -> tuple[int, str]:
+    """Open each existing output-directory component without following a symlink."""
+    parts = path.parts
+    if path.is_absolute():
+        directory_fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+        components = parts[1:]
+    else:
+        directory_fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY)
+        components = parts
+    if not components or components[-1] in {"", ".", ".."}:
+        os.close(directory_fd)
+        raise OSError("output path must name a file")
+    try:
+        for component in components[:-1]:
+            if component in {"", ".", ".."}:
+                raise OSError("output path may not traverse parent directories")
+            next_fd = os.open(component, os.O_RDONLY | os.O_DIRECTORY | nofollow, dir_fd=directory_fd)
+            os.close(directory_fd)
+            directory_fd = next_fd
+    except BaseException:
+        os.close(directory_fd)
+        raise
+    return directory_fd, components[-1]
 
 
 def _render(blocks: tuple[dict[str, Any], ...]) -> tuple[str, int, int, int]:

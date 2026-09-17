@@ -140,6 +140,42 @@ def test_import_run_rejects_hard_link_output_alias(tmp_path: Path) -> None:
     assert json.loads(source.read_text(encoding="utf-8"))["schema"] == "palgam_ai.import_run.v1"
 
 
+def test_import_run_does_not_follow_output_file_or_directory_symlinks(tmp_path: Path) -> None:
+    source = tmp_path / "run.json"
+    target = tmp_path / "protected.sql"
+    linked_output = tmp_path / "linked.sql"
+    real_directory = tmp_path / "real"
+    linked_directory = tmp_path / "linked-directory"
+    source.write_text(json.dumps(_manifest()), encoding="utf-8")
+    target.write_text("preserve", encoding="utf-8")
+    real_directory.mkdir()
+    os.symlink(target, linked_output)
+    os.symlink(real_directory, linked_directory)
+
+    with pytest.raises(ImportManifestError, match="cannot safely write"):
+        build_import_sql(source, linked_output)
+    with pytest.raises(ImportManifestError, match="cannot safely write"):
+        build_import_sql(source, linked_directory / "load.sql")
+
+    assert target.read_text(encoding="utf-8") == "preserve"
+    assert not (real_directory / "load.sql").exists()
+
+
+@pytest.mark.parametrize(
+    ("container", "field"),
+    [("block", "summary"), ("axis", "rationale")],
+)
+def test_import_run_rejects_non_text_sql_fields(tmp_path: Path, container: str, field: str) -> None:
+    payload = _manifest()
+    target = payload["blocks"][0] if container == "block" else payload["blocks"][0]["analysis"]["axes"][0]
+    target[field] = {"unexpected": "object"}
+    source = tmp_path / "run.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ImportManifestError, match="nullable string"):
+        build_import_sql(source, tmp_path / "load.sql")
+
+
 def test_import_run_separates_block_evidence_and_analysis_savepoints(tmp_path: Path) -> None:
     source = tmp_path / "run.json"
     output = tmp_path / "load.sql"
