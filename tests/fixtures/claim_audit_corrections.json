@@ -1,0 +1,110 @@
+[
+  {
+    "id": "breville-accessory-not-technology",
+    "candidate": ["breville-oracle", "Breville", "Oracle", ["커피 준비"]],
+    "source_role": "third_party",
+    "quote": "Breville Oracle accessory compatibility list.",
+    "axis": "Technology",
+    "claim_type": "technology_capability",
+    "applicability": "customer_task",
+    "direct_experience": false,
+    "product_model_verified": true,
+    "accepted": false
+  },
+  {
+    "id": "breville-press-relay-is-interested",
+    "candidate": ["breville-oracle", "Breville", "Oracle", ["커피 준비"]],
+    "source_role": "interested",
+    "quote": "Breville Oracle is available.",
+    "axis": "Product",
+    "claim_type": "product_offering",
+    "applicability": "product_model",
+    "direct_experience": false,
+    "product_model_verified": true,
+    "accepted": true
+  },
+  {
+    "id": "veilexor-category-not-product",
+    "candidate": ["veilexor-bucket-washer", "Veilexor", "Bucket Washer", ["소량 세탁"]],
+    "source_role": "third_party",
+    "quote": "Portable washer category comparison includes five products.",
+    "axis": "Product",
+    "claim_type": "product_offering",
+    "applicability": "product_model",
+    "direct_experience": false,
+    "product_model_verified": false,
+    "accepted": false
+  },
+  {
+    "id": "veilexor-small-space-context-not-first-hand",
+    "candidate": ["veilexor-bucket-washer", "Veilexor", "Bucket Washer", ["소량 세탁"]],
+    "source_role": "third_party",
+    "quote": "Veilexor Bucket Washer can suit 소량 세탁 in a small space.",
+    "axis": "Pain",
+    "claim_type": "customer_pain",
+    "applicability": "customer_task",
+    "direct_experience": false,
+    "product_model_verified": false,
+    "accepted": true
+  },
+  {
+    "id": "neakasa-pain-is-first-hand",
+    "candidate": ["neakasa-vacuum-steamer", "Neakasa", "Magic 1", ["의류 스팀"]],
+    "source_role": "third_party",
+    "quote": "I found Neakasa Magic 1 made 의류 스팀 less tiring.",
+    "axis": "Pain",
+    "claim_type": "customer_pain",
+    "applicability": "customer_task",
+    "direct_experience": true,
+    "product_model_verified": false,
+    "accepted": true
+  },
+  {
+    "id": "neakasa-product-is-first-hand",
+    "candidate": ["neakasa-vacuum-steamer", "Neakasa", "Magic 1", ["의류 스팀"]],
+    "source_role": "third_party",
+    "quote": "I used Neakasa Magic 1 on cotton, polyester, and silk.",
+    "axis": "Product",
+    "claim_type": "product_offering",
+    "applicability": "product_model",
+    "direct_experience": true,
+    "product_model_verified": true,
+    "accepted": true
+  },
+  {
+    "id": "neakasa-technology-is-first-hand",
+    "candidate": ["neakasa-vacuum-steamer", "Neakasa", "Magic 1", ["의류 스팀"]],
+    "source_role": "third_party",
+    "quote": "I observed Neakasa Magic 1 suction while steaming.",
+    "axis": "Technology",
+    "claim_type": "technology_capability",
+    "applicability": "product_model",
+    "direct_experience": true,
+    "product_model_verified": true,
+    "accepted": true
+  },
+  {
+    "id": "saros-technology-counter-is-not-pain",
+    "candidate": ["roborock-saros-z70", "Roborock", "Saros Z70", ["청소"]],
+    "source_role": "third_party",
+    "quote": "Roborock Saros Z70 struggles with thick rugs.",
+    "axis": "Pain",
+    "claim_type": "customer_pain",
+    "applicability": "customer_task",
+    "direct_experience": true,
+    "product_model_verified": false,
+    "accepted": false
+  },
+  {
+    "id": "switchbot-feature-is-not-pain",
+    "candidate": ["switchbot-curtain", "SwitchBot", "Curtain 3", ["커튼 개폐"]],
+    "source_role": "third_party",
+    "quote": "SwitchBot Curtain 3 supports scheduled open and close.",
+    "axis": "Pain",
+    "claim_type": "customer_pain",
+    "applicability": "customer_task",
+    "direct_experience": true,
+    "product_model_verified": false,
+    "accepted": false
+  }
+]

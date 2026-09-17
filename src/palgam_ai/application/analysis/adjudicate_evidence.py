@@ -10,6 +10,8 @@ from typing import Protocol
 from palgam_ai.domain.analysis.adjudication import (
     AcceptedJudgment,
     AdjudicationResult,
+    Applicability,
+    ClaimType,
     EvidenceDocument,
     EvidenceStance,
 )
@@ -23,13 +25,25 @@ ADJUDICATION_JSON_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "required": ["candidate_id", "axis", "stance", "quote", "document_sha256"],
+                "required": [
+                    "candidate_id",
+                    "axis",
+                    "stance",
+                    "quote",
+                    "document_sha256",
+                    "claim_type",
+                    "applicability",
+                    "direct_experience",
+                ],
                 "properties": {
                     "candidate_id": {"type": "string"},
                     "axis": {"enum": [axis.value for axis in EvidenceAxis]},
                     "stance": {"enum": [stance.value for stance in EvidenceStance]},
                     "quote": {"type": "string", "minLength": 1},
                     "document_sha256": {"type": "string"},
+                    "claim_type": {"enum": [claim.value for claim in ClaimType]},
+                    "applicability": {"enum": [scope.value for scope in Applicability]},
+                    "direct_experience": {"type": "boolean"},
                 },
                 "additionalProperties": False,
             },
@@ -92,7 +106,17 @@ def validate_proposals(raw: str, candidate: CandidateEntity, document: EvidenceD
 
 
 def _validated_item(item: object, candidate: CandidateEntity, document: EvidenceDocument) -> AcceptedJudgment | None:
-    if not isinstance(item, dict) or set(item) != {"candidate_id", "axis", "stance", "quote", "document_sha256"}:
+    required_keys = {
+        "candidate_id",
+        "axis",
+        "stance",
+        "quote",
+        "document_sha256",
+        "claim_type",
+        "applicability",
+        "direct_experience",
+    }
+    if not isinstance(item, dict) or set(item) != required_keys:
         return None
     if item.get("candidate_id") != candidate.candidate_id or item.get("document_sha256") != document.content_sha256:
         return None
@@ -104,7 +128,15 @@ def _validated_item(item: object, candidate: CandidateEntity, document: Evidence
     try:
         axis = EvidenceAxis(item["axis"])
         stance = EvidenceStance(item["stance"])
+        claim_type = ClaimType(item["claim_type"])
+        applicability = Applicability(item["applicability"])
     except (KeyError, ValueError, TypeError):
+        return None
+    if (
+        not isinstance(item["direct_experience"], bool)
+        or claim_type is not document.verified_claim_type
+        or not _is_compatible(axis, applicability, quote, candidate, document)
+    ):
         return None
     return AcceptedJudgment(
         candidate_id=candidate.candidate_id,
@@ -114,7 +146,36 @@ def _validated_item(item: object, candidate: CandidateEntity, document: Evidence
         stance=stance,
         quote=quote,
         source_role=document.source_role,
+        claim_type=document.verified_claim_type,
+        applicability=applicability,
+        direct_experience=document.direct_experience_verified,
     )
+
+
+_EXPECTED_CLAIM = {
+    EvidenceAxis.PAIN: ClaimType.CUSTOMER_PAIN,
+    EvidenceAxis.ATTENTION: ClaimType.ATTENTION_SIGNAL,
+    EvidenceAxis.PRODUCT: ClaimType.PRODUCT_OFFERING,
+    EvidenceAxis.TECHNOLOGY: ClaimType.TECHNOLOGY_CAPABILITY,
+    EvidenceAxis.COMMITMENT: ClaimType.PURCHASE_OR_ADOPTION,
+}
+
+
+def _is_compatible(
+    axis: EvidenceAxis,
+    applicability: Applicability,
+    quote: str,
+    candidate: CandidateEntity,
+    document: EvidenceDocument,
+) -> bool:
+    """Reject known invalid scope conversions without pretending to infer semantics."""
+
+    if document.verified_claim_type is not _EXPECTED_CLAIM[axis]:
+        return False
+    if axis is EvidenceAxis.PAIN:
+        task_tokens = {token for task in candidate.household_tasks for token in _tokens(task)}
+        return applicability is Applicability.CUSTOMER_TASK and bool(task_tokens & set(_tokens(quote)))
+    return applicability is Applicability.PRODUCT_MODEL and document.product_model_verified
 
 
 def _names_candidate(quote: str, candidate: CandidateEntity) -> bool:

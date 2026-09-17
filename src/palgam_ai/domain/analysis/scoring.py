@@ -41,5 +41,6 @@ class CandidateScore:
     momentum_state: str
     momentum_growth: float | None
     readiness: EvidenceReadiness
+    comparison_status: str
     status: str
     reason: str | None
