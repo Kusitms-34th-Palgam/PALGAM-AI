@@ -30,6 +30,19 @@ TASK_PATTERNS = {
     "제작": r"3d print|printer|프린팅",
 }
 STOP_WORDS = frozenset({"Store", "Korea", "Home", "The", "And", "For", "With", "New", "Best", "Top"})
+GENERIC_PRODUCT_WORDS = frozenset(
+    {
+        "Fall",
+        "Spring",
+        "Summer",
+        "Winter",
+        "Trend",
+        "Trends",
+        "Collection",
+        "Collections",
+        "Ideas",
+    }
+)
 
 
 def extract_candidates(observations: Iterable[TopicObservation]) -> tuple[CandidateEntity, ...]:
@@ -85,6 +98,8 @@ def _product_or_model(tail: str) -> str | None:
     if not match:
         return None
     words = [word for word in match.group(1).split() if word not in STOP_WORDS]
+    if not words or all(word in GENERIC_PRODUCT_WORDS or word.isdecimal() for word in words):
+        return None
     return " ".join(words) or None
 
 
