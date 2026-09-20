@@ -250,6 +250,7 @@ def test_markdown_writes_the_complete_seed_table_before_details(tmp_path) -> Non
         ("Product", "counter", "사전 예약 판매 혜택받고 구매하세요.", False),
         ("Technology", "counter", "바닥의 양말을 인식하지 못했습니다.", True),
         ("Technology", "support", "The system automatically monitors and controls the device.", True),
+        ("Technology", "support", "이 기기는 음성과 터치 상호작용을 모두 지원하며", True),
         ("Technology", "counter", "니카사 등 몇몇 브랜드는 활용도가 아쉬웠습니다.", False),
     ],
 )

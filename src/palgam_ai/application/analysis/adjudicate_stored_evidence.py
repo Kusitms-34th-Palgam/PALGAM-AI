@@ -79,7 +79,8 @@ FALLBACK_CUES = {
     },
     "Technology": {
         "support": re.compile(
-            r"(기능을 탑재|탑재한|지원한다|작동한다|가능하다|할 수 있|feature|performance|works?|"
+            r"(기능을 탑재|탑재한|지원(?:하|합|됩|되)|작동(?:하|합|됩|되)|가능(?:하|합|됩|되)|"
+            r"할 수 있|제공(?:하|합|됩|되)|feature|performance|works?|"
             r"capable|automatically|automatic|uses?|enabled|monitor|control|simulate|system|"
             r"motor|sensor|steam|suction|circulation|alerts?|charging|ports?|presets?|wearable|"
             r"attaches?|pulls?|reduce[ds]?|wash(?:ing)? simultaneously)",
@@ -647,8 +648,8 @@ def _matches_groups(text: str, groups: list[list[str]]) -> bool:
 
 def _candidate(entity: dict, source_url: str) -> CandidateEntity:
     groups = _identity_groups(entity)
-    brand = " ".join(groups[0]) if groups else entity["title"]
-    product = " ".join(groups[1]) if len(groups) > 1 else entity["title"]
+    brand = entity.get("brand") or (groups[0][0] if groups else entity["title"])
+    product = entity.get("product_or_model") or (groups[1][0] if len(groups) > 1 else entity["title"])
     return CandidateEntity(
         entity["id"],
         brand,
