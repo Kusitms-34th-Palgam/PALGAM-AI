@@ -1,0 +1,316 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from palgam_ai.application.analysis.adjudicate_evidence import validate_proposals
+from palgam_ai.application.analysis.adjudicate_stored_evidence import (
+    AXES,
+    _passes_axis_semantics,
+    adjudicate_stored_contexts,
+    bounded_identity_context,
+    build_issue_31_report,
+    load_stored_contexts,
+    write_issue_31_artifacts,
+)
+from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
+from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole
+from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention
+from palgam_ai.domain.analysis.scoring import CommitmentSignal
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+class FixtureModel:
+    last_model = "fixture-model"
+
+    def propose(self, *, prompt: str, schema: dict[str, object]) -> str:
+        assert "<source_excerpt>" in prompt
+        assert schema["required"] == ["judgments"]
+        document_sha256 = prompt.split("document_sha256=", 1)[1].split(".", 1)[0]
+        return json.dumps(
+            {
+                "judgments": [
+                    {
+                        "candidate_id": "roborock-saros-z70",
+                        "axis": "Pain",
+                        "stance": "support",
+                        "quote": "두꺼운 러그에서 자주 멈춰 청소가 불편했습니다.",
+                        "document_sha256": document_sha256,
+                    }
+                ]
+            },
+            ensure_ascii=False,
+        )
+
+
+class EmptyModel:
+    last_model = "empty-model"
+
+    def propose(self, *, prompt: str, schema: dict[str, object]) -> str:
+        del prompt, schema
+        return '{"judgments":[]}'
+
+
+def test_bounded_context_requires_all_identity_groups() -> None:
+    text = "무관한 청소기입니다.\n로보락 사로스 Z70 사용기\n두꺼운 러그에서 불편했습니다."
+
+    context = bounded_identity_context(text, [["로보락"], ["z70", "사로스"]])
+
+    assert "로보락 사로스 Z70" in context
+    assert "불편했습니다" in context
+
+
+def test_stored_contexts_derive_manifest_from_append_only_pages(tmp_path) -> None:
+    run = tmp_path / "run"
+    pages = run / "pages"
+    pages.mkdir(parents=True)
+    text = "Aster Safe Knob controls a stove. The automatic shutoff prevents unattended cooking."
+    entity = {
+        "id": "aster-safe-knob",
+        "title": "Aster Safe Knob",
+        "category": "cooking_safety",
+        "identity_level": "product",
+        "scoring_eligible": True,
+        "exclusion_reason": None,
+        "identity_groups": [["aster"], ["knob", "stove"]],
+        "quote_groups": [["aster"], ["knob"]],
+    }
+    (run / "entities.json").write_text(json.dumps({"entities": [entity]}), encoding="utf-8")
+    (pages / "aster.json").write_text(
+        json.dumps(
+            {
+                "entity": entity["id"],
+                "axis": "Technology",
+                "intent": "support",
+                "kind": "original",
+                "url": "https://review.example/aster",
+                "source_group": "review.example",
+                "status": "collected",
+                "relevance": "relevant",
+                "text": text,
+                "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    contexts = load_stored_contexts(run)
+
+    assert {(item.axis, item.url) for item in contexts} == {
+        ("Pain", "https://review.example/aster"),
+        ("Technology", "https://review.example/aster"),
+    }
+
+
+def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) -> None:
+    run = tmp_path / "run"
+    pages = run / "pages"
+    pages.mkdir(parents=True)
+    text = "로보락 사로스 Z70 사용기\n두꺼운 러그에서 자주 멈춰 청소가 불편했습니다."
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    entity = {
+        "id": "roborock-saros-z70",
+        "title": "Roborock Saros Z70",
+        "category": "robot_vacuum",
+        "division": "LIVING_SOLUTION",
+        "identity_level": "product",
+        "scoring_eligible": True,
+        "exclusion_reason": None,
+        "quote_groups": [["로보락", "roborock"], ["z70", "사로스"]],
+    }
+    (run / "entities.json").write_text(json.dumps({"entities": [entity]}), encoding="utf-8")
+    related = {
+        "schema": "fixture",
+        "total_related_originals": 1,
+        "seeds": [
+            {
+                "candidate_id": entity["id"],
+                "title": entity["title"],
+                "related_originals": [
+                    {
+                        "url": "https://review.example/z70",
+                        "source_group": "review.example",
+                        "axis": "Pain",
+                        "intent": "support",
+                        "source_role": "third_party",
+                        "judgment_eligible": True,
+                    }
+                ],
+            }
+        ],
+    }
+    (run / "related-original-urls-by-seed.json").write_text(json.dumps(related), encoding="utf-8")
+    (pages / "z70.json").write_text(
+        json.dumps(
+            {
+                "entity": entity["id"],
+                "axis": "Pain",
+                "intent": "support",
+                "kind": "original",
+                "url": "https://review.example/z70",
+                "status": "collected",
+                "relevance": "relevant",
+                "text": text,
+                "text_sha256": digest,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    contexts = load_stored_contexts(run)
+    results = adjudicate_stored_contexts(
+        run, contexts, {entity["id"]: entity}, FixtureModel(), checkpoint_namespace="fixture"
+    )
+    original_before = (pages / "z70.json").read_bytes()
+    checkpoint_path = run / "issue-31-llm-checkpoints" / "fixture" / f"{contexts[0].context_id}.json"
+    checkpoint_before = checkpoint_path.read_bytes()
+    resumed = adjudicate_stored_contexts(
+        run, contexts, {entity["id"]: entity}, FixtureModel(), checkpoint_namespace="fixture"
+    )
+    report = build_issue_31_report(run, contexts, results)
+    empty = adjudicate_stored_contexts(
+        run,
+        contexts,
+        {entity["id"]: entity},
+        EmptyModel(),
+        checkpoint_namespace="empty-model",
+        allow_deterministic_fallback=False,
+    )
+
+    assert results == resumed
+    assert checkpoint_path.read_bytes() == checkpoint_before
+    assert (pages / "z70.json").read_bytes() == original_before
+    assert results[0]["status"] == "accepted"
+    assert report["summary"]["accepted_judgments"] == 1
+    assert report["seeds"][0]["customer_evidence_score"]["coverage"] == 0.4
+    assert report["seeds"][0]["customer_evidence_score"]["assessed_axes"] == 1
+    assert report["seeds"][0]["axes"]["Pain"]["score"] is not None
+    assert report["seeds"][0]["axes"]["Attention"]["score"] is None
+    assert empty[0]["status"] == "rejected"
+    assert empty[0]["judgments"] == []
+
+
+def test_markdown_writes_the_complete_seed_table_before_details(tmp_path) -> None:
+    def seed(title: str) -> dict:
+        return {
+            "title": title,
+            "axes": {
+                axis: {
+                    "score": None,
+                    "status": "UNASSESSED",
+                    "evidence_count": 0,
+                    "coverage": 0.0,
+                    "support": 0,
+                    "counter": 0,
+                }
+                for axis in AXES
+            },
+            "customer_evidence_score": {"coverage": 0, "assessed_axes": 0, "status": "UNASSESSED"},
+            "accepted_judgment_count": 0,
+            "related_original_count": 0,
+            "verified_judgments": [],
+            "strict_validation_failures": [],
+        }
+
+    report = {
+        "summary": {
+            "related_originals": 0,
+            "adjudicated_contexts": 0,
+            "accepted_judgments": 0,
+            "assessed_seeds": 0,
+        },
+        "seeds": [seed("first"), seed("second")],
+    }
+
+    _, markdown_path = write_issue_31_artifacts(tmp_path, report)
+    markdown = markdown_path.read_text(encoding="utf-8")
+    write_issue_31_artifacts(tmp_path, report)
+
+    assert markdown.index("| second |") < markdown.index("## first")
+    changed = json.loads(json.dumps(report))
+    changed["summary"]["accepted_judgments"] = 1
+    with pytest.raises(FileExistsError):
+        write_issue_31_artifacts(tmp_path, changed)
+
+
+@pytest.mark.parametrize(
+    ("axis", "stance", "quote", "expected"),
+    [
+        ("Pain", "support", "집에서 세척할 생각만 하면 머리가 지끈거렸습니다.", True),
+        ("Pain", "support", "Traditional washing can damage the cap and cause anxiety.", True),
+        ("Pain", "support", "Please read all instructions to prevent personal injury.", False),
+        ("Attention", "counter", "총 11개", False),
+        ("Product", "support", "오라클 머신 BES980BSS", False),
+        ("Product", "support", "로봇 팔을 탑재한 사로스 Z70 출시", True),
+        ("Product", "support", "오는 16일부터 매장에서 구입할 수 있습니다.", True),
+        ("Product", "counter", "사전 예약 판매 혜택받고 구매하세요.", False),
+        ("Technology", "counter", "바닥의 양말을 인식하지 못했습니다.", True),
+        ("Technology", "support", "The system automatically monitors and controls the device.", True),
+        ("Technology", "counter", "니카사 등 몇몇 브랜드는 활용도가 아쉬웠습니다.", False),
+    ],
+)
+def test_axis_semantics_rejects_schema_valid_but_unsupported_judgments(
+    axis: str, stance: str, quote: str, expected: bool
+) -> None:
+    assert _passes_axis_semantics(axis, stance, quote) is expected
+
+
+def test_multilingual_adjacent_unassessed_and_counter_fixture() -> None:
+    payload = json.loads((FIXTURES / "issue_31_multilingual_adjudication.json").read_text(encoding="utf-8"))
+
+    for case in payload["cases"]:
+        digest = hashlib.sha256(case["document"].encode()).hexdigest()
+        candidate = CandidateEntity(
+            case["candidate_id"],
+            case["brand"],
+            case["product"],
+            ("fixture",),
+            (CandidateMention("fixture", "https://fixture.invalid", case["product"], None),),
+        )
+        document = EvidenceDocument(
+            case["name"],
+            "https://fixture.invalid/source",
+            case["document"],
+            digest,
+            SourceRole.THIRD_PARTY,
+        )
+        raw = json.dumps(
+            {
+                "judgments": [
+                    {
+                        "candidate_id": case["candidate_id"],
+                        "axis": case["axis"],
+                        "stance": case["stance"],
+                        "quote": case["quote"],
+                        "document_sha256": digest,
+                    }
+                ]
+            }
+        )
+        validated = validate_proposals(raw, candidate, document, identity_groups=case["identity_groups"])
+        semantic = bool(validated.accepted) and _passes_axis_semantics(
+            case["axis"], case["stance"], case["quote"], document_text=case["document"]
+        )
+
+        assert semantic is (case["expected"] == "accepted"), case["name"]
+
+
+@pytest.mark.parametrize(
+    ("quote", "expected"),
+    [
+        ("I plan to buy this after the trial.", CommitmentSignal.PURCHASE_INTENT),
+        ("I bought it and used it every week.", CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE),
+        ("Pre-orders reached 2,000 units.", CommitmentSignal.TRANSACTION_PROXY),
+        ("Verified purchase with an order receipt.", CommitmentSignal.VERIFIED_TRANSACTION),
+        ("The listed price is $129.", None),
+        ("Search volume rose by 30 percent.", None),
+    ],
+)
+def test_commitment_signal_classes_exclude_price_and_search_volume(
+    quote: str, expected: CommitmentSignal | None
+) -> None:
+    assert classify_commitment_signal(quote) is expected

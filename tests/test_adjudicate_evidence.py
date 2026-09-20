@@ -297,6 +297,47 @@ def test_claim_audit_fixture_preserves_all_nine_research_corrections() -> None:
             assert result.accepted[0].direct_experience is case["direct_experience"]
 
 
+def test_adjudication_allows_candidate_identity_in_one_adjacent_line() -> None:
+    content = "Roborock Saros Z70 review\nIt often struggles with thick rugs after testing."
+    document = _document(content)
+    raw = _proposal(
+        document,
+        axis="Technology",
+        stance="counter",
+        quote="It often struggles with thick rugs after testing.",
+        claim_type="technology_capability",
+        applicability="product_model",
+    )
+
+    result = validate_proposals(raw, _candidate(), document)
+
+    assert result.rejected_count == 0
+    assert result.accepted[0].quote == "It often struggles with thick rugs after testing."
+
+
+def test_adjudication_accepts_configured_identity_groups_with_korean_particles() -> None:
+    content = "하이얼 3개의 드럼을 장착한 세탁기가 화제를 모으고 있습니다."
+    document = _document(content, verified_claim_type=ClaimType.ATTENTION_SIGNAL)
+    raw = _proposal(
+        document,
+        axis="Attention",
+        stance="support",
+        quote=content,
+        claim_type="attention_signal",
+        applicability="product_model",
+    )
+
+    result = validate_proposals(
+        raw,
+        _candidate(),
+        document,
+        identity_groups=[["하이얼", "haier"], ["드럼", "세탁기"]],
+    )
+
+    assert result.rejected_count == 0
+    assert result.accepted[0].axis.value == "Attention"
+
+
 class FailingModel:
     def propose(self, **_kwargs: object) -> str:
         raise RuntimeError("provider unavailable")

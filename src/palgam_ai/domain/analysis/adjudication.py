@@ -58,6 +58,7 @@ class AcceptedJudgment:
     candidate_id: str
     document_id: str
     document_sha256: str
+    source_url: str
     axis: EvidenceAxis
     stance: EvidenceStance
     quote: str
