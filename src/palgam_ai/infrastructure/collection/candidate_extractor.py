@@ -43,6 +43,7 @@ GENERIC_PRODUCT_WORDS = frozenset(
         "Ideas",
     }
 )
+VENUE_HEAD_WORDS = frozenset({"Beauty", "Salon", "Restaurant", "Cafe", "Store", "Hotel", "Clinic", "School"})
 
 
 def extract_candidates(observations: Iterable[TopicObservation]) -> tuple[CandidateEntity, ...]:
@@ -99,6 +100,8 @@ def _product_or_model(tail: str) -> str | None:
         return None
     words = [word for word in match.group(1).split() if word not in STOP_WORDS]
     if not words or all(word in GENERIC_PRODUCT_WORDS or word.isdecimal() for word in words):
+        return None
+    if words[0] in VENUE_HEAD_WORDS:
         return None
     return " ".join(words) or None
 
