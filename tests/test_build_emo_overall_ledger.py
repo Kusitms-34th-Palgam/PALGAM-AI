@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from build_emo_overall_ledger import build_ledger
+from build_emo_overall_ledger import build_ledger, load_hashed_inputs, publish_ledger
 
 
 def test_ledger_deduplicates_alias_and_never_uses_legacy_m_as_current_overall() -> None:
@@ -76,3 +80,47 @@ def test_ledger_marks_incomplete_and_excluded_rows_without_scoring_them() -> Non
     assert rows["routine"]["overall_status"] == "NOT_APPLICABLE"
     assert rows["product"]["overall_status"] == "WAITING_O"
     assert rows["product"]["current_overall"] is None
+
+
+def test_hashed_inputs_publish_exclusively_and_keep_integrity_separate_from_goal(tmp_path) -> None:
+    payloads = {
+        "comparison_set": {"seeds": [{"id": "candidate", "title": "Candidate"}]},
+        "comparison_details": {"excluded": [], "responses": []},
+        "frontier_entities": {"entities": []},
+        "frontier_market": {"scores": []},
+        "frontier_customer": {"seeds": []},
+        "frontier_source_plan": {"candidates": []},
+        "legacy_opportunity_reviews": [],
+        "frontier_opportunity_reviews": {"reviews": []},
+    }
+    entries = {}
+    for name, payload in payloads.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        entries[name] = {"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    manifest = tmp_path / "inputs.json"
+    manifest.write_text(json.dumps({"inputs": entries}), encoding="utf-8")
+
+    inputs, metadata = load_hashed_inputs(manifest)
+    ledger = build_ledger(**inputs)
+    output = tmp_path / "new-ledger"
+    publish_ledger(output, ledger, metadata)
+
+    saved = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
+    assert saved["data_integrity_passed"] is True
+    assert saved["overall_goal_met"] is False
+    assert saved["consumed_inputs"]["frontier_customer"]["sha256"] == entries["frontier_customer"]["sha256"]
+    with pytest.raises(FileExistsError):
+        publish_ledger(output, ledger, metadata)
+
+
+def test_hashed_inputs_reject_hash_mismatch(tmp_path) -> None:
+    path = tmp_path / "comparison-set.json"
+    path.write_text("{}", encoding="utf-8")
+    manifest = tmp_path / "inputs.json"
+    manifest.write_text(
+        json.dumps({"inputs": {"comparison_set": {"path": path.name, "sha256": "bad"}}}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="hash mismatch"):
+        load_hashed_inputs(manifest)

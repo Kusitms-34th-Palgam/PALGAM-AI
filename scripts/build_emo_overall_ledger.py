@@ -8,7 +8,9 @@ but reserves ``current_overall`` for rows whose M uses ``absolute-v1``.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -276,6 +278,80 @@ def _load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_hashed_inputs(manifest_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Load explicitly named inputs only after their recorded hashes match."""
+
+    manifest = _load(manifest_path)
+    entries = manifest.get("inputs")
+    if not isinstance(entries, dict) or not entries:
+        raise ValueError("input manifest requires a non-empty inputs object")
+    loaded: dict[str, Any] = {}
+    consumed: dict[str, dict[str, str]] = {}
+    for name, entry in entries.items():
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("path"), str)
+            or not isinstance(entry.get("sha256"), str)
+        ):
+            raise ValueError(f"input manifest entry {name} requires path and sha256")
+        path = (manifest_path.parent / entry["path"]).resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"missing input {name}: {path}")
+        digest = _sha256(path)
+        if digest != entry["sha256"]:
+            raise ValueError(f"hash mismatch for input {name}")
+        loaded[name] = _load(path)
+        consumed[name] = {"path": str(path), "sha256": digest}
+    required = {
+        "comparison_set",
+        "comparison_details",
+        "frontier_entities",
+        "frontier_market",
+        "frontier_customer",
+        "frontier_source_plan",
+        "legacy_opportunity_reviews",
+        "frontier_opportunity_reviews",
+    }
+    missing = required - loaded.keys()
+    if missing:
+        raise ValueError(f"input manifest missing required inputs: {sorted(missing)}")
+    if not isinstance(loaded["legacy_opportunity_reviews"], list):
+        raise ValueError("legacy_opportunity_reviews must be a list")
+    metadata = {
+        "input_manifest_path": str(manifest_path.resolve()),
+        "input_manifest_sha256": _sha256(manifest_path),
+        "consumed_inputs": consumed,
+    }
+    return loaded, metadata
+
+
+def publish_ledger(output_dir: Path, ledger: dict[str, Any], metadata: dict[str, Any]) -> None:
+    """Atomically publish a new ledger; historical output directories are exclusive."""
+
+    if output_dir.exists():
+        raise FileExistsError("ledger output directory must not already exist")
+    temporary = output_dir.with_name(f".{output_dir.name}.publishing-{os.getpid()}")
+    if temporary.exists():
+        raise FileExistsError(f"temporary output already exists: {temporary}")
+    temporary.mkdir(parents=True)
+    current_overalls = [row["current_overall"] for row in ledger["rows"] if row["current_overall"] is not None]
+    metadata = metadata | {
+        "schema": "palgam_ai.emo_overall_ledger_input.v2",
+        "data_integrity_passed": True,
+        "overall_goal_met": any(value > 1 for value in current_overalls),
+    }
+    (temporary / "ledger.json").write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (temporary / "metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (temporary / "findings.md").write_text(_markdown(ledger), encoding="utf-8")
+    temporary.replace(output_dir)
+
+
 def _render_score(row: dict[str, Any], key: str) -> str:
     number = row[key]
     return "—" if number is None else f"{number:.2f}"
@@ -355,35 +431,12 @@ def _markdown(ledger: dict[str, Any]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("docs/research/emo-overall-ledger-2026-09-21"))
+    parser.add_argument("--input-manifest", required=True, type=Path)
+    parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
-    inputs = {
-        "comparison_set": _load(Path("config/competitive-sets-v2.json")),
-        "comparison_details": _load(Path("docs/research/all-block-details-2026-09-18/results.json")),
-        "frontier_entities": _load(Path("data/2026-09-20/frontier-product-evidence-20260920-02/entities.json")),
-        "frontier_market": _load(
-            Path("data/2026-09-20/frontier-product-evidence-20260920-02/frontier-market-provisional-scores-v2.json")
-        ),
-        "frontier_customer": _load(
-            Path(
-                "data/2026-09-20/frontier-product-evidence-20260920-02/issue-31-customer-evidence-issue31-frontier-v2.json"
-            )
-        ),
-        "frontier_source_plan": _load(Path("config/lg-opportunity-frontier-source-plan-v1.json")),
-        "legacy_opportunity_reviews": [
-            _load(path)
-            for path in sorted(Path("data/2026-09-21").glob("lg-opportunity-evidence-*/*-public-opportunity.json"))
-        ],
-        "frontier_opportunity_reviews": _load(
-            Path("data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/reviewed-01.json")
-        ),
-    }
+    inputs, metadata = load_hashed_inputs(args.input_manifest)
     ledger = build_ledger(**inputs)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "ledger.json").write_text(
-        json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (args.output_dir / "findings.md").write_text(_markdown(ledger), encoding="utf-8")
+    publish_ledger(args.output_dir, ledger, metadata)
     print(json.dumps(ledger["summary"], ensure_ascii=False, indent=2))
     return 0
 
