@@ -1,0 +1,133 @@
+{
+  "version": "actual-overall-score-pilot-v1",
+  "as_of": "2026-09-18",
+  "status": "PROVISIONAL_RESEARCH_SCORE",
+  "scope": "Three purpose-selected former high-scoring seeds; not a representative production reference set.",
+  "formula": {
+    "e5": "equal mean of Pain, Attention, Product, Technology, Commitment",
+    "market": "0.50*size_score + 0.25*recent_growth_score + 0.25*forecast_growth_score",
+    "fit": "equal mean of technology, customer_channel, portfolio",
+    "gap": "100*max(0, 1-lg_presence/mean(four fixed comparator presences))",
+    "opportunity": "fit*gap/100",
+    "overall": "equal mean of e5, market, opportunity"
+  },
+  "market_reference": {
+    "normalization": "mid-rank percentile within this frozen three-market pilot only",
+    "period": "published 2025 base to 2026 estimate for recent growth; published forecast CAGR",
+    "region": "global",
+    "currency": "USD billions",
+    "limitations": [
+      "2026 values are publisher estimates, not audited realized sales.",
+      "The three markets are broader than the exact seed features.",
+      "N=3 creates coarse 16.667/50/83.333 relative scores.",
+      "Recent growth is a one-year estimate and does not satisfy the proposed three-year historical contract."
+    ]
+  },
+  "candidates": [
+    {
+      "id": "neakasa-vacuum-steamer",
+      "name": "Neakasa 흡착 스티머",
+      "e5_axes": {
+        "Pain": {"score": 58.33, "basis": "claim-corrected stored assessment"},
+        "Attention": {"score": 0.0, "basis": "manufacturer sales claim only; no independent repeated attention series"},
+        "Product": {"score": 50.0, "basis": "first-hand trial across three fabrics"},
+        "Technology": {"score": 50.0, "basis": "first-hand suction/steaming observation with limitations"},
+        "Commitment": {"score": 33.33, "basis": "product-linked seller-controlled verified review; transaction verification not audited"}
+      },
+      "market": {
+        "market_name": "global garment steamer market",
+        "size_2025": 3.45,
+        "size_2026": 3.69,
+        "forecast_cagr": 7.01,
+        "source": "https://www.fortunebusinessinsights.com/garment-steamer-market-114892"
+      },
+      "fit_axes": {"technology": 50.0, "customer_channel": 50.0, "portfolio": 75.0},
+      "gap_audit": {
+        "task": "garment steaming with active suction or vacuum hold",
+        "comparators": [
+          {"name": "Neakasa Magic 1", "presence": 1},
+          {"name": "Philips ClearTouch Air", "presence": 1},
+          {"name": "Tefal AeroSteam", "presence": 1},
+          {"name": "Russell Hobbs VacuSteam", "presence": 1}
+        ],
+        "lg_presence": 0,
+        "lg_basis": "LG Styler HandySteamer confirms steam adjacency but no active suction garment hold in the audited LG US product scope.",
+        "sources": [
+          "https://www.philips.com.ph/c-p/GC568_69/cleartouch-air-garment-steamer-with-airstretch-technology",
+          "https://www.lg.com/us/washers-dryers/lg-sc5mar4g-styler-steam-closet",
+          "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024"
+        ]
+      }
+    },
+    {
+      "id": "breville-oracle",
+      "name": "Breville Oracle 자동화",
+      "e5_axes": {
+        "Pain": {"score": 33.33, "basis": "claim-corrected stored assessment"},
+        "Attention": {"score": 0.0, "basis": "no independent repeated attention time series for the exact Oracle workflow"},
+        "Product": {"score": 33.33, "basis": "one long-duration first-hand Oracle Jet review; model-family evidence not merged"},
+        "Technology": {"score": 33.33, "basis": "automatic grinding/dosing/tamping observed with maintenance limitations"},
+        "Commitment": {"score": 0.0, "basis": "availability and editorial use do not prove buyer transaction or sustained paid use"}
+      },
+      "market": {
+        "market_name": "global coffee machine market",
+        "size_2025": 7.2,
+        "size_2026": 7.5,
+        "forecast_cagr": 6.0,
+        "source": "https://www.grandviewresearch.com/industry-analysis/coffee-machine-market"
+      },
+      "fit_axes": {"technology": 25.0, "customer_channel": 25.0, "portfolio": 50.0},
+      "gap_audit": {
+        "task": "fresh-bean espresso workflow with integrated grinding, dosing and tamping automation",
+        "comparators": [
+          {"name": "Breville Oracle", "presence": 1},
+          {"name": "DeLonghi La Specialista", "presence": 1},
+          {"name": "JURA automatic espresso", "presence": 1},
+          {"name": "KitchenAid fully automatic espresso", "presence": 1}
+        ],
+        "lg_presence": 0,
+        "lg_basis": "LG DUOBO is capsule-based and does not provide fresh-bean grinding/dosing/tamping in the audited official description.",
+        "sources": [
+          "https://www.delonghi.com/en-us/e/coffee-espresso-machine-la-specialista",
+          "https://www.lg.com/global/newsroom/news/corporate/duobo-by-lg-labs-to-introduce-a-coffee-experience-to-savor/"
+        ]
+      }
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "name": "Veilexor 양동이 세탁 장치",
+      "e5_axes": {
+        "Pain": {"score": 33.33, "basis": "claim-corrected exact-product assessment"},
+        "Attention": {"score": 0.0, "basis": "no independent repeated attention series for the exact product"},
+        "Product": {"score": 33.33, "basis": "exact-brand retailer listing and buyer-labelled product observations"},
+        "Technology": {"score": 0.0, "basis": "operation signal exists but unresolved failure and hold-during-use counterevidence prevents support grade"},
+        "Commitment": {"score": 33.33, "basis": "buyer-labelled reviews; transaction verification and prevalence not audited"}
+      },
+      "market": {
+        "market_name": "global portable washing machine market",
+        "size_2025": 1.95,
+        "size_2026": 2.11,
+        "forecast_cagr": 8.15,
+        "source": "https://www.fortunebusinessinsights.com/portable-washing-machine-market-112886"
+      },
+      "fit_axes": {"technology": 75.0, "customer_channel": 75.0, "portfolio": 75.0},
+      "gap_audit": {
+        "task": "portable small-load clothes washing for apartments, dorms, RVs or temporary setups",
+        "comparators": [
+          {"name": "Veilexor bucket washer", "presence": 1},
+          {"name": "BLACK+DECKER portable washer", "presence": 1},
+          {"name": "Comfee portable washer", "presence": 1},
+          {"name": "Giantex portable washer", "presence": 1}
+        ],
+        "lg_presence": 0,
+        "lg_basis": "LG SideKick confirms small-load adjacency but is a fixed pedestal washer, not portable for the audited customer task.",
+        "sources": [
+          "https://www.blackanddecker.com/products/bpwm16w",
+          "https://www.feelcomfee.com/ca/products/laundry/1-cu-ft-portable-washing-machine",
+          "https://www.giantex.com/products/portable-mini-compact-twin-tub-washing-machine",
+          "https://www.lg.com/us/pedestal-washers"
+        ]
+      }
+    }
+  ]
+}

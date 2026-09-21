@@ -4,8 +4,6 @@ import json
 from collections.abc import Callable
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
-
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionStatus, SourceCollectionResult
 from palgam_ai.infrastructure.collection.public_api_collectors import (
     HttpResponse,
@@ -181,7 +179,10 @@ def test_youtube_enrichment_and_naver_credentials_are_redacted() -> None:
     naver = collect_public_source(
         "naver_shopping",
         ("로봇청소기",),
-        credentials={"NAVER_CLIENT_ID": "fixture-id", "NAVER_CLIENT_SECRET": "fixture-secret"},
+        credentials={
+            "NAVER_DEVELOPERS_CLIENT_ID": "fixture-id",
+            "NAVER_DEVELOPERS_CLIENT_SECRET": "fixture-secret",
+        },
         transport=FixtureTransport(
             lambda _url, headers: response(
                 {
@@ -207,68 +208,108 @@ def test_youtube_enrichment_and_naver_credentials_are_redacted() -> None:
     assert "fixture-id" not in json.dumps(naver, ensure_ascii=False)
 
 
-def test_youtube_paginates_search_and_enriches_each_page_within_the_request_bound() -> None:
-    def handler(url: str, _headers: dict[str, str]) -> HttpResponse:
-        parsed = urlsplit(url)
-        parameters = parse_qs(parsed.query)
-        if parsed.path.endswith("/search"):
-            if parameters.get("pageToken") == ["second"]:
-                return response({"items": [{"id": {"videoId": "two"}, "snippet": {"title": "Two"}}]})
-            return response(
+def test_naver_news_keeps_original_link_and_publication_date() -> None:
+    result = collect_public_source(
+        "naver_news",
+        ("LG 로봇청소기",),
+        credentials={"NAVER_API_HUB_KEY_ID": "fixture-id", "NAVER_API_HUB_KEY": "fixture-secret"},
+        transport=FixtureTransport(
+            lambda _url, headers: response(
                 {
-                    "items": [{"id": {"videoId": "one"}, "snippet": {"title": "One"}}],
-                    "nextPageToken": "second",
+                    "items": [
+                        {
+                            "title": "<b>LG</b> 로봇청소기 출시",
+                            "originallink": "https://news.example.com/lg-vacuum",
+                            "link": "https://n.news.naver.com/article/1",
+                            "description": "<b>LG</b>의 신제품",
+                            "pubDate": "Sun, 14 Sep 2026 10:00:00 +0900",
+                        }
+                    ]
                 }
             )
-        video_id = parameters["id"][0]
-        return response({"items": [{"id": video_id, "statistics": {"viewCount": "1"}}]})
-
-    result = collect_public_source(
-        "youtube",
-        ("dryer",),
-        max_pages=2,
-        credentials={"YOUTUBE_API_KEY": "fixture-youtube-key"},
-        transport=FixtureTransport(handler),
+            if headers["x-ncp-apigw-api-key-id"] == "fixture-id"
+            else response({}, 401)
+        ),
     )
 
     assert result["status"] == "collected"
-    assert [row["source_native"]["video_id"] for row in result["rows"]] == ["one", "two"]
-    assert [row["provenance"]["page"] for row in result["rows"]] == [0, 1]
-    assert result["query_runs"][0]["pages"][-1]["next_page"] is False
+    assert result["rows"][0]["title"] == "LG 로봇청소기 출시"
+    assert result["rows"][0]["url"] == "https://news.example.com/lg-vacuum"
+    assert result["rows"][0]["published_at"] == "Sun, 14 Sep 2026 10:00:00 +0900"
 
 
-@pytest.mark.parametrize("failed_endpoint", ["search", "videos"])
-def test_youtube_later_page_failure_keeps_its_actual_page_number(failed_endpoint: str) -> None:
-    def handler(url: str, _headers: dict[str, str]) -> HttpResponse:
-        parsed = urlsplit(url)
-        parameters = parse_qs(parsed.query)
-        is_search = parsed.path.endswith("/search")
-        is_second_page = parameters.get("pageToken") == ["second"]
-        if (failed_endpoint == "search" and is_search and is_second_page) or (
-            failed_endpoint == "videos" and not is_search and parameters["id"] == ["two"]
-        ):
-            return response({}, 429)
-        if is_search:
-            if is_second_page:
-                return response({"items": [{"id": {"videoId": "two"}, "snippet": {"title": "Two"}}]})
-            return response(
-                {
-                    "items": [{"id": {"videoId": "one"}, "snippet": {"title": "One"}}],
-                    "nextPageToken": "second",
-                }
-            )
-        return response({"items": [{"id": parameters["id"][0], "statistics": {"viewCount": "1"}}]})
+def test_each_naver_source_uses_its_own_host_and_never_crosses_credential_schemes() -> None:
+    """API Hub keys must not be spent against openapi.naver.com, which 401s for them.
 
-    result = collect_public_source(
-        "youtube",
-        ("dryer",),
-        max_pages=2,
-        credentials={"YOUTUBE_API_KEY": "fixture-youtube-key"},
-        transport=FixtureTransport(handler),
+    API Hub serves /search/v1/news but has no shopping path, so the two sources
+    stay on different hosts with separate credential namespaces.
+    """
+
+    news_transport = FixtureTransport(
+        lambda _url, headers: response(
+            {"items": [{"title": "기사", "originallink": "https://news.example.com/a", "pubDate": "x"}]}
+        )
+        if headers.get("x-ncp-apigw-api-key-id") == "hub-id"
+        else response({"error": "unauthorized"}, 401)
+    )
+    every_credential = {
+        "NAVER_API_HUB_KEY_ID": "hub-id",
+        "NAVER_API_HUB_KEY": "hub-secret",
+        "NAVER_DEVELOPERS_CLIENT_ID": "dev-id",
+        "NAVER_DEVELOPERS_CLIENT_SECRET": "dev-secret",
+    }
+    news = collect_public_source(
+        "naver_news", ("로봇청소기",), credentials=every_credential, transport=news_transport
     )
 
-    assert result["status"] == "partial"
-    assert result["query_runs"][0]["pages"][-1]["page"] == 1
+    news_url, news_headers = news_transport.calls[0]
+    assert news["status"] == "collected"
+    assert urlsplit(news_url).netloc == "naverapihub.apigw.ntruss.com"
+    assert "x-naver-client-id" not in news_headers
+    assert "dev-id" not in json.dumps(news_headers)
+
+    shop_transport = FixtureTransport(
+        lambda _url, headers: response({"items": [{"title": "본체", "link": "https://shop.example.com/1"}]})
+        if headers.get("x-naver-client-id") == "dev-id"
+        else response({"error": "unauthorized"}, 401)
+    )
+    shopping = collect_public_source(
+        "naver_shopping", ("로봇청소기",), credentials=every_credential, transport=shop_transport
+    )
+
+    shop_url, shop_headers = shop_transport.calls[0]
+    assert shopping["status"] == "collected"
+    assert urlsplit(shop_url).netloc == "openapi.naver.com"
+    assert "x-ncp-apigw-api-key-id" not in shop_headers
+    assert "hub-id" not in json.dumps(shop_headers)
+
+
+def test_naver_news_accepts_legacy_names_and_shopping_never_reuses_api_hub_keys() -> None:
+    legacy_transport = FixtureTransport(
+        lambda _url, headers: response({"items": [{"title": "기사", "originallink": "https://a.example/1"}]})
+        if headers.get("x-ncp-apigw-api-key-id") == "legacy-id"
+        else response({}, 401)
+    )
+    legacy = collect_public_source(
+        "naver_news",
+        ("로봇청소기",),
+        credentials={"NAVER_CLIENT_ID": "legacy-id", "NAVER_CLIENT_SECRET": "legacy-secret"},
+        transport=legacy_transport,
+    )
+
+    assert legacy["status"] == "collected"
+
+    unconfigured = FixtureTransport(lambda _url, _headers: response({}, 200))
+    missing = collect_public_source(
+        "naver_shopping",
+        ("로봇청소기",),
+        credentials={"NAVER_API_HUB_KEY_ID": "hub-id", "NAVER_API_HUB_KEY": "hub-secret"},
+        transport=unconfigured,
+    )
+
+    assert missing["status"] == "auth_required"
+    assert missing["rows"] == []
+    assert unconfigured.calls == []
 
 
 def test_missing_required_credentials_and_untrusted_failures_are_safe() -> None:

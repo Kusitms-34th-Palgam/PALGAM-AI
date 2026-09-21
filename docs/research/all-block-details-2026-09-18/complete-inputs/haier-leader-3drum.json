@@ -1,0 +1,121 @@
+{
+  "id": "haier-leader-3drum",
+  "name": "Haier/Leader 3드럼 세탁기",
+  "businessType": "제품·기능",
+  "keywords": [
+    "3드럼 분리세탁 세탁기",
+    "laundry"
+  ],
+  "summary": "분리세탁 수요와 3드럼 구현은 확인됐고 LG의 소량 분리세탁 역량도 인접하지만 3드럼 자체의 구매 검증은 부족합니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "제품 등장",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "독립 거래나 장기 사용 자료를 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "제조사 반기보고서 1건",
+      "독립 보도 1건"
+    ],
+    "evidence": [
+      {
+        "title": "Haier Smart Home 2025 반기보고서",
+        "date": "2025-08-28",
+        "summary": "독립 수류, 일체형 프레임, 3개 직결모터로 동시 분리세탁을 구현했다고 보고했습니다.",
+        "url": "https://smart-home.haier.com/media/ydmoueww/interim-report-2025.pdf"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 세탁기 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 71.52,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 66.91,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 시계열 부족",
+    "forecastCagr": 8.61,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/washing-machine-market-102645"
+    },
+    "sizeScore": 89.286,
+    "recentGrowthScore": 46.429,
+    "forecastGrowthScore": 60.714
+  },
+  "lgOpportunity": {
+    "technologyFit": 100.0,
+    "customerChannelFit": 100.0,
+    "portfolioFit": 100.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "형태 차별성 검토",
+    "business": "LG Home Appliance·세탁",
+    "customerTask": "서로 다른 세탁물을 분리해 동시에 세탁한다.",
+    "productGap": "3개 독립 드럼 일체형 구성 잠정 공백",
+    "competitorActivity": "Haier 3드럼과 LG TWINWash 2부하 대체재 확인",
+    "relatedProducts": [
+      {
+        "name": "LG TWINWash",
+        "url": "https://www.lg.com/ca_en/washing-machines/twinwash/usage/"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "동시 분리세탁",
+        "status": "확인",
+        "url": "https://www.lg.com/ca_en/washing-machines/twinwash/usage/"
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "3드럼 수요"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "진동·내구"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "설치 폭"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "원가"
+      }
+    ]
+  }
+}

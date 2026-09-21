@@ -1,0 +1,126 @@
+{
+  "id": "sneaker-washer",
+  "name": "상업용 운동화 세척 기기",
+  "businessType": "카테고리 기회",
+  "keywords": [
+    "운동화 세척기",
+    "garment_care"
+  ],
+  "summary": "전용 자동 세척 기술과 시장은 확인됐지만 LG는 이미 ShoeCare를 보유해 직접 세척 방식의 차별성 검증이 핵심입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "CES 공개 제품의 전용 롤러·버블 세척 구성을 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "독립 판매·장기 사용 자료를 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "독립 전시 제품 보도 1건",
+      "LG 공식 제품 자료"
+    ],
+    "evidence": [
+      {
+        "title": "ClearX 운동화 세척 로봇",
+        "date": null,
+        "summary": "전용 롤러와 미세 버블로 신발 손상을 줄이는 자동 세척 방식을 공개했습니다.",
+        "url": "https://www.t3.com/home-living/smart-home/forget-the-tvs-and-speakers-this-sneaker-cleaning-robot-won-ces"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 신발 세척기 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 0.8,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 0.75,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 과거 실적 시계열 부족",
+    "forecastCagr": 6.59,
+    "source": {
+      "name": "Future Market Report",
+      "url": "https://www.futuremarketreport.com/industry-report/shoe-washing-machine-market"
+    },
+    "sizeScore": 10.714,
+    "recentGrowthScore": 39.286,
+    "forecastGrowthScore": 32.143
+  },
+  "lgOpportunity": {
+    "technologyFit": 100.0,
+    "customerChannelFit": 100.0,
+    "portfolioFit": 100.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "기존 제품 대비 차별화",
+    "business": "LG Home Appliance·신발관리",
+    "customerTask": "운동화를 손상 없이 자동으로 세척·건조한다.",
+    "productGap": "LG ShoeCare는 리프레시 중심이며 습식 오염 세척은 제한적",
+    "competitorActivity": "LG ShoeCare와 ClearX 직접·인접 제품 확인",
+    "relatedProducts": [
+      {
+        "name": "LG Styler ShoeCare",
+        "url": "https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-unveils-styler-shoecase-and-shoecare-at-ifa-2022-delivering-total-shoe-care-solution/"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "TrueSteam·제오드라이 신발관리",
+        "status": "확인",
+        "url": "https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-unveils-styler-shoecase-and-shoecare-at-ifa-2022-delivering-total-shoe-care-solution/"
+      },
+      {
+        "name": "롤러 습식 세척",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "소재별 손상률"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "오수 처리"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "기존 ShoeCare 잠식"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "상업용 채널"
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "id": "womp-3d",
+  "name": "Womp 3D 취향 물건 제작",
+  "businessType": "제품·기능",
+  "keywords": [
+    "가정용 3D 프린터 제작",
+    "three_d_print"
+  ],
+  "summary": "쉬운 3D 제작 경험과 빠르게 성장하는 소비자 3D 프린팅 시장은 보이지만 Womp에서 실물 제작까지의 행동과 LG 접점은 미확인입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "브라우저 기반 단순 3D 조형 워크플로를 독립 사용기에서 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "유료 사용이나 출력 주문 행동을 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "독립 사용기 1건",
+      "소비자 3D 프린팅 시장자료"
+    ],
+    "evidence": [
+      {
+        "title": "Womp 3D 독립 사용기",
+        "date": null,
+        "summary": "Blender보다 학습 부담이 낮은 무료 브라우저 3D 조형 도구로 사용됐습니다.",
+        "url": "https://victoriablouinart.com/learning-3d-sculpting-in-womp/"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 소비자 3D 프린팅 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 1.17,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 1.05,
+    "historicalCagr": null,
+    "historicalCagrNote": "Womp 기반 제작과 동일 범위의 과거 실적 없음",
+    "forecastCagr": 11.65,
+    "source": {
+      "name": "Research and Markets",
+      "url": "https://www.researchandmarkets.com/reports/6014591/consumer-3d-printing-market-global-forecast"
+    },
+    "sizeScore": 17.857,
+    "recentGrowthScore": 75.0,
+    "forecastGrowthScore": 82.143
+  },
+  "lgOpportunity": {
+    "technologyFit": 25.0,
+    "customerChannelFit": 25.0,
+    "portfolioFit": 25.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "사업 접점 재정의",
+    "business": "LG Labs·신사업",
+    "customerTask": "전문 CAD 없이 취향 물건을 설계하고 실물로 만든다.",
+    "productGap": "소비자 3D 설계·출력 통합 서비스 잠정 공백",
+    "competitorActivity": "Bambu Lab·Creality·Prusa 등 출력 생태계 활동 확인",
+    "relatedProducts": [],
+    "relatedTechnologies": [
+      {
+        "name": "소비자 3D 설계·출력",
+        "status": "공개 접점 미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "LG 사업 주체"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "출력 파트너"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "콘텐츠 저작권"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "반복 사용률"
+      }
+    ]
+  }
+}

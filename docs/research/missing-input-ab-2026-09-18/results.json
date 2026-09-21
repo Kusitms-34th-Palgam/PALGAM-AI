@@ -1,0 +1,407 @@
+{
+  "version": "missing-input-ab-v1",
+  "meaning": "Arithmetic missing-data stress test; not a historical outcome validation.",
+  "policies": {
+    "historical_growth": [
+      "zero",
+      "forecast_copy",
+      "neutral_50",
+      "observed_renormalized",
+      "interval"
+    ],
+    "competitor_gap": [
+      "zero",
+      "neutral_50",
+      "legacy_news_proxy",
+      "portfolio_complement",
+      "interval"
+    ]
+  },
+  "actual_candidate_point_arms": [
+    {
+      "historical_policy": "zero",
+      "gap_policy": "zero",
+      "scores": {
+        "neakasa-vacuum-steamer": 26.944,
+        "breville-oracle": 31.389,
+        "veilexor-bucket-washer": 25.278
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "neutral_50",
+      "scores": {
+        "neakasa-vacuum-steamer": 36.666,
+        "breville-oracle": 36.944,
+        "veilexor-bucket-washer": 37.778
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "legacy_news_proxy",
+      "scores": {
+        "neakasa-vacuum-steamer": 26.944,
+        "breville-oracle": 42.5,
+        "veilexor-bucket-washer": 50.278
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "portfolio_complement",
+      "scores": {
+        "neakasa-vacuum-steamer": 31.805,
+        "breville-oracle": 36.944,
+        "veilexor-bucket-washer": 31.528
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "zero",
+      "scores": {
+        "neakasa-vacuum-steamer": 28.333,
+        "breville-oracle": 35.556,
+        "veilexor-bucket-washer": 32.222
+      },
+      "ranking": [
+        "breville-oracle",
+        "veilexor-bucket-washer",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "neutral_50",
+      "scores": {
+        "neakasa-vacuum-steamer": 38.055,
+        "breville-oracle": 41.111,
+        "veilexor-bucket-washer": 44.722
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "legacy_news_proxy",
+      "scores": {
+        "neakasa-vacuum-steamer": 28.333,
+        "breville-oracle": 46.667,
+        "veilexor-bucket-washer": 57.222
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "portfolio_complement",
+      "scores": {
+        "neakasa-vacuum-steamer": 33.194,
+        "breville-oracle": 41.111,
+        "veilexor-bucket-washer": 38.472
+      },
+      "ranking": [
+        "breville-oracle",
+        "veilexor-bucket-washer",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "zero",
+      "scores": {
+        "neakasa-vacuum-steamer": 31.111,
+        "breville-oracle": 35.556,
+        "veilexor-bucket-washer": 29.444
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "neutral_50",
+      "scores": {
+        "neakasa-vacuum-steamer": 40.833,
+        "breville-oracle": 41.111,
+        "veilexor-bucket-washer": 41.944
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "legacy_news_proxy",
+      "scores": {
+        "neakasa-vacuum-steamer": 31.111,
+        "breville-oracle": 46.667,
+        "veilexor-bucket-washer": 54.444
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "portfolio_complement",
+      "scores": {
+        "neakasa-vacuum-steamer": 35.972,
+        "breville-oracle": 41.111,
+        "veilexor-bucket-washer": 35.694
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "zero",
+      "scores": {
+        "neakasa-vacuum-steamer": 30.185,
+        "breville-oracle": 37.407,
+        "veilexor-bucket-washer": 28.518
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "neutral_50",
+      "scores": {
+        "neakasa-vacuum-steamer": 39.907,
+        "breville-oracle": 42.963,
+        "veilexor-bucket-washer": 41.018
+      },
+      "ranking": [
+        "breville-oracle",
+        "veilexor-bucket-washer",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "legacy_news_proxy",
+      "scores": {
+        "neakasa-vacuum-steamer": 30.185,
+        "breville-oracle": 48.518,
+        "veilexor-bucket-washer": 53.518
+      },
+      "ranking": [
+        "veilexor-bucket-washer",
+        "breville-oracle",
+        "neakasa-vacuum-steamer"
+      ]
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "portfolio_complement",
+      "scores": {
+        "neakasa-vacuum-steamer": 35.046,
+        "breville-oracle": 42.963,
+        "veilexor-bucket-washer": 34.768
+      },
+      "ranking": [
+        "breville-oracle",
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ]
+    }
+  ],
+  "actual_candidate_intervals": {
+    "neakasa-vacuum-steamer": [
+      20.278,
+      61.389
+    ],
+    "breville-oracle": [
+      24.722,
+      57.5
+    ],
+    "veilexor-bucket-washer": [
+      11.944,
+      71.944
+    ]
+  },
+  "synthetic_grid_metrics": [
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "neutral_50",
+      "mae": 5.224,
+      "max_error": 16.667,
+      "signed_bias": 0.0,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "neutral_50",
+      "mae": 5.347,
+      "max_error": 17.593,
+      "signed_bias": 0.0,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "neutral_50",
+      "mae": 5.448,
+      "max_error": 19.444,
+      "signed_bias": -0.0,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "portfolio_complement",
+      "mae": 6.105,
+      "max_error": 22.917,
+      "signed_bias": -3.704,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "neutral_50",
+      "mae": 6.202,
+      "max_error": 20.833,
+      "signed_bias": -4.167,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "portfolio_complement",
+      "mae": 6.327,
+      "max_error": 21.528,
+      "signed_bias": -3.704,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "portfolio_complement",
+      "mae": 6.523,
+      "max_error": 23.843,
+      "signed_bias": -3.704,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "portfolio_complement",
+      "mae": 8.385,
+      "max_error": 27.083,
+      "signed_bias": -7.87,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "legacy_news_proxy",
+      "mae": 8.986,
+      "max_error": 27.778,
+      "signed_bias": -1.389,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "legacy_news_proxy",
+      "mae": 9.498,
+      "max_error": 29.167,
+      "signed_bias": 2.778,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "neutral_50",
+      "gap_policy": "zero",
+      "mae": 9.498,
+      "max_error": 29.167,
+      "signed_bias": -9.259,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "zero",
+      "mae": 9.6,
+      "max_error": 26.389,
+      "signed_bias": -9.259,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "zero",
+      "mae": 9.627,
+      "max_error": 30.093,
+      "signed_bias": -9.259,
+      "synthetic_top1_accuracy": 0.2722
+    },
+    {
+      "historical_policy": "observed_renormalized",
+      "gap_policy": "legacy_news_proxy",
+      "mae": 10.037,
+      "max_error": 28.241,
+      "signed_bias": 2.778,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "forecast_copy",
+      "gap_policy": "legacy_news_proxy",
+      "mae": 11.23,
+      "max_error": 31.944,
+      "signed_bias": 2.778,
+      "synthetic_top1_accuracy": 0.4252
+    },
+    {
+      "historical_policy": "zero",
+      "gap_policy": "zero",
+      "mae": 13.426,
+      "max_error": 33.333,
+      "signed_bias": -13.426,
+      "synthetic_top1_accuracy": 0.2722
+    }
+  ],
+  "interval_verification": {
+    "cases": 1323,
+    "coverage": 1.0,
+    "deleting_observed_value_can_increase_lower_bound": false
+  },
+  "deletion_inflation_cases_per_21_observed_values": {
+    "zero": 0,
+    "neutral_50": 10,
+    "forecast_or_proxy_x": "depends on x; equals count(observed < x)",
+    "observed_renormalized": "can rise when a below-average criterion disappears"
+  },
+  "not_verified": [
+    "historical commercial outcomes",
+    "empirical distribution of missing H or G",
+    "LG decision-maker preferences",
+    "validity of news or portfolio values as product-gap proxies"
+  ]
+}

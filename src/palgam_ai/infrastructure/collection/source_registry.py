@@ -20,7 +20,8 @@ PUBLIC_API_SOURCES: tuple[PublicApiSource, ...] = (
     PublicApiSource("github", ("GITHUB_TOKEN",)),
     PublicApiSource("hugging_face", ("HF_TOKEN",)),
     PublicApiSource("youtube", ("YOUTUBE_API_KEY",)),
-    PublicApiSource("naver_shopping", ("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET")),
+    PublicApiSource("naver_news", ("NAVER_API_HUB_KEY_ID", "NAVER_API_HUB_KEY")),
+    PublicApiSource("naver_shopping", ("NAVER_DEVELOPERS_CLIENT_ID", "NAVER_DEVELOPERS_CLIENT_SECRET")),
 )
 
 

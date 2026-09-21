@@ -1,0 +1,18 @@
+{
+  "schema": "palgam_ai.lg_opportunity_source_plan.v1",
+  "review_version": "lg-opportunity-frontier-retry-v1",
+  "scope": "2026-09-21 frontier 첫 수집에서 failed 또는 access_blocked였던 공식 URL만 대체 공식 경로로 재시도한다. 원본 checkpoint를 덮어쓰지 않는다.",
+  "sources": [
+    {"candidate_id": "amazon echo show 8", "capability_taxonomy": "smart-home/display-hub", "company_key": "amazon", "kind": "product", "name": "Amazon Echo Show 8 공식 제품 재시도", "source_role": "official_product", "url": "https://www.amazon.com/dp/B0BLS3Y632"},
+    {"candidate_id": "apple tv", "capability_taxonomy": "home-entertainment/streaming-hub", "company_key": "roku", "kind": "product", "name": "Roku Streaming Player 공식 카탈로그 재시도", "source_role": "official_catalogue_anchor", "url": "https://www.roku.com/products/players"},
+    {"candidate_id": "dreame l20 ultra", "capability_taxonomy": "robot-vacuum/automated-cleaning", "company_key": "dreame", "kind": "product", "name": "Dreame L20 Ultra 공식 제품 재시도", "source_role": "official_product", "url": "https://global.dreametech.com/products/dreamebot-l20-ultra"},
+    {"candidate_id": "dyson v12s detect slim", "capability_taxonomy": "vacuum/wet-dry-floor-care", "company_key": "dyson", "kind": "product", "name": "Dyson V12 Detect Slim 공식 제품 재시도", "source_role": "official_product", "url": "https://www.dyson.com/vacuum-cleaners/cordless/v12-detect-slim"},
+    {"candidate_id": "instant pot duo", "capability_taxonomy": "kitchen/multicooker", "company_key": "instant-brands", "kind": "product", "name": "Instant Pot Duo 공식 제품 재시도", "source_role": "official_product", "url": "https://instantpot.com/products/instant-pot-duo-7-in-1-electric-pressure-cooker"},
+    {"candidate_id": "karcher sc 2 easyfix", "capability_taxonomy": "floor-care/steam-cleaning", "company_key": "karcher", "kind": "product", "name": "Kärcher Steam Cleaner 공식 카탈로그 재시도", "source_role": "official_catalogue_anchor", "url": "https://www.kaercher.com/us/home-garden/steam-cleaners.html"},
+    {"candidate_id": "philips ac0920", "capability_taxonomy": "air-care/compact-purification", "company_key": "philips", "kind": "product", "name": "Philips AC0920 공식 제품 재시도", "source_role": "official_product", "url": "https://www.philips.co.uk/c-p/AC0920_30/800-series-compact-air-purifier"},
+    {"candidate_id": "philips ac0920", "capability_taxonomy": "air-care/compact-purification", "company_key": "coway", "kind": "product", "name": "Coway Air Purifier 공식 카탈로그 재시도", "source_role": "official_catalogue_anchor", "url": "https://cowaymega.com/collections/air-purifiers"},
+    {"candidate_id": "roborock q7b", "capability_taxonomy": "robot-vacuum/automated-cleaning", "company_key": "roborock", "kind": "product", "name": "Roborock Q7B 공식 제품 재시도", "source_role": "official_product", "url": "https://us.roborock.com/products/roborock-q7b"},
+    {"candidate_id": "xiaomi mijia smart air purifier 6", "capability_taxonomy": "air-care/smart-purification", "company_key": "philips", "kind": "product", "name": "Philips Air Purifier 공식 카탈로그 재시도", "source_role": "official_catalogue_anchor", "url": "https://www.usa.philips.com/c-m-ho/air"},
+    {"candidate_id": "xiaomi mijia smart air purifier 6", "capability_taxonomy": "air-care/smart-purification", "company_key": "coway", "kind": "product", "name": "Coway Air Purifier 공식 카탈로그 재시도", "source_role": "official_catalogue_anchor", "url": "https://cowaymega.com/collections/air-purifiers"}
+  ]
+}

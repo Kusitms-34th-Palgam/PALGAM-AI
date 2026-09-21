@@ -13,10 +13,16 @@ Product·Commitment 중복이 순위를 좌우했다. 검색 결과와 제조사
 
 ## 결정
 
-- Demand + Market + Technology 게이트 + Attention 모멘텀의 B안으로 분석한다.
-- Pain은 Demand, Product·Commitment는 출처 그룹 중복을 제거한 Market으로 계산한다.
-- Technology는 `PASS` / `HOLD` / `BLOCKED` 게이트로 보며 점수에 더하지 않는다.
-- Attention은 재관측 전 종합점수에서 제외하고 상태만 보존한다.
+- 다섯 축을 각각 판정한다. 조사 우선순위 `overall`은 Pain 40% / Attention 20% /
+  Product 15% / Technology 15% / Commitment 10%를 사용하되, Pain을 필수 게이트로
+  하고 측정된 축만 재정규화한다. 산출값에는 측정 가중치 합 `coverage`를 반드시
+  붙인다.
+- 미측정 축은 0점으로 대체하지 않는다. Pain이 미측정이면 `overall`은 NULL이며,
+  다른 축이 미측정이면 `coverage < 1.00`인 조사 우선순위로만 해석한다.
+- Technology는 `PASS` / `HOLD` / `BLOCKED` 게이트를 유지한다. `BLOCKED`는 종합
+  점수를 차단하고, 나머지 Technology 축 점수는 종합점수에 반영한다.
+- Attention의 단일 관측은 성장률이 아니라 `SNAPSHOT_ONLY`지만, 검증된 현재 반응은
+  Attention 축 점수에 반영한다.
 - `discovery`, `interested`, `third_party` 출처 역할을 분리한다.
 - 탐색 우선순위용 `overall`과 직접 원문 근거가 준비된 결과의 `direct_overall`을
   분리하고, `DIRECT_READY` / `PROVISIONAL` / `INSUFFICIENT` 준비도를 함께 기록한다.
@@ -25,7 +31,7 @@ Product·Commitment 중복이 순위를 좌우했다. 검색 결과와 제조사
 
 | 대안 | 장점 | 단점 | 선택하지 않은 이유 |
 |---|---|---|---|
-| 5축 단일 종합점수 | 구조가 단순 | 결측과 이중 계상에 취약 | 수요 근거 없는 후보도 상위가 될 수 있음 |
+| Demand + Market 두 축 점수 | 수요·시장 구분이 단순 | Attention·Technology가 정렬에서 사라짐 | 파생 요약으로만 남기고 우선순위 산식에는 쓰지 않음 |
 | 검색 결과를 독립 근거로 포함 | 초기 커버리지가 높음 | 발견 문서가 원문을 과대 대표 | 직접 근거와 탐색 신호를 혼동함 |
 | Attention을 즉시 점수화 | 최신성 표현이 쉬움 | 단일 관측으로 성장률을 주장 | 측정되지 않은 변화를 숫자로 만듦 |
 

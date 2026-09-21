@@ -1,0 +1,122 @@
+{
+  "schema": "palgam_ai.lg_opportunity_source_plan.v2",
+  "review_version": "lg-opportunity-frontier-v1",
+  "scope": "#31/#32 프론티어 원장 중 IN_SCOPE 미수집 23개. 각 profile은 LG 1개와 고정 경쟁사 3개, 후보 제조사 공식 제품 1개를 명시해 후보별 5개 공식 원문으로 확장된다.",
+  "source_profiles": {
+    "smart_display": [
+      {"company_key": "lg", "kind": "technology", "name": "LG ThinQ 공식 플랫폼", "source_role": "official_platform", "url": "https://www.lg.com/us/lg-thinq"},
+      {"company_key": "samsung-electronics", "kind": "technology", "name": "Samsung SmartThings 공식 플랫폼", "source_role": "official_platform", "url": "https://www.smartthings.com/"},
+      {"company_key": "google", "kind": "product", "name": "Google Nest Hub 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://store.google.com/category/nest_hubs_displays"},
+      {"company_key": "apple", "kind": "product", "name": "Apple HomePod 공식 제품", "source_role": "official_product", "url": "https://www.apple.com/homepod/"}
+    ],
+    "streaming_media": [
+      {"company_key": "lg", "kind": "technology", "name": "LG webOS 공식 TV 플랫폼", "source_role": "official_platform", "url": "https://www.lg.com/us/webos"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung TV 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/tvs/"},
+      {"company_key": "google", "kind": "product", "name": "Google TV 공식 제품", "source_role": "official_product", "url": "https://store.google.com/us/category/streaming_devices"},
+      {"company_key": "roku", "kind": "product", "name": "Roku Streaming 공식 제품", "source_role": "official_catalogue_anchor", "url": "https://www.roku.com/products/streaming"}
+    ],
+    "robot_roborock": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero ThinQ Robot Vacuum 공식 제품", "source_role": "official_product", "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/robot/"},
+      {"company_key": "dreame", "kind": "product", "name": "Dreame Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://global.dreametech.com/collections/all/robot-vacuum"},
+      {"company_key": "ecovacs", "kind": "product", "name": "ECOVACS DEEBOT 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.ecovacs.com/global/deebot-robotic-vacuum-cleaner"}
+    ],
+    "robot_dreame": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero ThinQ Robot Vacuum 공식 제품", "source_role": "official_product", "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/robot/"},
+      {"company_key": "roborock", "kind": "product", "name": "Roborock Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://us.roborock.com/pages/robot-vacuum-cleaner"},
+      {"company_key": "ecovacs", "kind": "product", "name": "ECOVACS DEEBOT 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.ecovacs.com/global/deebot-robotic-vacuum-cleaner"}
+    ],
+    "robot_dyson": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero ThinQ Robot Vacuum 공식 제품", "source_role": "official_product", "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/robot/"},
+      {"company_key": "roborock", "kind": "product", "name": "Roborock Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://us.roborock.com/pages/robot-vacuum-cleaner"},
+      {"company_key": "ecovacs", "kind": "product", "name": "ECOVACS DEEBOT 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.ecovacs.com/global/deebot-robotic-vacuum-cleaner"}
+    ],
+    "robot_ecovacs": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero ThinQ Robot Vacuum 공식 제품", "source_role": "official_product", "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/robot/"},
+      {"company_key": "roborock", "kind": "product", "name": "Roborock Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://us.roborock.com/pages/robot-vacuum-cleaner"},
+      {"company_key": "dreame", "kind": "product", "name": "Dreame Robot Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://global.dreametech.com/collections/all/robot-vacuum"}
+    ],
+    "vacuum_dyson": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero 공식 청소기 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/vacuum-cleaners"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/"},
+      {"company_key": "sharkninja", "kind": "product", "name": "Shark Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.sharkclean.com/vacuum-cleaners/"},
+      {"company_key": "miele", "kind": "product", "name": "Miele Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.mieleusa.com/e/vacuum-cleaners-1016466-c"}
+    ],
+    "vacuum_shark": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero 공식 청소기 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/vacuum-cleaners"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/"},
+      {"company_key": "dyson", "kind": "product", "name": "Dyson Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.dyson.com/vacuum-cleaners"},
+      {"company_key": "miele", "kind": "product", "name": "Miele Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.mieleusa.com/e/vacuum-cleaners-1016466-c"}
+    ],
+    "vacuum_xiaomi": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero 공식 청소기 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/vacuum-cleaners"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/"},
+      {"company_key": "dyson", "kind": "product", "name": "Dyson Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.dyson.com/vacuum-cleaners"},
+      {"company_key": "sharkninja", "kind": "product", "name": "Shark Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.sharkclean.com/vacuum-cleaners/"}
+    ],
+    "steam_cleaner": [
+      {"company_key": "lg", "kind": "product", "name": "LG CordZero 공식 청소기 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/vacuum-cleaners"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/vacuums/"},
+      {"company_key": "dyson", "kind": "product", "name": "Dyson Vacuum 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.dyson.com/vacuum-cleaners"},
+      {"company_key": "sharkninja", "kind": "product", "name": "Shark Steam 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.sharkclean.com/steam-mops/"}
+    ],
+    "kitchen_instant": [
+      {"company_key": "lg", "kind": "product", "name": "LG Cooking Appliances 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/cooking-appliances"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Kitchen 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/kitchen/"},
+      {"company_key": "sharkninja", "kind": "product", "name": "Ninja Kitchen 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.ninjakitchen.com/"},
+      {"company_key": "philips", "kind": "product", "name": "Philips Kitchen 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.usa.philips.com/c-m-ho/cooking"}
+    ],
+    "kitchen_ninja": [
+      {"company_key": "lg", "kind": "product", "name": "LG Cooking Appliances 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/cooking-appliances"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Kitchen 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/kitchen/"},
+      {"company_key": "instant-brands", "kind": "product", "name": "Instant Pot 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://instantpot.com/"},
+      {"company_key": "philips", "kind": "product", "name": "Philips Kitchen 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.usa.philips.com/c-m-ho/cooking"}
+    ],
+    "air_philips": [
+      {"company_key": "lg", "kind": "product", "name": "LG PuriCare 공식 공기청정기", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/air-purifiers"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Air Purifier 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/air-care/air-purifiers/"},
+      {"company_key": "xiaomi", "kind": "product", "name": "Xiaomi Air Purifier 공식 제품", "source_role": "official_catalogue_anchor", "url": "https://www.mi.com/global/product-list/xiaomi/"},
+      {"company_key": "coway", "kind": "product", "name": "Coway Air Purifier 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://coway-usa.com/air-purifiers"}
+    ],
+    "air_xiaomi": [
+      {"company_key": "lg", "kind": "product", "name": "LG PuriCare 공식 공기청정기", "source_role": "official_catalogue_anchor", "url": "https://www.lg.com/us/air-purifiers"},
+      {"company_key": "samsung-electronics", "kind": "product", "name": "Samsung Air Purifier 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.samsung.com/us/home-appliances/air-care/air-purifiers/"},
+      {"company_key": "philips", "kind": "product", "name": "Philips Air Purifier 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.usa.philips.com/c-m-ho/air-purifiers"},
+      {"company_key": "coway", "kind": "product", "name": "Coway Air Purifier 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://coway-usa.com/air-purifiers"}
+    ],
+    "lighting": [
+      {"company_key": "lg", "kind": "technology", "name": "LG ThinQ 공식 플랫폼", "source_role": "official_platform", "url": "https://www.lg.com/us/lg-thinq"},
+      {"company_key": "samsung-electronics", "kind": "technology", "name": "Samsung SmartThings 공식 플랫폼", "source_role": "official_platform", "url": "https://www.smartthings.com/"},
+      {"company_key": "ikea", "kind": "product", "name": "IKEA Smart Lighting 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.ikea.com/us/en/cat/smart-lighting-36812/"},
+      {"company_key": "xiaomi", "kind": "product", "name": "Xiaomi Smart Device 공식 카탈로그", "source_role": "official_catalogue_anchor", "url": "https://www.mi.com/global/product-list/xiaomi/"}
+    ]
+  },
+  "candidates": [
+    {"candidate_id": "amazon echo show 8", "capability_taxonomy": "smart-home/display-hub", "source_profile": "smart_display", "candidate_source": {"company_key": "amazon", "kind": "product", "name": "Amazon Echo Show 8 공식 제품", "source_role": "official_product", "url": "https://www.amazon.com/echo-show-8/"}},
+    {"candidate_id": "apple tv", "capability_taxonomy": "home-entertainment/streaming-hub", "source_profile": "streaming_media", "candidate_source": {"company_key": "apple", "kind": "product", "name": "Apple TV 4K 공식 제품", "source_role": "official_product", "url": "https://www.apple.com/apple-tv-4k/"}},
+    {"candidate_id": "dreame l20 ultra", "capability_taxonomy": "robot-vacuum/automated-cleaning", "source_profile": "robot_dreame", "candidate_source": {"company_key": "dreame", "kind": "product", "name": "Dreame L20 Ultra 공식 제품", "source_role": "official_product", "url": "https://www.dreametech.com/products/dreamebot-l20-ultra"}},
+    {"candidate_id": "dyson 360 vis nav", "capability_taxonomy": "robot-vacuum/automated-cleaning", "source_profile": "robot_dyson", "candidate_source": {"company_key": "dyson", "kind": "product", "name": "Dyson 360 Vis Nav 공식 제품", "source_role": "official_product", "url": "https://www.dyson.com/vacuum-cleaners/robot/360-vis-nav"}},
+    {"candidate_id": "dyson spot+scrub", "capability_taxonomy": "floor-care/spot-cleaning", "source_profile": "vacuum_dyson", "candidate_source": {"company_key": "dyson", "kind": "product", "name": "Dyson Spot+Scrub 공식 제품", "source_role": "official_product", "url": "https://www.dyson.com/"}},
+    {"candidate_id": "dyson v12s detect slim", "capability_taxonomy": "vacuum/wet-dry-floor-care", "source_profile": "vacuum_dyson", "candidate_source": {"company_key": "dyson", "kind": "product", "name": "Dyson V12s Detect Slim 공식 제품", "source_role": "official_product", "url": "https://www.dyson.com/vacuum-cleaners/cordless/v12s-detect-slim"}},
+    {"candidate_id": "dyson v15 detect", "capability_taxonomy": "vacuum/cordless-floor-care", "source_profile": "vacuum_dyson", "candidate_source": {"company_key": "dyson", "kind": "product", "name": "Dyson V15 Detect 공식 제품", "source_role": "official_product", "url": "https://www.dyson.com/vacuum-cleaners/cordless/v15"}},
+    {"candidate_id": "ecovacs deebot n50 pro omni", "capability_taxonomy": "robot-vacuum/automated-cleaning", "source_profile": "robot_ecovacs", "candidate_source": {"company_key": "ecovacs", "kind": "product", "name": "ECOVACS DEEBOT N50 PRO OMNI 공식 제품", "source_role": "official_product", "url": "https://www.ecovacs.com/global/deebot-robotic-vacuum-cleaner"}},
+    {"candidate_id": "instant pot duo", "capability_taxonomy": "kitchen/multicooker", "source_profile": "kitchen_instant", "candidate_source": {"company_key": "instant-brands", "kind": "product", "name": "Instant Pot Duo 공식 제품", "source_role": "official_product", "url": "https://instantpot.com/collections/instant-pot-duo"}},
+    {"candidate_id": "karcher sc 2 easyfix", "capability_taxonomy": "floor-care/steam-cleaning", "source_profile": "steam_cleaner", "candidate_source": {"company_key": "karcher", "kind": "product", "name": "Kärcher SC 2 EasyFix 공식 제품", "source_role": "official_product", "url": "https://www.kaercher.com/us/home-garden/steam-cleaners/sc-2-easyfix-15122070.html"}},
+    {"candidate_id": "ninja foodi 6-in-1 indoor", "capability_taxonomy": "kitchen/indoor-grill", "source_profile": "kitchen_ninja", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Ninja Foodi 6-in-1 Indoor 공식 제품", "source_role": "official_product", "url": "https://www.ninjakitchen.com/products/ninja-foodi-6-in-1-smart-10-qt-2-basket-air-fryer-with-thermometer-zidDZ550"}},
+    {"candidate_id": "philips ac0920", "capability_taxonomy": "air-care/compact-purification", "source_profile": "air_philips", "candidate_source": {"company_key": "philips", "kind": "product", "name": "Philips AC0920 공식 제품", "source_role": "official_product", "url": "https://www.philips.com/"}},
+    {"candidate_id": "philips hue", "capability_taxonomy": "smart-home/connected-lighting", "source_profile": "lighting", "candidate_source": {"company_key": "philips", "kind": "product", "name": "Philips Hue 공식 제품", "source_role": "official_product", "url": "https://www.philips-hue.com/"}},
+    {"candidate_id": "roborock q7b", "capability_taxonomy": "robot-vacuum/automated-cleaning", "source_profile": "robot_roborock", "candidate_source": {"company_key": "roborock", "kind": "product", "name": "Roborock Q7B 공식 제품", "source_role": "official_product", "url": "https://us.roborock.com/pages/roborock-q7b"}},
+    {"candidate_id": "roborock saros 10r", "capability_taxonomy": "robot-vacuum/automated-cleaning", "source_profile": "robot_roborock", "candidate_source": {"company_key": "roborock", "kind": "product", "name": "Roborock Saros 10R 공식 제품", "source_role": "official_product", "url": "https://us.roborock.com/pages/roborock-saros-10r"}},
+    {"candidate_id": "shark hv302 rocket pet", "capability_taxonomy": "vacuum/pet-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark HV302 Rocket Pet 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "shark powerdetect cordless stick vacuum", "capability_taxonomy": "vacuum/cordless-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark PowerDetect Cordless 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "shark powerpro pet", "capability_taxonomy": "vacuum/pet-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark PowerPro Pet 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "shark rocket pet corded stick vacuum", "capability_taxonomy": "vacuum/pet-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark Rocket Pet Corded Stick Vacuum 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "shark rotator powered lift-away truepet nv752", "capability_taxonomy": "vacuum/pet-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark Rotator TruePet NV752 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "shark wandvac", "capability_taxonomy": "vacuum/handheld-floor-care", "source_profile": "vacuum_shark", "candidate_source": {"company_key": "sharkninja", "kind": "product", "name": "Shark WANDVAC 공식 제품", "source_role": "official_product", "url": "https://www.sharkclean.com/"}},
+    {"candidate_id": "xiaomi dust mite vacuum cleaner", "capability_taxonomy": "vacuum/dust-mite-care", "source_profile": "vacuum_xiaomi", "candidate_source": {"company_key": "xiaomi", "kind": "product", "name": "Xiaomi Dust Mite Vacuum Cleaner 공식 제품", "source_role": "official_product", "url": "https://www.mi.com/global/product-list/xiaomi/"}},
+    {"candidate_id": "xiaomi mijia smart air purifier 6", "capability_taxonomy": "air-care/smart-purification", "source_profile": "air_xiaomi", "candidate_source": {"company_key": "xiaomi", "kind": "product", "name": "Xiaomi Mijia Smart Air Purifier 6 공식 제품", "source_role": "official_product", "url": "https://www.mi.com/global/product-list/xiaomi/"}}
+  ]
+}

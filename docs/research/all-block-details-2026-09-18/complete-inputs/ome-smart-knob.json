@@ -1,0 +1,126 @@
+{
+  "id": "ome-smart-knob",
+  "name": "Ome Kitchen 스마트 손잡이",
+  "businessType": "제품·기능",
+  "keywords": [
+    "가스레인지 자동잠금 스마트 손잡이",
+    "cooking_safety"
+  ],
+  "summary": "가스레인지 원격 차단이라는 명확한 불안을 해결하지만 LG 포트폴리오와는 ThinQ·조리기기 수준의 인접 접점입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "가격은 공개됐지만 독립 구매·지속 사용은 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "독립 기술보도 1건",
+      "제품 가격·기능 자료"
+    ],
+    "evidence": [
+      {
+        "title": "Ome 스마트 손잡이 기능 보도",
+        "date": "2024-09-17",
+        "summary": "대부분의 레인지에 후장착해 원격제어·자동차단·알림을 제공하는 129달러 제품입니다.",
+        "url": "https://techcrunch.com/2024/09/17/omes-smart-knob-lets-you-turn-off-stove-burners-remotely/"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 스마트 주방가전 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 25.57,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 22.97,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 시계열 부족",
+    "forecastCagr": 11.3,
+    "source": {
+      "name": "Straits Research",
+      "url": "https://straitsresearch.com/report/smart-kitchen-appliances-market"
+    },
+    "sizeScore": 82.143,
+    "recentGrowthScore": 67.857,
+    "forecastGrowthScore": 75.0
+  },
+  "lgOpportunity": {
+    "technologyFit": 50.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 75.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "안전 기능 검토",
+    "business": "LG Home Appliance·빌트인 조리",
+    "customerTask": "외출 후에도 가스 불을 확인하고 안전하게 차단한다.",
+    "productGap": "기존 가스레인지 후장착 자동 차단 손잡이 잠정 공백",
+    "competitorActivity": "Ome 직접 제품과 스마트 조리기기 대체재 확인",
+    "relatedProducts": [
+      {
+        "name": "LG ThinQ",
+        "url": "https://solutions.lg.com/us/lg-thinq"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "원격 기기 제어",
+        "status": "확인",
+        "url": "https://solutions.lg.com/us/lg-thinq"
+      },
+      {
+        "name": "후장착 가스 밸브 구동",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "가스 안전 인증"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "호환 밸브"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "오작동 책임"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "설치 채널"
+      }
+    ]
+  }
+}

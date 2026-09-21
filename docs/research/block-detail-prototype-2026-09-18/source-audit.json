@@ -1,0 +1,138 @@
+{
+  "version": "block-detail-source-audit-v1",
+  "engine": "insane-search",
+  "parallelism": "different hosts parallel; same host sequential",
+  "sources": [
+    {
+      "id": "competitor-feature",
+      "field": "lgOpportunity.competitorActivity",
+      "url": "https://www.philips.com.ph/c-p/GC568_69/cleartouch-air-garment-steamer-with-airstretch-technology",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "f80cf4b839f51ac033fa43ec895abaddc01c5b266ab74910bf9eb4ef370ac44d",
+      "contentLength": 26711,
+      "expectedTokens": [
+        "ClearTouch Air",
+        "AirStretch"
+      ],
+      "matchedTokens": [
+        "ClearTouch Air",
+        "AirStretch"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.91)"
+    },
+    {
+      "id": "customer-commitment",
+      "field": "customerEvidence.axes.purchaseUsage",
+      "url": "https://neakasa.com/blogs/news-and-events/neakasa-magic-1-vacuum-steamer-records-1-272-units-sold-in-first-hour-on-gs-shop-in-south-korea",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "a583d07476f3838bfbc5eed39393eead725b8adfeb1a19f058e43e97cd775215",
+      "contentLength": 11306,
+      "expectedTokens": [
+        "1,272",
+        "GS SHOP"
+      ],
+      "matchedTokens": [
+        "1,272",
+        "GS SHOP"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.79)"
+    },
+    {
+      "id": "customer-test",
+      "field": "customerEvidence.axes",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "6214e3e814370c8a253267366d28c94a6a7ee537dea4ca297c18274d6360ec55",
+      "contentLength": 11086,
+      "expectedTokens": [
+        "Neakasa",
+        "cotton",
+        "polyester",
+        "silk"
+      ],
+      "matchedTokens": [
+        "Neakasa",
+        "cotton",
+        "polyester",
+        "silk"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.86)"
+    },
+    {
+      "id": "lg-adjacency",
+      "field": "lgOpportunity.relatedTechnologies",
+      "url": "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "cfcc66af93c9240534f9feb3d139be36f76abc8f610f50a4bb43b73390612d37",
+      "contentLength": 28436,
+      "expectedTokens": [
+        "Styler",
+        "HandySteamer"
+      ],
+      "matchedTokens": [
+        "Styler"
+      ],
+      "allExpectedTokensMatched": false,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.71)"
+    },
+    {
+      "id": "market",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/garment-steamer-market-114892",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "f4c1f1160347c9360986ebfe5e466ff719a5ea5c3e80cee0549d4003e952574a",
+      "contentLength": 54446,
+      "expectedTokens": [
+        "3.45",
+        "3.69",
+        "7.01"
+      ],
+      "matchedTokens": [
+        "3.45",
+        "3.69",
+        "7.01"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": true,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "Playwright fallback succeeded via playwright_real_chrome (content=raw+md, q=0.7)"
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "accessible": 5,
+    "allExpectedTokensMatched": 4,
+    "requiresPlaywrightMcp": 0
+  }
+}

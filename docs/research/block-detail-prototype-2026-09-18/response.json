@@ -1,0 +1,143 @@
+{
+  "id": "neakasa-vacuum-steamer",
+  "name": "흡착 고정식 의류 스티머",
+  "businessType": "제품·기능",
+  "keywords": [
+    "의류 스티머",
+    "진공 흡착",
+    "주름 제거"
+  ],
+  "overall": {
+    "score": 48.89,
+    "status": "잠정평가",
+    "summary": "흡착 효용과 LG 의류관리 접점은 확인됐지만 독립 판매자료와 반복시험은 부족합니다."
+  },
+  "customerEvidence": {
+    "score": 38.33,
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 58.33,
+        "reason": "기존 스티머 사용 시 옷감을 손으로 잡아야 하는 불편을 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심도 시계열이 부족합니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 50.0,
+        "reason": "유사 기능 제품 4개를 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 50.0,
+        "reason": "면·폴리에스터·실크에서 흡착 작동이 관찰됐습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 33.33,
+        "reason": "구매 자기보고는 있지만 독립 거래 검증은 아직 없습니다.",
+        "tone": "caution"
+      }
+    ],
+    "channels": [
+      "제품 사용 리뷰 1건",
+      "구매자 후기 1건",
+      "제조사 자료 1건"
+    ],
+    "evidence": [
+      {
+        "title": "Neakasa Magic 1 직접 사용시험",
+        "date": "2026-01-23",
+        "summary": "면·폴리에스터·실크에서 흡착 기능을 사용했습니다.",
+        "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review"
+      }
+    ]
+  },
+  "market": {
+    "score": 50.0,
+    "name": "글로벌 의류 스티머 시장",
+    "scope": "인접 시장",
+    "currentSize": {
+      "year": 2026,
+      "value": 3.69,
+      "unit": "USD_BILLION"
+    },
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 과거 실적 부족",
+    "recentGrowth": 6.96,
+    "recentGrowthPeriod": "2025-2026",
+    "forecastCagr": 7.01,
+    "series": [
+      {
+        "year": 2025,
+        "value": 3.45
+      },
+      {
+        "year": 2026,
+        "value": 3.69
+      }
+    ],
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/garment-steamer-market-114892"
+    }
+  },
+  "lgOpportunity": {
+    "score": 58.33,
+    "judgment": "추가 검토 필요",
+    "technologyFit": 50.0,
+    "customerChannelFit": 50.0,
+    "portfolioFit": 75.0,
+    "business": "LG Home Appliance·의류관리",
+    "customerTask": "스팀을 통한 의류관리와 주름 완화",
+    "productGap": "흡착 고정 기능 잠정 공백",
+    "competitorActivity": "유사 기능 제품 4개 확인",
+    "relatedProducts": [
+      {
+        "name": "LG Styler",
+        "url": "https://www.lg.com/us/washers-dryers/lg-sc5mar4g-styler-steam-closet"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "고압 핸디 스팀",
+        "status": "확인",
+        "url": "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024"
+      },
+      {
+        "name": "의류 흡착 고정",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "TARGET_CUSTOMER",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "SALES_CHANNEL",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "COST_STRUCTURE",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "DEVELOPMENT_EFFORT",
+        "status": "HOLD",
+        "note": null
+      }
+    ]
+  }
+}

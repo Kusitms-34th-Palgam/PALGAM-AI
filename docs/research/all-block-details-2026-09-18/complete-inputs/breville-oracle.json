@@ -1,0 +1,128 @@
+{
+  "id": "breville-oracle",
+  "name": "Breville Oracle 커피 자동화",
+  "businessType": "제품·기능",
+  "keywords": [
+    "전자동 에스프레소 머신",
+    "자동 도징",
+    "자동 탬핑"
+  ],
+  "summary": "자동화 사용 효용과 큰 인접 시장은 확인됐지만 LG의 직접 커피 기술·사업 접점은 제한적입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "에스프레소 준비 과정의 부담을 지명된 출처에서 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "동일 워크플로의 반복 관심 시계열이 없습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "Oracle Jet 장기 사용 자료가 있지만 모델군 근거는 합치지 않았습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "자동 분쇄·도징·탬핑은 관찰됐지만 비교 재현은 없습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "독립 거래나 지속 유료 사용을 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "제품 사용 리뷰 2건",
+      "공식 제품 자료 1건"
+    ],
+    "evidence": [
+      {
+        "title": "Oracle Jet 직접 사용시험",
+        "date": null,
+        "summary": "자동 준비 기능의 효용과 가격·유지관리 부담을 함께 관찰했습니다.",
+        "url": "https://www.techradar.com/home/coffee-machines/breville-oracle-jet-review"
+      },
+      {
+        "title": "Oracle Jet 장기 사용 리뷰",
+        "date": null,
+        "summary": "다른 매체의 직접 사용 경험을 확인했습니다.",
+        "url": "https://www.wired.com/review/breville-oracle-jet/"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 커피 머신 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 7.5,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 7.2,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 부족",
+    "forecastCagr": 6.0,
+    "sizeScore": 53.571,
+    "recentGrowthScore": 3.571,
+    "forecastGrowthScore": 17.857,
+    "source": {
+      "name": "Grand View Research",
+      "url": "https://www.grandviewresearch.com/industry-analysis/coffee-machine-market"
+    }
+  },
+  "lgOpportunity": {
+    "technologyFit": 25.0,
+    "customerChannelFit": 25.0,
+    "portfolioFit": 50.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "벤치마크 유지",
+    "business": "LG Labs·주방가전",
+    "customerTask": "원두 분쇄·도징·탬핑을 자동화해 에스프레소 준비 부담을 낮춘다.",
+    "productGap": "신선 원두 통합 자동화 잠정 공백",
+    "competitorActivity": "동일 과업 비교제품 4개 확인",
+    "relatedProducts": [
+      {
+        "name": "LG DUOBO",
+        "url": "https://www.lg.com/global/newsroom/news/corporate/duobo-by-lg-labs-to-introduce-a-coffee-experience-to-savor/"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "캡슐 커피·앱 제어",
+        "status": "확인",
+        "url": "https://www.lg.com/global/newsroom/news/corporate/duobo-by-lg-labs-to-introduce-a-coffee-experience-to-savor/"
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "커피 사업 주체"
+      },
+      {
+        "type": "SALES_CHANNEL",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "COST_STRUCTURE",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "DEVELOPMENT_EFFORT",
+        "status": "HOLD",
+        "note": null
+      }
+    ]
+  }
+}

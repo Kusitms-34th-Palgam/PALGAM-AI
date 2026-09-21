@@ -33,9 +33,23 @@ def test_public_api_registry_is_unique_and_has_no_analysis_semantics() -> None:
         "github",
         "hugging_face",
         "youtube",
+        "naver_news",
         "naver_shopping",
     }
     assert all(not hasattr(source, "role") for source in PUBLIC_API_SOURCES)
+
+
+def test_naver_sources_declare_separate_credential_namespaces() -> None:
+    declared = {
+        source.source_id: source.credential_environment_variables
+        for source in PUBLIC_API_SOURCES
+        if source.source_id.startswith("naver_")
+    }
+
+    assert declared == {
+        "naver_news": ("NAVER_API_HUB_KEY_ID", "NAVER_API_HUB_KEY"),
+        "naver_shopping": ("NAVER_DEVELOPERS_CLIENT_ID", "NAVER_DEVELOPERS_CLIENT_SECRET"),
+    }
 
 
 def test_collection_continues_after_a_source_failure_without_leaking_exception_text() -> None:

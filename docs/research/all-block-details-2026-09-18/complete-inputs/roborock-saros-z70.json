@@ -1,0 +1,127 @@
+{
+  "id": "roborock-saros-z70",
+  "name": "Roborock Saros Z70 기계팔 청소기",
+  "businessType": "제품·기능",
+  "keywords": [
+    "기계팔 로봇청소기",
+    "robot_vacuum"
+  ],
+  "summary": "로봇팔의 문제 해결 의도와 판매 흔적은 확인됐지만 실제 집기 성능의 제약이 커서 기능 검증이 우선입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 50.0,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "동일 기능의 반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "caution"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 33.33,
+        "reason": "출시 후 실제 구매·사용 자기보고가 있으나 대표 거래자료는 아닙니다.",
+        "tone": "caution"
+      }
+    ],
+    "channels": [
+      "독립 제품시험 1건",
+      "공식 제품 자료 1건",
+      "사용자 구매·사용 자기보고"
+    ],
+    "evidence": [
+      {
+        "title": "Saros Z70 독립 사용시험",
+        "date": null,
+        "summary": "기계팔이 제한된 물체만 인식하고 집기·놓기에 실패할 수 있음을 확인했습니다.",
+        "url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 로봇청소기 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 8.16,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 7.12,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 시계열 부족",
+    "forecastCagr": 14.62,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/industry-reports/robotic-vacuum-cleaners-market-100645"
+    },
+    "sizeScore": 60.714,
+    "recentGrowthScore": 96.429,
+    "forecastGrowthScore": 89.286
+  },
+  "lgOpportunity": {
+    "technologyFit": 75.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 75.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "기능 검증 우선",
+    "business": "LG Home Appliance·청소기",
+    "customerTask": "바닥 물체를 치운 뒤 중단 없이 청소한다.",
+    "productGap": "물체를 직접 집어 옮기는 로봇팔 기능 잠정 공백",
+    "competitorActivity": "고정 비교군에서 로보락의 직접 기능 1개 확인",
+    "relatedProducts": [
+      {
+        "name": "LG CordZero ThinQ Robot Vacuum",
+        "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "로봇 주행·흡입 청소",
+        "status": "확인",
+        "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"
+      },
+      {
+        "name": "물체 집기 로봇팔",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "로봇팔 안전성"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "집기 성공률"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "원가"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "출시 지역"
+      }
+    ]
+  }
+}

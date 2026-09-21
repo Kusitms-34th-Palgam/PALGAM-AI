@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {"id": "roborock-saros-z70", "field": "customerEvidence", "url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70", "expectedTokens": ["Saros Z70", "OmniGrip"]},
+    {"id": "haier-leader-3drum", "field": "customerEvidence", "url": "http://www.g-enews.com/ko-kr/news/article/news_all/2025032318585943290c8c1c064d_1/article.html", "expectedTokens": ["하이얼", "3개의 드럼"]},
+    {"id": "ome-smart-knob", "field": "customerEvidence", "url": "https://techcrunch.com/2024/09/17/omes-smart-knob-lets-you-turn-off-stove-burners-remotely/", "expectedTokens": ["Ome", "knob"]},
+    {"id": "hat-care-device", "field": "customerEvidence", "url": "https://pilore.com/products/automatic-cap-cleaner", "expectedTokens": ["cap", "cleaner"]},
+    {"id": "sneaker-washer", "field": "customerEvidence", "url": "https://www.t3.com/home-living/smart-home/forget-the-tvs-and-speakers-this-sneaker-cleaning-robot-won-ces", "expectedTokens": ["sneaker", "cleaning"]},
+    {"id": "virtual-window-projector", "field": "customerEvidence", "url": "https://www.sciencedirect.com/science/article/pii/S0360132324004979", "expectedTokens": ["artificial windows", "windowless"]},
+    {"id": "switchbot-curtain", "field": "customerEvidence", "url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/", "expectedTokens": ["Curtain 3", "schedules"]},
+    {"id": "ninja-slushi", "field": "customerEvidence", "url": "https://www.techradar.com/reviews/ninja-slushi", "expectedTokens": ["Ninja Slushi", "frozen drinks"]},
+    {"id": "luffu-link", "field": "customerEvidence", "url": "https://techcrunch.com/2026/08/25/fitbit-founders-launch-luffu-link-an-lte-health-and-safety-band/", "expectedTokens": ["Luffu Link", "caregiver"]},
+    {"id": "tech-cybot-key-holder", "field": "customerEvidence", "url": "https://bangladesh.desertcart.com/products/802942474-led-key-holder-for-wall-1-pc-magnetic-garage-display", "expectedTokens": ["key holder", "infinity mirror"]},
+    {"id": "womp-3d", "field": "customerEvidence", "url": "https://victoriablouinart.com/learning-3d-sculpting-in-womp/", "expectedTokens": ["Womp", "3D"]}
+  ]
+}

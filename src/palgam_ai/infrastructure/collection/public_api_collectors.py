@@ -16,16 +16,37 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from html import unescape
 from typing import Any, NamedTuple
 
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionStatus, SourceCollectionResult
 
-SUPPORTED_SOURCES = frozenset({"hn", "arxiv", "apple_app_store", "github", "hugging_face", "youtube", "naver_shopping"})
+SUPPORTED_SOURCES = frozenset(
+    {"hn", "arxiv", "apple_app_store", "github", "hugging_face", "youtube", "naver_news", "naver_shopping"}
+)
 MAX_PAGES = 5
 MAX_PAGE_SIZE = 50
+NAVER_NEWS_MAX_PAGE_SIZE = 100
 MAX_RESPONSE_BYTES = 2_000_000
 DEFAULT_TIMEOUT_SECONDS = 15.0
 DEFAULT_PACE_SECONDS = 0.10
+NAVER_API_HUB_BASE_URL = "https://naverapihub.apigw.ntruss.com/search/v1"
+NAVER_KEY_ID_VARIABLES = ("NAVER_API_HUB_KEY_ID", "NAVER_CLIENT_ID")
+NAVER_KEY_VARIABLES = ("NAVER_API_HUB_KEY", "NAVER_CLIENT_SECRET")
+NAVER_DEVELOPERS_BASE_URL = "https://openapi.naver.com/v1/search"
+NAVER_DEVELOPERS_KEY_ID_VARIABLES = ("NAVER_DEVELOPERS_CLIENT_ID",)
+NAVER_DEVELOPERS_KEY_VARIABLES = ("NAVER_DEVELOPERS_CLIENT_SECRET",)
+NAVER_API_HUB_SOURCES = frozenset({"naver_news"})
+NAVER_DEVELOPERS_SOURCES = frozenset({"naver_shopping"})
+CREDENTIAL_VARIABLES = (
+    "GITHUB_TOKEN",
+    "HF_TOKEN",
+    "YOUTUBE_API_KEY",
+    *NAVER_KEY_ID_VARIABLES,
+    *NAVER_KEY_VARIABLES,
+    *NAVER_DEVELOPERS_KEY_ID_VARIABLES,
+    *NAVER_DEVELOPERS_KEY_VARIABLES,
+)
 
 
 class HttpResponse(NamedTuple):
@@ -78,7 +99,7 @@ def configured_public_api_collectors() -> tuple[PublicApiCollector, ...]:
 
     credentials = {
         key: value
-        for key in ("GITHUB_TOKEN", "HF_TOKEN", "YOUTUBE_API_KEY", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET")
+        for key in CREDENTIAL_VARIABLES
         if (value := os.getenv(key))
     }
     return tuple(PublicApiCollector(source_id, credentials=credentials) for source_id in sorted(SUPPORTED_SOURCES))
@@ -174,7 +195,7 @@ def _status_for_http(source: str, status: int, headers: Mapping[str, str]) -> st
     lower_headers = {str(key).lower(): str(value).lower() for key, value in headers.items()}
     if status in {301, 302, 303, 307, 308}:
         return "access_blocked"
-    if status in {400, 401} and source in {"github", "youtube", "hugging_face", "naver_shopping"}:
+    if status in {400, 401} and source in {"github", "youtube", "hugging_face", "naver_news", "naver_shopping"}:
         return "auth_required"
     is_exhausted_403 = status == 403 and (
         lower_headers.get("retry-after") or lower_headers.get("x-ratelimit-remaining") == "0"
@@ -480,6 +501,7 @@ def _basic_adapter(
     source: str,
     query: str,
     query_index: int,
+    max_pages: int,
     page_size: int,
     transport: Callable[..., HttpResponse],
     last_request: list[float],
@@ -535,12 +557,11 @@ def _basic_adapter(
             for item in items
             if isinstance(item, dict)
         ]
+    elif source == "naver_news":
+        return _naver_news(query, query_index, max_pages, page_size, transport, last_request, credentials)
     else:
-        headers = {
-            "X-Naver-Client-Id": credentials["NAVER_CLIENT_ID"],
-            "X-Naver-Client-Secret": credentials["NAVER_CLIENT_SECRET"],
-        }
-        url = "https://openapi.naver.com/v1/search/shop.json?" + urllib.parse.urlencode(
+        headers = _naver_developers_headers(credentials)
+        url = f"{NAVER_DEVELOPERS_BASE_URL}/shop.json?" + urllib.parse.urlencode(
             {"query": query, "display": page_size, "start": 1, "sort": "sim"}
         )
         payload, run, detail = _single_page_rows(
@@ -567,6 +588,100 @@ def _basic_adapter(
         run["status"] = "collected"
         run["row_count"] = len(rows)
     return rows, run, detail
+
+
+def _naver_credential(credentials: Mapping[str, str], variables: Sequence[str]) -> str | None:
+    """Read a NAVER API Hub credential, accepting the legacy variable name."""
+
+    for variable in variables:
+        value = credentials.get(variable)
+        if value:
+            return value
+    return None
+
+
+def _naver_api_hub_headers(credentials: Mapping[str, str]) -> dict[str, str]:
+    """Build NAVER API Hub gateway headers shared by every Naver search source.
+
+    The stored credentials are NCP API Hub keys, not legacy Developers keys, so
+    `openapi.naver.com` with `X-Naver-Client-*` headers answers 401 in production.
+    """
+
+    key_id = _naver_credential(credentials, NAVER_KEY_ID_VARIABLES)
+    key = _naver_credential(credentials, NAVER_KEY_VARIABLES)
+    if not key_id or not key:
+        raise ValueError("NAVER API Hub credentials are not configured")
+    return {"X-NCP-APIGW-API-KEY-ID": key_id, "X-NCP-APIGW-API-KEY": key}
+
+
+def _naver_developers_headers(credentials: Mapping[str, str]) -> dict[str, str]:
+    """Build legacy NAVER Developers headers for endpoints API Hub does not expose.
+
+    API Hub answers 404 for the shopping search path, so this host stays in use.
+    It keeps a separate credential namespace: sending an API Hub key here is a
+    guaranteed 401, so the two schemes must never share variables.
+    """
+
+    key_id = _naver_credential(credentials, NAVER_DEVELOPERS_KEY_ID_VARIABLES)
+    key = _naver_credential(credentials, NAVER_DEVELOPERS_KEY_VARIABLES)
+    if not key_id or not key:
+        raise ValueError("NAVER Developers credentials are not configured")
+    return {"X-Naver-Client-Id": key_id, "X-Naver-Client-Secret": key}
+
+
+def _naver_news(
+    query: str,
+    query_index: int,
+    max_pages: int,
+    page_size: int,
+    transport: Callable[..., HttpResponse],
+    last_request: list[float],
+    credentials: Mapping[str, str],
+) -> tuple[list[dict[str, object]], dict[str, object], str | None]:
+    """Collect bounded Naver News pages with publication metadata intact."""
+
+    headers = _naver_api_hub_headers(credentials)
+    run = _query_run(query, query_index)
+    rows: list[dict[str, object]] = []
+    for page in range(max_pages):
+        url = f"{NAVER_API_HUB_BASE_URL}/news?" + urllib.parse.urlencode(
+            {"query": query, "display": page_size, "start": page * page_size + 1, "sort": "date", "format": "json"}
+        )
+        payload, page_run, detail = _single_page_rows(
+            "naver_news", query, query_index, transport, last_request, url=url, headers=headers
+        )
+        if page_run["status"] not in {"empty", "collected"}:
+            run["status"] = page_run["status"]
+            run["pages"].extend(page_run["pages"])  # type: ignore[index]
+            return rows, run, detail
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        if not isinstance(items, list):
+            run["status"] = "failed"
+            run["pages"].append(_page(page, "failed", 0, detail=_safe_detail("naver_news", "failed")))  # type: ignore[index]
+            return rows, run, _safe_detail("naver_news", "failed")
+        rows.extend(
+            _base_row(
+                "naver_news",
+                query,
+                query_index,
+                page,
+                title=unescape(str(item.get("title", "")).replace("<b>", "").replace("</b>", "")),
+                url=item.get("originallink") or item.get("link"),
+                excerpt=unescape(str(item.get("description", "")).replace("<b>", "").replace("</b>", "")),
+                published_at=item.get("pubDate"),
+                role="news",
+                source_native={"naver_link": item.get("link"), "originallink": item.get("originallink")},
+            )
+            for item in items
+            if isinstance(item, dict)
+        )
+        has_next = len(items) == page_size and page + 1 < max_pages
+        run["pages"].append(_page(page, "collected" if items else "empty", len(items), next_page=has_next))  # type: ignore[index]
+        if not has_next:
+            break
+    run["status"] = "collected" if rows else "empty"
+    run["row_count"] = len(rows)
+    return rows, run, None
 
 
 def _youtube(
@@ -700,8 +815,9 @@ def collect_public_source(
         raise ValueError("queries must contain strings")
     if isinstance(max_pages, bool) or not isinstance(max_pages, int) or not 1 <= max_pages <= MAX_PAGES:
         raise ValueError(f"max_pages must be an integer between 1 and {MAX_PAGES}")
-    if isinstance(page_size, bool) or not isinstance(page_size, int) or not 1 <= page_size <= MAX_PAGE_SIZE:
-        raise ValueError(f"page_size must be an integer between 1 and {MAX_PAGE_SIZE}")
+    max_page_size = NAVER_NEWS_MAX_PAGE_SIZE if source_id == "naver_news" else MAX_PAGE_SIZE
+    if isinstance(page_size, bool) or not isinstance(page_size, int) or not 1 <= page_size <= max_page_size:
+        raise ValueError(f"page_size must be an integer between 1 and {max_page_size}")
     credentials = credentials or {}
     cleaned_queries = tuple(query.strip() for query in queries if query.strip())
     result: dict[str, object] = {
@@ -723,10 +839,17 @@ def collect_public_source(
             )
         result.update(status="auth_required", query_runs=runs, detail="YouTube API key is not configured")
         return result
-    if source_id == "naver_shopping" and (
-        not credentials.get("NAVER_CLIENT_ID") or not credentials.get("NAVER_CLIENT_SECRET")
+    if source_id in NAVER_API_HUB_SOURCES and (
+        not _naver_credential(credentials, NAVER_KEY_ID_VARIABLES)
+        or not _naver_credential(credentials, NAVER_KEY_VARIABLES)
     ):
-        result.update(status="auth_required", detail="Naver Shopping credentials are not configured")
+        result.update(status="auth_required", detail="NAVER API Hub credentials are not configured")
+        return result
+    if source_id in NAVER_DEVELOPERS_SOURCES and (
+        not _naver_credential(credentials, NAVER_DEVELOPERS_KEY_ID_VARIABLES)
+        or not _naver_credential(credentials, NAVER_DEVELOPERS_KEY_VARIABLES)
+    ):
+        result.update(status="auth_required", detail="NAVER Developers credentials are not configured")
         return result
     sender = transport or _default_transport
     token = credentials.get("GITHUB_TOKEN") if source_id == "github" else None
@@ -756,7 +879,7 @@ def collect_public_source(
             )
         else:
             source_rows, run, _detail = _basic_adapter(
-                source_id, query, index, page_size, sender, last_request, credentials
+                source_id, query, index, max_pages, page_size, sender, last_request, credentials
             )
         rows.extend(source_rows)
         runs.append(run)

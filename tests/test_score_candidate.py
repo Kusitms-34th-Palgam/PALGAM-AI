@@ -1,22 +1,27 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
-
-import pytest
-
 from palgam_ai.application.analysis.score_candidate import score_candidate
-from palgam_ai.application.trend.derive_attention import derive_attention
 from palgam_ai.domain.analysis.adjudication import EvidenceStance, SourceRole
 from palgam_ai.domain.analysis.candidates import EvidenceAxis
-from palgam_ai.domain.analysis.scoring import EvidenceReadiness, ScoringEvidence
-from palgam_ai.domain.collection.models import CollectionStatus
-from palgam_ai.domain.trend.interest import InterestObservation
+from palgam_ai.domain.analysis.scoring import CommitmentSignal, EvidenceReadiness, ScoringEvidence
 
 
 def item(
     axis: EvidenceAxis, stance: EvidenceStance, group: str, role: SourceRole = SourceRole.THIRD_PARTY
 ) -> ScoringEvidence:
-    return ScoringEvidence(axis, stance, role, group, "separate_source", "no_disclosure_seen")
+    return ScoringEvidence(
+        axis,
+        stance,
+        role,
+        group,
+        "separate_source",
+        "no_disclosure_seen",
+        commitment_signal=(
+            CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE
+            if axis is EvidenceAxis.COMMITMENT and stance is EvidenceStance.SUPPORT
+            else None
+        ),
+    )
 
 
 def test_market_deduplicates_product_and_commitment_from_the_same_source_group() -> None:
@@ -29,10 +34,17 @@ def test_market_deduplicates_product_and_commitment_from_the_same_source_group()
 
     score = score_candidate(evidence)
 
-    assert score.market == 76.7
-    assert score.overall is not None
+    assert score.pain == 33.33
+    assert score.attention is None
+    assert score.product == 33.33
+    assert score.technology == 33.33
+    assert score.commitment == 33.33
+    assert score.demand == 33.33
+    assert score.market == 33.33
+    assert score.overall == 33.33
+    assert score.coverage == 0.8
     assert score.technology_gate == "PASS"
-    assert score.readiness is EvidenceReadiness.DIRECT_READY
+    assert score.readiness is EvidenceReadiness.PROVISIONAL
 
 
 def test_counter_only_technology_blocks_and_attention_is_not_a_single_snapshot_score() -> None:
@@ -55,8 +67,9 @@ def test_missing_evidence_is_insufficient_not_zero() -> None:
     score = score_candidate((item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),))
 
     assert score.market is None
-    assert score.overall is None
-    assert score.readiness is EvidenceReadiness.INSUFFICIENT
+    assert score.overall == 33.33
+    assert score.coverage == 0.4
+    assert score.readiness is EvidenceReadiness.PROVISIONAL
 
 
 def test_discovery_evidence_never_creates_an_exploration_or_direct_score() -> None:
@@ -71,6 +84,7 @@ def test_discovery_evidence_never_creates_an_exploration_or_direct_score() -> No
     assert score.demand is None
     assert score.market is None
     assert score.overall is None
+    assert score.coverage == 0.0
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.INSUFFICIENT
 
@@ -79,82 +93,200 @@ def test_interested_market_evidence_is_not_direct_ready_without_third_party_evid
     evidence = (
         item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain", SourceRole.THIRD_PARTY),
         item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "brand-market", SourceRole.INTERESTED),
-        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "brand-commitment", SourceRole.INTERESTED),
         item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "brand-tech", SourceRole.INTERESTED),
     )
 
     score = score_candidate(evidence)
 
-    assert score.overall is not None
+    assert score.overall == 19.05
+    assert score.coverage == 0.7
     assert score.direct_market is None
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.PROVISIONAL
     assert score.technology_gate == "HOLD"
-def test_attention_comparison_state_is_carried_to_the_score_without_affecting_overall() -> None:
-    attention = derive_attention(
-        (
-            InterestObservation(
-                "a",
-                "robot vacuum",
-                "query-v1",
-                "conditions-v1",
-                "index-v1",
-                date(2026, 4, 1),
-                date(2026, 6, 30),
-                20,
-                CollectionStatus.COLLECTED,
-                datetime(2026, 9, 17, tzinfo=UTC),
-                "fixture",
-                "historical_series",
-                "fixture-cohort",
-            ),
-            InterestObservation(
-                "b",
-                "robot vacuum",
-                "query-v1",
-                "conditions-v1",
-                "index-v1",
-                date(2026, 7, 1),
-                date(2026, 9, 16),
-                30,
-                CollectionStatus.COLLECTED,
-                datetime(2026, 9, 17, tzinfo=UTC),
-                "fixture",
-                "historical_series",
-                "fixture-cohort",
-            ),
-        )
-    )
+
+
+def test_two_independent_third_party_sources_raise_an_axis_to_rubric_three() -> None:
     evidence = (
         item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-b"),
         item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "market-a"),
-        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "tech-a"),
     )
 
-    score = score_candidate(evidence, attention=attention)
+    score = score_candidate(evidence)
 
-    assert score.momentum_state == "MEASURED"
-    assert score.momentum_growth == 0.5
-    assert score.overall == 76.7
-    assert score.comparison_status == "PARTIAL_EVIDENCE"
+    # Rubric 3 anchors the band at 66.67 and the second independent source is
+    # corroboration inside it, so the axis sits above the anchor without
+    # reaching the rubric-4 anchor at 100.
+    assert score.demand == 83.33
+    assert score.market == 33.33
+    assert score.overall == 69.69
+    assert score.coverage == 0.55
 
 
-@pytest.mark.parametrize("removed_axis", list(EvidenceAxis))
-def test_removed_observation_never_promotes_a_partial_score_to_a_comparable_business_rank(
-    removed_axis: EvidenceAxis,
-) -> None:
-    baseline = (
-        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain"),
-        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "market"),
-        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "commitment"),
-        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "technology"),
-        item(EvidenceAxis.ATTENTION, EvidenceStance.SUPPORT, "attention"),
+def test_product_and_commitment_cannot_combine_distinct_sources_into_one_market_rubric() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "product-a"),
+        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "commitment-b"),
     )
 
-    score = score_candidate(entry for entry in baseline if entry.axis is not removed_axis)
+    score = score_candidate(evidence)
 
-    if removed_axis is EvidenceAxis.ATTENTION:
-        assert score.comparison_status == "COMPARABLE"
-    else:
-        assert score.comparison_status != "COMPARABLE"
-        assert score.readiness is not EvidenceReadiness.DIRECT_READY
+    assert score.market == 33.33
+
+
+def test_market_is_the_mean_of_the_independently_scored_product_and_commitment_axes() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "product-a"),
+        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "commitment-a"),
+        item(EvidenceAxis.COMMITMENT, EvidenceStance.SUPPORT, "commitment-b"),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.product == 33.33
+    assert score.commitment == 83.33
+    assert score.market == 58.33
+
+
+def test_stakeholder_only_support_is_rubric_one_not_a_hidden_65_point_floor() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "brand-pain", SourceRole.INTERESTED),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "brand-product", SourceRole.INTERESTED),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.demand == 0.0
+    assert score.market == 0.0
+    assert score.overall == 0.0
+    assert score.coverage == 0.55
+
+
+def test_interested_claim_does_not_lower_an_axis_that_has_an_independent_source() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "brand-pain", SourceRole.INTERESTED),
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "review-pain"),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.pain == 33.33
+
+
+def test_sponsored_sources_do_not_count_as_independent_repetition() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "affiliate-a"),
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "affiliate-b"),
+    )
+    evidence = tuple(
+        ScoringEvidence(
+            axis=item.axis,
+            stance=item.stance,
+            source_role=item.source_role,
+            source_group=item.source_group,
+            independence=item.independence,
+            disclosure="disclosed_sponsored",
+        )
+        for item in evidence
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.pain == 0.0
+
+
+def test_sponsored_third_party_source_never_qualifies_for_direct_score() -> None:
+    evidence = (
+        ScoringEvidence(
+            axis=EvidenceAxis.PAIN,
+            stance=EvidenceStance.SUPPORT,
+            source_role=SourceRole.THIRD_PARTY,
+            source_group="affiliate-pain",
+            independence="separate_source",
+            disclosure="disclosed_sponsored",
+        ),
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.overall == 0.0
+    assert score.direct_overall is None
+
+
+def test_five_axis_priority_score_weights_pain_most_heavily() -> None:
+    evidence = tuple(
+        item(axis, EvidenceStance.SUPPORT, f"{axis.value}-a")
+        for axis in EvidenceAxis
+    )
+
+    score = score_candidate(evidence)
+
+    assert score.pain == 33.33
+    assert score.attention == 33.33
+    assert score.product == 33.33
+    assert score.technology == 33.33
+    assert score.commitment == 33.33
+    assert score.overall == 33.33
+    assert score.coverage == 1.0
+    assert score.direct_overall == 33.33
+    assert score.direct_coverage == 1.0
+    assert score.readiness is EvidenceReadiness.DIRECT_READY
+
+
+def test_a_first_hand_source_outscores_an_announcement_at_the_same_rubric_level() -> None:
+    announcement = (item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "newswire"),)
+    evaluated = (
+        ScoringEvidence(
+            axis=EvidenceAxis.PAIN,
+            stance=EvidenceStance.SUPPORT,
+            source_role=SourceRole.THIRD_PARTY,
+            source_group="lab",
+            independence="separate_source",
+            disclosure="no_disclosure_seen",
+            first_hand=True,
+        ),
+    )
+
+    relayed = score_candidate(announcement)
+    tested = score_candidate(evaluated)
+
+    assert relayed.pain == 33.33
+    assert tested.pain == 50.0
+    # Both remain rubric 2, so neither reaches the rubric-3 anchor.
+    assert tested.pain < 66.67
+
+
+def test_two_sponsored_posts_are_not_corroboration() -> None:
+    sponsored = tuple(
+        ScoringEvidence(
+            axis=EvidenceAxis.PAIN,
+            stance=EvidenceStance.SUPPORT,
+            source_role=SourceRole.THIRD_PARTY,
+            source_group=group,
+            independence="separate_source",
+            disclosure="disclosed_sponsored",
+        )
+        for group in ("affiliate-a", "affiliate-b")
+    )
+
+    assert score_candidate(sponsored).pain == 0.0
+
+
+def test_an_independent_counter_pulls_an_axis_back_within_its_band() -> None:
+    with_counter = (
+        ScoringEvidence(
+            axis=EvidenceAxis.PAIN,
+            stance=EvidenceStance.SUPPORT,
+            source_role=SourceRole.THIRD_PARTY,
+            source_group="lab",
+            independence="separate_source",
+            disclosure="no_disclosure_seen",
+            first_hand=True,
+        ),
+        item(EvidenceAxis.PAIN, EvidenceStance.COUNTER, "other-lab"),
+    )
+
+    assert score_candidate(with_counter).pain == 33.33

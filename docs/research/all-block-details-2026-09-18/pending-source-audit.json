@@ -1,0 +1,276 @@
+{
+  "version": "block-detail-source-audit-v1",
+  "engine": "insane-search",
+  "parallelism": "different hosts parallel; same host sequential",
+  "sources": [
+    {
+      "id": "haier-leader-3drum",
+      "field": "customerEvidence",
+      "url": "http://www.g-enews.com/ko-kr/news/article/news_all/2025032318585943290c8c1c064d_1/article.html",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "73d419f3d7197b8919f909184b657da727104b0f896ddb8926a87f119c0cea10",
+      "contentLength": 20852,
+      "expectedTokens": [
+        "하이얼",
+        "3개의 드럼"
+      ],
+      "matchedTokens": [
+        "하이얼",
+        "3개의 드럼"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.8)"
+    },
+    {
+      "id": "hat-care-device",
+      "field": "customerEvidence",
+      "url": "https://pilore.com/products/automatic-cap-cleaner",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "51d186c416350ed4d1cea47def582236b601e8065f325af8d6969bd8af6f377d",
+      "contentLength": 46716,
+      "expectedTokens": [
+        "cap",
+        "cleaner"
+      ],
+      "matchedTokens": [
+        "cap",
+        "cleaner"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.91)"
+    },
+    {
+      "id": "luffu-link",
+      "field": "customerEvidence",
+      "url": "https://techcrunch.com/2026/08/25/fitbit-founders-launch-luffu-link-an-lte-health-and-safety-band/",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "de49de67c930f40e853401482cdb717a4570c99df6c4b151640c380199f4cbdf",
+      "contentLength": 13206,
+      "expectedTokens": [
+        "Luffu Link",
+        "caregiver"
+      ],
+      "matchedTokens": [
+        "Luffu Link",
+        "caregiver"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.83)"
+    },
+    {
+      "id": "ninja-slushi",
+      "field": "customerEvidence",
+      "url": "https://www.techradar.com/reviews/ninja-slushi",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "2b098deb5d0d7036897fa39caff0145ee9f5a4fbb535f9218a61a70d4296efd6",
+      "contentLength": 83863,
+      "expectedTokens": [
+        "Ninja Slushi",
+        "frozen drinks"
+      ],
+      "matchedTokens": [
+        "Ninja Slushi",
+        "frozen drinks"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.8)"
+    },
+    {
+      "id": "ome-smart-knob",
+      "field": "customerEvidence",
+      "url": "https://techcrunch.com/2024/09/17/omes-smart-knob-lets-you-turn-off-stove-burners-remotely/",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "b8b999ce3188d319367d6396916b5dbe3aefde1c240f08887ebbf9b9a6940a6b",
+      "contentLength": 10656,
+      "expectedTokens": [
+        "Ome",
+        "knob"
+      ],
+      "matchedTokens": [
+        "Ome",
+        "knob"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.84)"
+    },
+    {
+      "id": "roborock-saros-z70",
+      "field": "customerEvidence",
+      "url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "a5d7d9d74f2e469379359ad3e01686a42af64551fffe43b9d71843b0291acf23",
+      "contentLength": 2294,
+      "expectedTokens": [
+        "Saros Z70",
+        "OmniGrip"
+      ],
+      "matchedTokens": [
+        "Saros Z70"
+      ],
+      "allExpectedTokensMatched": false,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.84)"
+    },
+    {
+      "id": "sneaker-washer",
+      "field": "customerEvidence",
+      "url": "https://www.t3.com/home-living/smart-home/forget-the-tvs-and-speakers-this-sneaker-cleaning-robot-won-ces",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "4e02f83f214bbf669ce10a8fe7c99eeadda9e5b230817274ffbe42dd7f1d7b9d",
+      "contentLength": 35210,
+      "expectedTokens": [
+        "sneaker",
+        "cleaning"
+      ],
+      "matchedTokens": [
+        "sneaker",
+        "cleaning"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.73)"
+    },
+    {
+      "id": "switchbot-curtain",
+      "field": "customerEvidence",
+      "url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "a829170c8b8de9c141ba304c1c43c1436c54430e1c6d2737c607a74a19115534",
+      "contentLength": 17391,
+      "expectedTokens": [
+        "Curtain 3",
+        "schedules"
+      ],
+      "matchedTokens": [
+        "Curtain 3",
+        "schedules"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.85)"
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "field": "customerEvidence",
+      "url": "https://bangladesh.desertcart.com/products/802942474-led-key-holder-for-wall-1-pc-magnetic-garage-display",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "131bde570e9c94dd969a132036de2ae007141dc9aaa342ccda51a48af95f748c",
+      "contentLength": 12335,
+      "expectedTokens": [
+        "key holder",
+        "infinity mirror"
+      ],
+      "matchedTokens": [
+        "key holder",
+        "infinity mirror"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": true,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "Playwright fallback succeeded via playwright_real_chrome (content=raw+md, q=0.94)"
+    },
+    {
+      "id": "virtual-window-projector",
+      "field": "customerEvidence",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0360132324004979",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "c1f9c10add0f8d3415ee22be2da63cc9dd0ab5bcdd80fcdf0fa606d2fd1284f5",
+      "contentLength": 31479,
+      "expectedTokens": [
+        "artificial windows",
+        "windowless"
+      ],
+      "matchedTokens": [
+        "artificial windows",
+        "windowless"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=1.0)"
+    },
+    {
+      "id": "womp-3d",
+      "field": "customerEvidence",
+      "url": "https://victoriablouinart.com/learning-3d-sculpting-in-womp/",
+      "ok": true,
+      "verdict": "weak_ok",
+      "extractionSource": "raw+md",
+      "contentSha256": "9236c23bf5633d767df996c7c44097315c35e8a8c2510678cdd7502b51e3807e",
+      "contentLength": 15418,
+      "expectedTokens": [
+        "Womp",
+        "3D"
+      ],
+      "matchedTokens": [
+        "Womp",
+        "3D"
+      ],
+      "allExpectedTokensMatched": true,
+      "stopReason": "success",
+      "gridExhausted": false,
+      "untriedRoutes": [],
+      "mustInvokePlaywrightMcp": false,
+      "summary": "curl_cffi safari + original + referer:self_root → weak_ok (content=raw+md, q=0.95)"
+    }
+  ],
+  "summary": {
+    "total": 11,
+    "accessible": 11,
+    "allExpectedTokensMatched": 10,
+    "requiresPlaywrightMcp": 0
+  }
+}

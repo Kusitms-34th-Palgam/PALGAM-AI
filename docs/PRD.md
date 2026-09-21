@@ -24,6 +24,7 @@ PALGAM-AI는 공개적으로 허용된 수집 경로에서 생활 과업과 연�
 | 수집 | 등록 공개 API와 `insane-search` 기반 Instagram 공개 주제 프론티어에서 원문 참조·관측값을 수집 | `docs/specs/collection-analysis-migration.md` |
 | 분석 | 식별 가능한 후보 추출, 5축 근거·반증 판독, 결정적 군집화 | `docs/specs/evidence-analysis-pipeline.md` |
 | 트렌드 산출 | Demand/Market 점수, Technology 게이트, Attention 상태, 근거 준비도 산출 | `docs/specs/evidence-analysis-pipeline.md` |
+| 블록 상세 프로토타입 | 시장성·고객 기회·LG 기회도와 원문 링크를 단일 세로형 상세 응답으로 조립 | `docs/specs/block-detail-prototype.md` |
 
 ## 4. 범위
 
@@ -33,6 +34,7 @@ PALGAM-AI는 공개적으로 허용된 수집 경로에서 생활 과업과 연�
 - Instagram `topic_pill` 기반의 재개 가능한 후보 발견 프론티어
 - 후보·근거·판독·점수·군집의 명시적 데이터 경계
 - PALGAM-BE가 소유한 저장 계약을 통해 분석 결과를 읽고 쓰는 배치 실행
+- 검수된 관측값으로 블록 상세 프로토타입 응답을 결정론적으로 재현
 
 ### 제외
 
