@@ -334,6 +334,9 @@ def test_detail_e5_requires_all_five_axis_scores_without_imputation() -> None:
     assert detail_e5_score(axes) == 50.0
     axes["Commitment"]["score"] = None
     assert detail_e5_score(axes) is None
+    axes["Commitment"] = {"score": 100}
+    axes["Pain"] = {"score": None, "status": "COUNTER_ONLY"}
+    assert detail_e5_score(axes) is None
 
 
 def test_markdown_writes_the_complete_seed_table_before_details(tmp_path) -> None:
