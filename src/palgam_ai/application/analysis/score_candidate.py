@@ -70,6 +70,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             momentum_state,
             attention_growth,
             EvidenceReadiness.INSUFFICIENT,
+            "NOT_COMPARABLE",
             "BLOCKED",
             "Technology evidence is counter-only",
         )
@@ -92,6 +93,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
             momentum_state,
             attention_growth,
             EvidenceReadiness.INSUFFICIENT,
+            "NOT_COMPARABLE",
             "PENDING",
             "Pain has no judged evidence",
         )
@@ -115,6 +117,7 @@ def score_candidate(evidence: Iterable[ScoringEvidence], *, attention_growth: fl
         momentum_state,
         attention_growth,
         EvidenceReadiness.DIRECT_READY if is_direct_ready else EvidenceReadiness.PROVISIONAL,
+        "COMPARABLE" if is_direct_ready else "PARTIAL_EVIDENCE",
         "SCORED",
         None,
     )

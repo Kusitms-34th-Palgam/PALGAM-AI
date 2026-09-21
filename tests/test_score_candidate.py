@@ -45,6 +45,7 @@ def test_market_deduplicates_product_and_commitment_from_the_same_source_group()
     assert score.coverage == 0.8
     assert score.technology_gate == "PASS"
     assert score.readiness is EvidenceReadiness.PROVISIONAL
+    assert score.comparison_status == "PARTIAL_EVIDENCE"
 
 
 def test_counter_only_technology_blocks_and_attention_is_not_a_single_snapshot_score() -> None:
@@ -61,6 +62,7 @@ def test_counter_only_technology_blocks_and_attention_is_not_a_single_snapshot_s
     assert score.overall is None
     assert score.momentum_state == "SNAPSHOT_ONLY"
     assert score.momentum_growth is None
+    assert score.comparison_status == "NOT_COMPARABLE"
 
 
 def test_missing_evidence_is_insufficient_not_zero() -> None:
@@ -70,6 +72,7 @@ def test_missing_evidence_is_insufficient_not_zero() -> None:
     assert score.overall == 33.33
     assert score.coverage == 0.4
     assert score.readiness is EvidenceReadiness.PROVISIONAL
+    assert score.comparison_status == "PARTIAL_EVIDENCE"
 
 
 def test_discovery_evidence_never_creates_an_exploration_or_direct_score() -> None:
@@ -87,6 +90,7 @@ def test_discovery_evidence_never_creates_an_exploration_or_direct_score() -> No
     assert score.coverage == 0.0
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.INSUFFICIENT
+    assert score.comparison_status == "NOT_COMPARABLE"
 
 
 def test_interested_market_evidence_is_not_direct_ready_without_third_party_evidence() -> None:
@@ -104,6 +108,23 @@ def test_interested_market_evidence_is_not_direct_ready_without_third_party_evid
     assert score.direct_overall is None
     assert score.readiness is EvidenceReadiness.PROVISIONAL
     assert score.technology_gate == "HOLD"
+    assert score.comparison_status == "PARTIAL_EVIDENCE"
+
+
+def test_measured_attention_growth_is_metadata_not_a_priority_score_input() -> None:
+    evidence = (
+        item(EvidenceAxis.PAIN, EvidenceStance.SUPPORT, "pain-a"),
+        item(EvidenceAxis.PRODUCT, EvidenceStance.SUPPORT, "market-a"),
+        item(EvidenceAxis.TECHNOLOGY, EvidenceStance.SUPPORT, "tech-a"),
+    )
+
+    baseline = score_candidate(evidence)
+    measured = score_candidate(evidence, attention_growth=0.5)
+
+    assert measured.momentum_state == "MEASURED"
+    assert measured.momentum_growth == 0.5
+    assert measured.overall == baseline.overall
+    assert measured.comparison_status == "PARTIAL_EVIDENCE"
 
 
 def test_two_independent_third_party_sources_raise_an_axis_to_rubric_three() -> None:

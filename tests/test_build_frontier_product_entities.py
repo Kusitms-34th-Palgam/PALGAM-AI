@@ -40,6 +40,7 @@ def test_build_entities_preserves_discovery_lineage_and_identity_aliases(tmp_pat
     assert entity["title"] == "IKEA BESTÅ"
     assert entity["brand"] == "IKEA"
     assert entity["product_or_model"] == "BESTÅ"
+    assert entity["household_tasks"] == ["수납"]
     assert entity["identity_groups"] == [["IKEA", "ikea"], ["BESTÅ", "besta"]]
     assert entity["scoring_eligible"] is True
     assert entity["discovery_mentions"][0]["independence"] == "unknown_same_platform"

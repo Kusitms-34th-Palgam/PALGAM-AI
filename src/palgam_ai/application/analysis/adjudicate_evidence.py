@@ -14,6 +14,7 @@ from palgam_ai.domain.analysis.adjudication import (
     ClaimType,
     EvidenceDocument,
     EvidenceStance,
+    claim_type_for_axis,
 )
 from palgam_ai.domain.analysis.candidates import CandidateEntity, EvidenceAxis
 
@@ -228,15 +229,6 @@ def _validated_item(
     )
 
 
-_EXPECTED_CLAIM = {
-    EvidenceAxis.PAIN: ClaimType.CUSTOMER_PAIN,
-    EvidenceAxis.ATTENTION: ClaimType.ATTENTION_SIGNAL,
-    EvidenceAxis.PRODUCT: ClaimType.PRODUCT_OFFERING,
-    EvidenceAxis.TECHNOLOGY: ClaimType.TECHNOLOGY_CAPABILITY,
-    EvidenceAxis.COMMITMENT: ClaimType.PURCHASE_OR_ADOPTION,
-}
-
-
 def _is_compatible(
     axis: EvidenceAxis,
     applicability: Applicability,
@@ -246,11 +238,12 @@ def _is_compatible(
 ) -> bool:
     """Reject known invalid scope conversions without pretending to infer semantics."""
 
-    if document.verified_claim_type is not _EXPECTED_CLAIM[axis]:
+    if document.verified_claim_type is not claim_type_for_axis(axis):
         return False
     if axis is EvidenceAxis.PAIN:
-        task_tokens = {token for task in candidate.household_tasks for token in _tokens(task)}
-        return applicability is Applicability.CUSTOMER_TASK and bool(task_tokens & set(_tokens(quote)))
+        return applicability is Applicability.CUSTOMER_TASK and any(
+            _contains_alias(quote, task) for task in candidate.household_tasks
+        )
     return applicability is Applicability.PRODUCT_MODEL and document.product_model_verified
 
 

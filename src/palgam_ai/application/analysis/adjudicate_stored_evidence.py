@@ -21,7 +21,13 @@ from palgam_ai.application.analysis.adjudicate_evidence import (
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
 from palgam_ai.application.analysis.run_five_axis_evidence_batch import classify_source_role, source_group
 from palgam_ai.application.analysis.score_candidate import AXIS_WEIGHTS, score_candidate
-from palgam_ai.domain.analysis.adjudication import EvidenceDocument, EvidenceStance, SourceRole
+from palgam_ai.domain.analysis.adjudication import (
+    Applicability,
+    EvidenceDocument,
+    EvidenceStance,
+    SourceRole,
+    claim_type_for_axis,
+)
 from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention, EvidenceAxis
 from palgam_ai.domain.analysis.scoring import ScoringEvidence
 
@@ -285,6 +291,9 @@ def _adjudicate_one(
         content=text,
         content_sha256=context.document_sha256,
         source_role=SourceRole(context.source_role),
+        product_model_verified=_matches_groups(text, _identity_groups(entity)),
+        direct_experience_verified=bool(FIRST_HAND_RE.search(text)),
+        verified_claim_type=claim_type_for_axis(EvidenceAxis(context.axis)),
     )
     candidate = _candidate(entity, context.url)
     prompt = (
@@ -353,6 +362,9 @@ def _adjudicate_one(
             "quote": item.quote,
             "document_sha256": item.document_sha256,
             "source_url": item.source_url,
+            "claim_type": item.claim_type.value,
+            "applicability": item.applicability.value,
+            "direct_experience": item.direct_experience,
         }
         for item in accepted
         if item.stance is not EvidenceStance.CONTEXT
@@ -654,7 +666,7 @@ def _candidate(entity: dict, source_url: str) -> CandidateEntity:
         entity["id"],
         brand,
         product,
-        (entity.get("category") or entity["title"],),
+        tuple(entity.get("household_tasks") or (entity.get("category") or entity["title"],)),
         (CandidateMention("stored_evidence", source_url, entity["title"], None),),
     )
 
@@ -737,6 +749,13 @@ def _deterministic_fallback(
                         "stance": stance,
                         "quote": quote,
                         "document_sha256": context.document_sha256,
+                        "claim_type": document.verified_claim_type.value,
+                        "applicability": (
+                            Applicability.CUSTOMER_TASK.value
+                            if context.axis == "Pain"
+                            else Applicability.PRODUCT_MODEL.value
+                        ),
+                        "direct_experience": document.direct_experience_verified,
                     }
                 ]
             },
@@ -758,6 +777,9 @@ def _deterministic_fallback(
                         "quote": item.quote,
                         "document_sha256": item.document_sha256,
                         "source_url": item.source_url,
+                        "claim_type": item.claim_type.value,
+                        "applicability": item.applicability.value,
+                        "direct_experience": item.direct_experience,
                     }
                 ],
             ) | {"model": "deterministic-fallback-v1"}

@@ -17,8 +17,8 @@ from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     write_issue_31_artifacts,
 )
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
-from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole
-from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention
+from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole, claim_type_for_axis
+from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention, EvidenceAxis
 from palgam_ai.domain.analysis.scoring import CommitmentSignal
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -40,6 +40,9 @@ class FixtureModel:
                         "stance": "support",
                         "quote": "두꺼운 러그에서 자주 멈춰 청소가 불편했습니다.",
                         "document_sha256": document_sha256,
+                        "claim_type": "customer_pain",
+                        "applicability": "customer_task",
+                        "direct_experience": False,
                     }
                 ]
             },
@@ -116,6 +119,7 @@ def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) ->
         "id": "roborock-saros-z70",
         "title": "Roborock Saros Z70",
         "category": "robot_vacuum",
+        "household_tasks": ["청소"],
         "division": "LIVING_SOLUTION",
         "identity_level": "product",
         "scoring_eligible": True,
@@ -269,7 +273,7 @@ def test_multilingual_adjacent_unassessed_and_counter_fixture() -> None:
             case["candidate_id"],
             case["brand"],
             case["product"],
-            ("fixture",),
+            tuple(alias for group in case["identity_groups"] for alias in group),
             (CandidateMention("fixture", "https://fixture.invalid", case["product"], None),),
         )
         document = EvidenceDocument(
@@ -278,6 +282,8 @@ def test_multilingual_adjacent_unassessed_and_counter_fixture() -> None:
             case["document"],
             digest,
             SourceRole.THIRD_PARTY,
+            product_model_verified=True,
+            verified_claim_type=claim_type_for_axis(EvidenceAxis(case["axis"])),
         )
         raw = json.dumps(
             {
@@ -288,6 +294,9 @@ def test_multilingual_adjacent_unassessed_and_counter_fixture() -> None:
                         "stance": case["stance"],
                         "quote": case["quote"],
                         "document_sha256": digest,
+                        "claim_type": claim_type_for_axis(EvidenceAxis(case["axis"])).value,
+                        "applicability": "customer_task" if case["axis"] == "Pain" else "product_model",
+                        "direct_experience": False,
                     }
                 ]
             }

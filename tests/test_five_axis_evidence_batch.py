@@ -19,7 +19,7 @@ def _candidate(candidate_id: str = "roborock-saros-z70") -> CandidateEntity:
         candidate_id,
         "Roborock",
         "Saros Z70",
-        ("청소",),
+        ("cleaning",),
         (CandidateMention("topic", "https://example.test/topic", "Roborock Saros Z70", None),),
     )
 
@@ -52,12 +52,14 @@ class EchoModel:
         assert "document_sha256=" in prompt
         assert "<source_text>" in prompt
         assert schema["required"] == ["judgments"]
-        quote_text = "A reviewer says Roborock Saros Z70 struggles with thick rugs after testing."
+        quote_text = "A reviewer says cleaning thick rugs with Roborock Saros Z70 is a recurring hassle after testing."
         source_text = prompt.split("<source_text>\n", 1)[1].split("\n</source_text>", 1)[0]
         digest = hashlib.sha256(source_text.encode()).hexdigest()
         return (
             '{"judgments":[{"candidate_id":"roborock-saros-z70","axis":"Pain","stance":"support",'
-            f'"quote":"{quote_text}","document_sha256":"{digest}"}}]}}'
+            f'"quote":"{quote_text}","document_sha256":"{digest}",'
+            '"claim_type":"customer_pain","applicability":"customer_task",'
+            '"direct_experience":false}]}'
         )
 
 
@@ -68,7 +70,7 @@ class InvalidJsonModel:
 
 def test_five_axis_batch_collects_originals_adjudicates_and_scores_without_network(tmp_path) -> None:
     original_url = "https://review.example/articles/roborock-saros-z70-review"
-    text = "A reviewer says Roborock Saros Z70 struggles with thick rugs after testing."
+    text = "A reviewer says cleaning thick rugs with Roborock Saros Z70 is a recurring hassle after testing."
     collector = FixtureCollector(
         {original_url: _fetch(original_url, text)},
         'engine found https%3A%2F%2Freview.example%2Farticles%2Froborock-saros-z70-review "result"',

@@ -36,6 +36,7 @@ def build_entities(cohort_path: Path) -> dict[str, object]:
                 "brand": brand,
                 "product_or_model": product,
                 "category": " / ".join(tasks),
+                "household_tasks": list(tasks),
                 "identity_level": "product",
                 "scoring_eligible": True,
                 "exclusion_reason": None,

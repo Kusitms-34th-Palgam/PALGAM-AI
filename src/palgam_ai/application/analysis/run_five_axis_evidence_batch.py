@@ -11,7 +11,13 @@ from palgam_ai.application.analysis.adjudicate_evidence import AnalysisModel, ad
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
 from palgam_ai.application.analysis.score_candidate import score_candidate
 from palgam_ai.application.collection.plan_axis_queries import plan_axis_queries
-from palgam_ai.domain.analysis.adjudication import AcceptedJudgment, EvidenceDocument, EvidenceStance, SourceRole
+from palgam_ai.domain.analysis.adjudication import (
+    AcceptedJudgment,
+    EvidenceDocument,
+    EvidenceStance,
+    SourceRole,
+    claim_type_for_axis,
+)
 from palgam_ai.domain.analysis.candidates import CandidateEntity, EvidenceAxis, EvidenceIntent, EvidenceQuery
 from palgam_ai.domain.analysis.scoring import CandidateScore, ScoringEvidence
 from palgam_ai.domain.collection.models import CollectionStatus
@@ -179,6 +185,9 @@ class FiveAxisEvidenceBatch:
                     original.text,
                     original.content_sha256,
                     role,
+                    product_model_verified=_candidate_identity_is_present(original.text, candidate),
+                    direct_experience_verified=bool(FIRST_HAND_RE.search(original.text)),
+                    verified_claim_type=claim_type_for_axis(query.axis),
                 )
                 result = adjudicate(
                     self._model,
@@ -234,6 +243,21 @@ def classify_source_role(url: str, candidate: CandidateEntity) -> SourceRole:
     if any(token and token.isascii() and token.casefold() in host for token in interested_tokens):
         return SourceRole.INTERESTED
     return SourceRole.THIRD_PARTY
+
+
+def _candidate_identity_is_present(text: str, candidate: CandidateEntity) -> bool:
+    """Verify a model identifier in source text without trusting a model's label."""
+
+    normalized = text.casefold()
+    product_tokens = tuple(
+        token for token in re.split(r"[^0-9a-z]+", candidate.product_or_model.casefold()) if token
+    )
+    distinctive = tuple(token for token in product_tokens if any(character.isdigit() for character in token))
+    if distinctive:
+        return any(
+            re.search(rf"(?<![0-9a-z]){re.escape(token)}(?![0-9a-z])", normalized) for token in distinctive
+        )
+    return candidate.brand.casefold() in normalized and candidate.product_or_model.casefold() in normalized
 
 
 def disclosure_status(text: str, quote: str) -> str:
