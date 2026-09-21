@@ -36,9 +36,13 @@ uv run python -m palgam_ai.application.analysis.build_block_detail_v11_load_sql 
 `detail-bundle-v1`의 schema는 `palgam_ai.block_detail_load_bundle.v1`이며 각 row는 V9 parent의
 모든 컬럼과 선택 E5 axes/evidence/market series를 가진다. V10 파일은 기존
 `palgam_ai.block_market_v10_load_input.v1`이고 생성 직전에 `validate_load_input()`으로 재검증된다.
-LG 파일은 candidate별 `gap_status`, reviewed `observations`, `internal_checks`를 가진다. mapping은
-`{"candidate": {"block_id": "123", "companies": {"lg": {"role": "LG"},
-"competitor": {"role": "COMPETITOR", "slot": 1}}}}`처럼 **명시적** BE ID와 회사별 role/slot을
+LG file is canonical `{"reviews": [...]}` wrapper이며 각 item은 실제
+`palgam_ai.lg_opportunity_review.v1` shape (`candidate_id`, `expected_competitor_keys`,
+`observations`, `opportunity`, `scopeStatus`)를 가진다. 개별 reviewed file은 이 wrapper의
+`reviews` 배열에 넣어 사용한다. 기존 `rows` projection은 loader compatibility input으로만
+허용하며 canonical review로 정규화된다. mapping은
+`{"candidate": {"block_id": "123", "companies": {"lg": {"role": "LG", "display_name": "LG"},
+"competitor": {"role": "COMPETITOR", "slot": 1, "display_name": "Competitor"}}}}`처럼 **명시적** BE ID와 회사별 role/slot을
 가져야 한다. 누락된 mapping은 생성 자체가 실패한다.
 
 생성기는 formatting을 제외한 semantic input의 canonical JSON SHA-256을 `input_bundle_sha256`로,
@@ -113,3 +117,18 @@ overall을 가질 수 없다.
 
 V10에 없는 기존 V9 스냅샷은 이 입력으로 채우지 않는다. 원본 데이터나 M 산식이
 변경되면 이 변환 결과를 재생성할 수 있지만, 기존 결과를 제자리에서 덮어쓰지 않는다.
+
+### Reviewed LG 정규화
+
+관측 identity와 mapping key는 review artifact의 `company_key`다. BE `company`에는 mapping의
+`display_name`이 있으면 그것을, 없으면 `company_key`를 기록한다. review의 lowercase
+`kind`는 BE enum uppercase로 변환한다. `opportunity.gapStatus`, `competitorGap`,
+`publicOpportunityScore`가 각각 `gap_status`, `competition_gap_score`,
+`lg_opportunity_score`의 유일한 source of truth다. detail parent에 이 값이 non-null로
+공급되면 reviewed 값과 일치해야 하며, 적재 parent는 reviewed 값으로 설정된다.
+
+BE V11에는 원본 수집 `source_role` column이 없다. BE `source_role`은 mapping이 정한
+`LG`/`COMPETITOR`만 기록한다. 원본 provenance는 URL, retrieval time, review version, quote,
+document hash로 보존되고 original source role은 canonical input hash에 포함된다; role mapping은
+명시적 load configuration이다. UNKNOWN observation은 collected document hash와 null quote를
+가질 수 있다.

@@ -7,6 +7,7 @@ import pytest
 from palgam_ai.application.analysis.build_block_detail_v11_load_sql import (
     LoadBundleValidationError,
     assemble_bundle,
+    combine_lg_reviews,
     render_sql,
 )
 from palgam_ai.application.analysis.build_block_market_v10_load import MarketLoadValidationError
@@ -120,7 +121,7 @@ def detail() -> dict:
 
 def lg(status: str = "UNKNOWN") -> dict:
     item = {
-        "company": "lg",
+        "company_key": "lg",
         "capability_taxonomy": "robotics",
         "kind": "PRODUCT",
         "name": "LG item",
@@ -133,7 +134,16 @@ def lg(status: str = "UNKNOWN") -> dict:
         "quote": None,
     }
     return {
-        "rows": [{"candidate_id": "candidate", "gap_status": "UNKNOWN", "observations": [item], "internal_checks": []}]
+        "reviews": [
+            {
+                "candidate_id": "candidate",
+                "expected_competitor_keys": [],
+                "scopeStatus": "IN_SCOPE",
+                "observations": [item],
+                "opportunity": {"gapStatus": "UNKNOWN", "competitorGap": None, "publicOpportunityScore": None},
+                "internal_checks": [],
+            }
+        ]
     }
 
 
@@ -171,10 +181,30 @@ def test_unknown_preserves_null_and_missing_mapping_fails() -> None:
         assemble_bundle(detail(), v10(), lg(), broken)
 
 
+def test_canonical_review_shape_uses_company_key_and_reviewed_opportunity() -> None:
+    reviewed = lg()
+    reviewed["reviews"][0]["observations"][0]["source_role"] = "official_product"
+    configured = mapping()
+    configured["candidate"]["companies"]["lg"]["display_name"] = "LG Electronics"
+    row = assemble_bundle(detail(), v10(), reviewed, configured)[0]
+    assert row["observations"][0]["company"] == "LG Electronics"
+    assert row["observations"][0]["company_key"] == "lg"
+    assert row["observations"][0]["review_source_role"] == "official_product"
+    assert combine_lg_reviews([reviewed])["reviews"] == reviewed["reviews"]
+
+
+def test_reviewed_opportunity_rejects_detail_mismatch() -> None:
+    reviewed = lg()
+    candidate = detail()
+    candidate["rows"][0]["parent"]["competition_gap_score"] = 1
+    with pytest.raises(LoadBundleValidationError, match="disagrees"):
+        assemble_bundle(candidate, v10(), reviewed, mapping())
+
+
 def test_observation_identity_includes_retrieval_time() -> None:
     first = assembled()[0]["observations"][0]["observation_id"]
     later = lg()
-    later["rows"][0]["observations"][0]["retrieved_at"] = "2026-09-22T00:00:00+00:00"
+    later["reviews"][0]["observations"][0]["retrieved_at"] = "2026-09-22T00:00:00+00:00"
     assert first != assemble_bundle(detail(), v10(), later, mapping())[0]["observations"][0]["observation_id"]
 
 
@@ -207,7 +237,7 @@ def test_rejects_candidate_set_duplicates_and_v10_block_mismatch() -> None:
     with pytest.raises(LoadBundleValidationError, match="unique"):
         assemble_bundle(duplicate, v10(), lg(), mapping())
     extra = lg()
-    extra["rows"].append({**copy.deepcopy(extra["rows"][0]), "candidate_id": "extra"})
+    extra["reviews"].append({**copy.deepcopy(extra["reviews"][0]), "candidate_id": "extra"})
     with pytest.raises(LoadBundleValidationError, match="sets must agree"):
         assemble_bundle(detail(), v10(), extra, mapping())
     mismatched = v10()
@@ -218,41 +248,49 @@ def test_rejects_candidate_set_duplicates_and_v10_block_mismatch() -> None:
 
 def test_normalizes_ai_kind_and_rejects_duplicate_companies_and_checks() -> None:
     reviewed = lg()
-    reviewed["rows"][0]["observations"][0]["kind"] = "product"
+    reviewed["reviews"][0]["observations"][0]["kind"] = "product"
     assert assemble_bundle(detail(), v10(), reviewed, mapping())[0]["observations"][0]["kind"] == "PRODUCT"
-    reviewed["rows"][0]["observations"].append(copy.deepcopy(reviewed["rows"][0]["observations"][0]))
+    reviewed["reviews"][0]["observations"].append(copy.deepcopy(reviewed["reviews"][0]["observations"][0]))
     with pytest.raises(LoadBundleValidationError, match="companies must be unique"):
         assemble_bundle(detail(), v10(), reviewed, mapping())
     reviewed = lg()
-    reviewed["rows"][0]["internal_checks"] = [{"type": "TARGET_CUSTOMER", "status": "HOLD", "note": None}]
+    reviewed["reviews"][0]["internal_checks"] = [{"type": "TARGET_CUSTOMER", "status": "HOLD", "note": None}]
     assert assemble_bundle(detail(), v10(), reviewed, mapping())
-    reviewed["rows"][0]["internal_checks"][0]["status"] = "BAD"
+    reviewed["reviews"][0]["internal_checks"][0]["status"] = "BAD"
     with pytest.raises(LoadBundleValidationError, match="invalid internal"):
         assemble_bundle(detail(), v10(), reviewed, mapping())
 
 
 def test_scored_gap_semantics_and_parent_arithmetic_are_enforced() -> None:
     reviewed = lg()
-    reviewed["rows"][0]["gap_status"] = "PROVISIONAL_GAP"
-    reviewed["rows"][0]["observations"][0].update(
+    reviewed["reviews"][0]["opportunity"].update(
+        {"gapStatus": "PROVISIONAL_GAP", "competitorGap": 100, "publicOpportunityScore": 100}
+    )
+    reviewed["reviews"][0]["observations"][0].update(
         {"status": "CONFIRMED", "capability_match": False, "quote": "Evidence.", "document_sha256": "a" * 64}
     )
     configured = mapping()
     for slot in range(1, 5):
         company = f"competitor-{slot}"
         configured["candidate"]["companies"][company] = {"role": "COMPETITOR", "slot": slot}
-        reviewed["rows"][0]["observations"].append(
-            {**copy.deepcopy(reviewed["rows"][0]["observations"][0]), "company": company, "capability_match": True}
+        reviewed["reviews"][0]["observations"].append(
+            {
+                **copy.deepcopy(reviewed["reviews"][0]["observations"][0]),
+                "company_key": company,
+                "capability_match": True,
+            }
         )
     candidate = detail()
     candidate["rows"][0]["parent"].update({"competition_gap_score": 100, "lg_opportunity_score": 100})
     assert assemble_bundle(candidate, v10(), reviewed, configured)
-    reviewed["rows"][0]["observations"][-1]["company"] = "competitor-3"
+    reviewed["reviews"][0]["observations"][-1]["company_key"] = "competitor-3"
     with pytest.raises(LoadBundleValidationError, match="unique|slots"):
         assemble_bundle(candidate, v10(), reviewed, configured)
 
-    reviewed["rows"][0]["observations"][-1]["company"] = "competitor-4"
-    reviewed["rows"][0]["gap_status"] = "CONFIRMED"
+    reviewed["reviews"][0]["observations"][-1]["company_key"] = "competitor-4"
+    reviewed["reviews"][0]["opportunity"].update(
+        {"gapStatus": "CONFIRMED", "competitorGap": 0, "publicOpportunityScore": 100}
+    )
     candidate["rows"][0]["parent"].update({"competition_gap_score": 0, "lg_opportunity_score": 100})
     assert assemble_bundle(candidate, v10(), reviewed, configured)
     candidate["rows"][0]["parent"]["lg_opportunity_score"] = 75
@@ -269,7 +307,7 @@ def test_scored_gap_semantics_and_parent_arithmetic_are_enforced() -> None:
             "overall_score": 20,
         }
     )
-    with pytest.raises(LoadBundleValidationError, match="UNKNOWN"):
+    with pytest.raises(LoadBundleValidationError, match="disagrees"):
         assemble_bundle(ready, v10(), lg(), mapping())
 
 
