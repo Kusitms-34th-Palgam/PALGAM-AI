@@ -181,7 +181,7 @@ def build_rows(
             version_key="e5_version",
             value=_score(customer.get("score")),
             status=str(customer.get("status", "MISSING")),
-            version="issue-31-frontier-v2",
+            version=(str(customer["formula_version"]) if isinstance(customer.get("formula_version"), str) else None),
         )
 
     for score in frontier_market.get("scores", []):

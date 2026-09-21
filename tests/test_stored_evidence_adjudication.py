@@ -25,6 +25,8 @@ from palgam_ai.domain.analysis.scoring import CommitmentSignal
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
 
+from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -318,10 +320,20 @@ def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) ->
     assert report["summary"]["accepted_judgments"] == 1
     assert report["seeds"][0]["customer_evidence_score"]["coverage"] == 0.4
     assert report["seeds"][0]["customer_evidence_score"]["assessed_axes"] == 1
+    assert report["seeds"][0]["customer_evidence_score"]["score"] is None
+    assert report["seeds"][0]["customer_evidence_score"]["formula_version"] == "detail-e5-mean-v1"
     assert report["seeds"][0]["axes"]["Pain"]["score"] is not None
     assert report["seeds"][0]["axes"]["Attention"]["score"] is None
     assert empty[0]["status"] == "rejected"
     assert empty[0]["judgments"] == []
+
+
+def test_detail_e5_requires_all_five_axis_scores_without_imputation() -> None:
+    axes = {axis: {"score": score} for axis, score in zip(AXES, (0, 25, 50, 75, 100), strict=True)}
+
+    assert detail_e5_score(axes) == 50.0
+    axes["Commitment"]["score"] = None
+    assert detail_e5_score(axes) is None
 
 
 def test_markdown_writes_the_complete_seed_table_before_details(tmp_path) -> None:

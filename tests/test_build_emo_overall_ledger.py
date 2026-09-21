@@ -82,6 +82,49 @@ def test_ledger_marks_incomplete_and_excluded_rows_without_scoring_them() -> Non
     assert rows["product"]["current_overall"] is None
 
 
+def test_ledger_consumes_e5_score_and_formula_version_from_customer_artifact() -> None:
+    ledger = build_ledger(
+        comparison_set={"seeds": [{"id": "candidate", "title": "Candidate"}]},
+        comparison_details={"excluded": [], "responses": []},
+        frontier_entities={"entities": [{"id": "candidate", "title": "Candidate"}]},
+        frontier_market={
+            "scores": [
+                {
+                    "candidate_id": "candidate",
+                    "market_score": 60,
+                    "score_status": "provisional_automated",
+                    "formula_version": "absolute-v1",
+                }
+            ]
+        },
+        frontier_customer={
+            "seeds": [
+                {
+                    "candidate_id": "candidate",
+                    "customer_evidence_score": {
+                        "score": 40,
+                        "status": "ASSESSED",
+                        "formula_version": "detail-e5-mean-v1",
+                    },
+                }
+            ]
+        },
+        frontier_source_plan={"candidates": [{"candidate_id": "candidate"}]},
+        legacy_opportunity_reviews=[
+            {
+                "candidate_id": "candidate",
+                "opportunity": {"publicOpportunityScore": 80, "scoreStatus": "CONFIRMED"},
+            }
+        ],
+        frontier_opportunity_reviews={"reviews": []},
+    )
+
+    row = ledger["rows"][0]
+    assert row["e5"] == 40.0
+    assert row["e5_version"] == "detail-e5-mean-v1"
+    assert row["current_overall"] == 60.0
+
+
 def test_hashed_inputs_publish_exclusively_and_keep_integrity_separate_from_goal(tmp_path) -> None:
     payloads = {
         "comparison_set": {"seeds": [{"id": "candidate", "title": "Candidate"}]},

@@ -32,6 +32,8 @@ from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMenti
 from palgam_ai.domain.analysis.scoring import ScoringEvidence
 
 AXES = tuple(axis.value for axis in EvidenceAxis)
+DETAIL_E5_FORMULA_VERSION = "detail-e5-mean-v1"
+DETAIL_E5_FORMULA = "mean(Pain, Attention, Product, Technology, Commitment); all five axis scores required"
 SPONSORED_RE = re.compile(
     r"(affiliate (?:commission|link)|we may earn (?:a )?commission|commission (?:from|through)|"
     r"sponsored (?:content|post)|paid partnership|제품제공|협찬|체험단|파트너스 활동|수수료를 제공)",
@@ -441,6 +443,17 @@ def build_issue_31_report(
         }
         all_originals = related_by_id[candidate_id]["related_originals"]
         assessed_axes = sum(item["score"] is not None for item in axes.values())
+        customer_evidence_score = {
+            "score": detail_e5_score(axes),
+            "formula": DETAIL_E5_FORMULA,
+            "formula_version": DETAIL_E5_FORMULA_VERSION,
+            "coverage": round(
+                sum(AXIS_WEIGHTS[EvidenceAxis(axis)] for axis, item in axes.items() if item["status"] != "UNASSESSED"),
+                2,
+            ),
+            "assessed_axes": assessed_axes,
+            "status": "ASSESSED" if assessed_axes else "UNASSESSED",
+        }
         seed_reports.append(
             {
                 "candidate_id": candidate_id,
@@ -454,18 +467,7 @@ def build_issue_31_report(
                 "accepted_judgment_count": len(verified),
                 "failed_context_count": sum(item["status"] == "failed" for item in seed_results),
                 "axes": axes,
-                "customer_evidence_score": {
-                    "coverage": round(
-                        sum(
-                            AXIS_WEIGHTS[EvidenceAxis(axis)]
-                            for axis, item in axes.items()
-                            if item["status"] != "UNASSESSED"
-                        ),
-                        2,
-                    ),
-                    "assessed_axes": assessed_axes,
-                    "status": "ASSESSED" if assessed_axes else "UNASSESSED",
-                },
+                "customer_evidence_score": customer_evidence_score,
                 "verified_judgments": verified,
                 "strict_validation_failures": _strict_validation_failures(seed_results),
             }
@@ -490,6 +492,15 @@ def build_issue_31_report(
         },
         "seeds": seed_reports,
     }
+
+
+def detail_e5_score(axes: dict[str, dict]) -> float | None:
+    """Return the detail E5 only when every customer-evidence axis is assessed."""
+
+    scores = [axis.get("score") for axis in axes.values()]
+    if len(scores) != len(AXES) or any(not isinstance(score, int | float) for score in scores):
+        return None
+    return round(sum(float(score) for score in scores) / len(AXES), 2)
 
 
 def write_issue_31_artifacts(output_run: Path, report: dict, *, suffix: str = "") -> tuple[Path, Path]:
