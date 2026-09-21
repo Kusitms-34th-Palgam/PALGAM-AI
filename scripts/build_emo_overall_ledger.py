@@ -338,11 +338,10 @@ def publish_ledger(output_dir: Path, ledger: dict[str, Any], metadata: dict[str,
     if temporary.exists():
         raise FileExistsError(f"temporary output already exists: {temporary}")
     temporary.mkdir(parents=True)
-    current_overalls = [row["current_overall"] for row in ledger["rows"] if row["current_overall"] is not None]
     metadata = metadata | {
         "schema": "palgam_ai.emo_overall_ledger_input.v2",
         "data_integrity_passed": True,
-        "overall_goal_met": any(value > 1 for value in current_overalls),
+        "overall_goal_met": ledger["summary"]["ready_current_overall"] > 1,
     }
     (temporary / "ledger.json").write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (temporary / "metadata.json").write_text(

@@ -119,7 +119,8 @@ def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tm
     pages.mkdir(parents=True)
     entities = []
     related_seeds = []
-    for candidate_id in (*CANONICAL_CANDIDATE_IDS, *(f"extra-{index}" for index in range(29))):
+    source_candidate_ids = tuple(candidate_id.replace("-", " ") for candidate_id in CANONICAL_CANDIDATE_IDS)
+    for candidate_id in (*source_candidate_ids, *(f"extra-{index}" for index in range(29))):
         entity = {
             "id": candidate_id,
             "title": candidate_id,
@@ -186,7 +187,7 @@ def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tm
     )
 
     assert output.joinpath(METADATA_NAME).is_file()
-    assert {context.candidate_id for context in contexts} == set(CANONICAL_CANDIDATE_IDS)
+    assert {context.candidate_id for context in contexts} == set(source_candidate_ids)
     assert len(entities) == 36
     assert metadata["candidate_manifest"]["candidate_ids"] == list(CANONICAL_CANDIDATE_IDS)
     assert source_before == {

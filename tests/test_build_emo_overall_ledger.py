@@ -124,3 +124,39 @@ def test_hashed_inputs_reject_hash_mismatch(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="hash mismatch"):
         load_hashed_inputs(manifest)
+
+
+def test_goal_requires_more_than_one_ready_current_overall(tmp_path) -> None:
+    row = {
+        "candidate_id": "candidate",
+        "title": "Candidate",
+        "scope_status": "IN_SCOPE",
+        "origins": ["fixture"],
+        "source_candidate_ids": ["candidate"],
+        "e5": 90.0,
+        "e5_status": "READY",
+        "e5_version": "fixture",
+        "market": 90.0,
+        "market_status": "READY",
+        "market_version": "absolute-v1",
+        "public_opportunity": 90.0,
+        "opportunity_status": "READY",
+        "opportunity_version": "fixture",
+        "overall_status": "READY_PROVISIONAL",
+        "current_overall": 90.0,
+        "bridge_overall": None,
+    }
+    ledger = {
+        "seed_count": 1,
+        "summary": {"ready_current_overall": 1, "legacy_m_bridge_overall": 0},
+        "rows": [row],
+    }
+    one_output = tmp_path / "one"
+    publish_ledger(one_output, ledger, {})
+    assert json.loads((one_output / "metadata.json").read_text())["overall_goal_met"] is False
+
+    ledger["summary"]["ready_current_overall"] = 2
+    ledger["rows"].append(row | {"candidate_id": "candidate-2", "title": "Candidate 2"})
+    two_output = tmp_path / "two"
+    publish_ledger(two_output, ledger, {})
+    assert json.loads((two_output / "metadata.json").read_text())["overall_goal_met"] is True

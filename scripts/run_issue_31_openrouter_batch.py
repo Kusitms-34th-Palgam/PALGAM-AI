@@ -35,6 +35,12 @@ CANONICAL_CANDIDATE_IDS = (
 METADATA_NAME = "immutable-run-metadata.json"
 
 
+def canonical_candidate_id(candidate_id: str) -> str:
+    """Map preserved source IDs to the manifest's stable slug vocabulary."""
+
+    return "-".join(candidate_id.strip().lower().split())
+
+
 def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -93,7 +99,7 @@ def _validate_existing_artifacts(output_run: Path, selected_ids: set[str]) -> No
             candidates.append(payload["candidate_id"])
         if isinstance(payload, dict) and isinstance(payload.get("seeds"), list):
             candidates.extend(item.get("candidate_id") for item in payload["seeds"] if isinstance(item, dict))
-        if any(candidate not in selected_ids for candidate in candidates):
+        if any(canonical_candidate_id(candidate) not in selected_ids for candidate in candidates):
             raise ValueError(f"output artifact contains candidate outside manifest: {path}")
 
 
@@ -114,12 +120,14 @@ def prepare_run(
     manifest = load_candidate_manifest(candidate_manifest)
     contexts = load_stored_contexts(source_run)
     selected_ids = set(manifest["candidate_ids"])
-    context_ids = {context.candidate_id for context in contexts}
+    context_ids = {canonical_candidate_id(context.candidate_id) for context in contexts}
     unresolved = selected_ids - context_ids
     if unresolved:
         raise ValueError(f"manifest candidates have no resolved stored contexts: {sorted(unresolved)}")
-    selected_contexts = tuple(context for context in contexts if context.candidate_id in selected_ids)
-    if {context.candidate_id for context in selected_contexts} != selected_ids:
+    selected_contexts = tuple(
+        context for context in contexts if canonical_candidate_id(context.candidate_id) in selected_ids
+    )
+    if {canonical_candidate_id(context.candidate_id) for context in selected_contexts} != selected_ids:
         raise ValueError("selected contexts do not exactly equal candidate manifest")
     metadata = _metadata(source_run, manifest, provider, model, run_version)
     if mode == "create":
