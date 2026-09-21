@@ -226,7 +226,7 @@ def bounded_identity_context(
 
 
 def adjudicate_stored_contexts(
-    run: Path,
+    source_run: Path,
     contexts: tuple[StoredEvidenceContext, ...],
     entities: dict[str, dict],
     model: AnalysisModel,
@@ -235,10 +235,12 @@ def adjudicate_stored_contexts(
     checkpoint_namespace: str | None = None,
     workers: int = 1,
     allow_deterministic_fallback: bool = True,
+    output_run: Path | None = None,
 ) -> tuple[dict, ...]:
-    """Resume model calls from per-context checkpoints and fail closed per source."""
+    """Read originals from ``source_run`` and write checkpoints only to ``output_run``."""
 
-    checkpoint_dir = run / "issue-31-llm-checkpoints"
+    output_run = output_run or source_run
+    checkpoint_dir = output_run / "issue-31-llm-checkpoints"
     if checkpoint_namespace:
         safe_namespace = re.sub(r"[^0-9A-Za-z._-]+", "-", checkpoint_namespace).strip("-")
         if not safe_namespace:
@@ -258,7 +260,7 @@ def adjudicate_stored_contexts(
     def adjudicate_and_checkpoint(item: tuple[int, StoredEvidenceContext, Path]) -> tuple[str, dict]:
         position, context, checkpoint = item
         result = _adjudicate_one(
-            run,
+            source_run,
             context,
             entities[context.candidate_id],
             model,
@@ -324,9 +326,7 @@ def _adjudicate_one(
         proposed_items = json.loads(raw).get("judgments", [])
     except (AttributeError, json.JSONDecodeError):
         proposed_items = []
-    validated_identities = {
-        (item.axis.value, item.stance.value, item.quote) for item in validation.accepted
-    }
+    validated_identities = {(item.axis.value, item.stance.value, item.quote) for item in validation.accepted}
     validation_rejections = [
         {key: item.get(key) for key in ("axis", "stance", "quote")}
         for item in proposed_items
@@ -391,11 +391,13 @@ def _adjudicate_one(
     )
 
 
-def build_issue_31_report(run: Path, contexts: tuple[StoredEvidenceContext, ...], results: tuple[dict, ...]) -> dict:
+def build_issue_31_report(
+    source_run: Path, contexts: tuple[StoredEvidenceContext, ...], results: tuple[dict, ...]
+) -> dict:
     """Build the Issue #31-only seed list and five-axis customer evidence artifact."""
 
-    entities_payload = _load_json(run / "entities.json")
-    related_payload = _related_payload(run, {item["id"]: item for item in entities_payload["entities"]})
+    entities_payload = _load_json(source_run / "entities.json")
+    related_payload = _related_payload(source_run, {item["id"]: item for item in entities_payload["entities"]})
     contexts_by_seed: dict[str, list[StoredEvidenceContext]] = defaultdict(list)
     results_by_seed: dict[str, list[dict]] = defaultdict(list)
     for context in contexts:
@@ -409,17 +411,17 @@ def build_issue_31_report(run: Path, contexts: tuple[StoredEvidenceContext, ...]
         candidate_id = entity["id"]
         seed_results = results_by_seed[candidate_id]
         verified = [
-            judgment | _judgment_provenance(result, run)
+            judgment | _judgment_provenance(result, source_run)
             for result in seed_results
             for judgment in result["judgments"]
             if _passes_axis_semantics(
                 judgment["axis"],
                 judgment["stance"],
                 judgment["quote"],
-                document_text=_load_json(run / result["document_path"])["text"],
+                document_text=_load_json(source_run / result["document_path"])["text"],
             )
         ]
-        scoring_evidence = tuple(_scoring_evidence(item, run) for item in verified)
+        scoring_evidence = tuple(_scoring_evidence(item, source_run) for item in verified)
         score = score_candidate(scoring_evidence)
         normalized_axis_scores = {
             "Pain": score.pain,
@@ -473,7 +475,7 @@ def build_issue_31_report(run: Path, contexts: tuple[StoredEvidenceContext, ...]
     model_verified_proposals = sum(len(result["judgments"]) for result in results)
     return {
         "schema": "palgam_ai.issue_31_customer_evidence.v2",
-        "source_run": str(run),
+        "source_run": str(source_run),
         "scope": "seed list and five customer-evidence axes only; no market, LG, overall score, or BE write",
         "summary": {
             "seeds": len(seed_reports),
@@ -490,11 +492,11 @@ def build_issue_31_report(run: Path, contexts: tuple[StoredEvidenceContext, ...]
     }
 
 
-def write_issue_31_artifacts(run: Path, report: dict, *, suffix: str = "") -> tuple[Path, Path]:
+def write_issue_31_artifacts(output_run: Path, report: dict, *, suffix: str = "") -> tuple[Path, Path]:
     safe_suffix = re.sub(r"[^0-9A-Za-z._-]+", "-", suffix).strip("-")
     filename_suffix = f"-{safe_suffix}" if safe_suffix else ""
-    json_path = run / f"issue-31-customer-evidence{filename_suffix}.json"
-    markdown_path = run / f"issue-31-customer-evidence{filename_suffix}.md"
+    json_path = output_run / f"issue-31-customer-evidence{filename_suffix}.json"
+    markdown_path = output_run / f"issue-31-customer-evidence{filename_suffix}.md"
     _write_json_append_only(json_path, report)
     lines = [
         "# Issue #31 시드별 고객 근거 점수",
@@ -562,9 +564,7 @@ def write_issue_31_artifacts(run: Path, report: dict, *, suffix: str = "") -> tu
         if seed["strict_validation_failures"]:
             lines.extend(["", "엄격 검증 제외:", ""])
             for failure in seed["strict_validation_failures"]:
-                lines.append(
-                    f"- `{failure['axis']}` {failure['reason']} ({failure['context_id']})"
-                )
+                lines.append(f"- `{failure['axis']}` {failure['reason']} ({failure['context_id']})")
     _write_text_append_only(markdown_path, "\n".join(lines) + "\n")
     return json_path, markdown_path
 
@@ -858,8 +858,7 @@ def _axis_report(
     groups = {
         item["source_group"]
         for item in support
-        if item["source_role"] == "third_party"
-        and item["disclosure"] != "disclosed_sponsored"
+        if item["source_role"] == "third_party" and item["disclosure"] != "disclosed_sponsored"
     }
     if not support and not counter:
         status = "UNASSESSED"

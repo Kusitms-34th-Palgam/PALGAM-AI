@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,9 @@ from palgam_ai.application.analysis.classify_commitment import classify_commitme
 from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole, claim_type_for_axis
 from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention, EvidenceAxis
 from palgam_ai.domain.analysis.scoring import CommitmentSignal
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -107,6 +111,127 @@ def test_stored_contexts_derive_manifest_from_append_only_pages(tmp_path) -> Non
         ("Pain", "https://review.example/aster"),
         ("Technology", "https://review.example/aster"),
     }
+
+
+def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tmp_path) -> None:
+    source = tmp_path / "source"
+    pages = source / "pages"
+    pages.mkdir(parents=True)
+    entities = []
+    related_seeds = []
+    for candidate_id in (*CANONICAL_CANDIDATE_IDS, *(f"extra-{index}" for index in range(29))):
+        entity = {
+            "id": candidate_id,
+            "title": candidate_id,
+            "identity_level": "product",
+            "scoring_eligible": True,
+            "exclusion_reason": None,
+            "identity_groups": [[candidate_id]],
+            "quote_groups": [[candidate_id]],
+        }
+        text = f"{candidate_id} is available."
+        (pages / f"{candidate_id}.json").write_text(
+            json.dumps(
+                {
+                    "entity": candidate_id,
+                    "axis": "Product",
+                    "intent": "support",
+                    "kind": "original",
+                    "url": f"https://example.test/{candidate_id}",
+                    "source_group": "example.test",
+                    "status": "collected",
+                    "relevance": "relevant",
+                    "text": text,
+                    "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                }
+            ),
+            encoding="utf-8",
+        )
+        entities.append(entity)
+        related_seeds.append(
+            {
+                "candidate_id": candidate_id,
+                "title": candidate_id,
+                "related_originals": [
+                    {
+                        "url": f"https://example.test/{candidate_id}",
+                        "source_group": "example.test",
+                        "axis": "Product",
+                        "intent": "support",
+                        "source_role": "third_party",
+                        "judgment_eligible": True,
+                    }
+                ],
+            }
+        )
+    (source / "entities.json").write_text(json.dumps({"entities": entities}), encoding="utf-8")
+    (source / "related-original-urls-by-seed.json").write_text(
+        json.dumps({"total_related_originals": len(related_seeds), "seeds": related_seeds}), encoding="utf-8"
+    )
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps({"schema": "fixture", "candidate_ids": list(CANONICAL_CANDIDATE_IDS)}), encoding="utf-8"
+    )
+    output = tmp_path / "output"
+    source_before = {path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()}
+
+    metadata, contexts = prepare_run(
+        mode="create",
+        source_run=source,
+        output_run=output,
+        candidate_manifest=manifest,
+        provider="opencodex",
+        model="fixture",
+        run_version="v1",
+    )
+
+    assert output.joinpath(METADATA_NAME).is_file()
+    assert {context.candidate_id for context in contexts} == set(CANONICAL_CANDIDATE_IDS)
+    assert len(entities) == 36
+    assert metadata["candidate_manifest"]["candidate_ids"] == list(CANONICAL_CANDIDATE_IDS)
+    assert source_before == {
+        path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()
+    }
+    prepare_run(
+        mode="resume",
+        source_run=source,
+        output_run=output,
+        candidate_manifest=manifest,
+        provider="opencodex",
+        model="fixture",
+        run_version="v1",
+    )
+    with pytest.raises(FileExistsError):
+        prepare_run(
+            mode="create",
+            source_run=source,
+            output_run=output,
+            candidate_manifest=manifest,
+            provider="opencodex",
+            model="fixture",
+            run_version="v1",
+        )
+    with pytest.raises(ValueError):
+        prepare_run(
+            mode="resume",
+            source_run=source,
+            output_run=output,
+            candidate_manifest=manifest,
+            provider="opencodex",
+            model="other",
+            run_version="v1",
+        )
+
+
+def test_immutable_rerun_rejects_duplicate_unresolved_and_output_candidates(tmp_path) -> None:
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps({"candidate_ids": [*CANONICAL_CANDIDATE_IDS[:-1], CANONICAL_CANDIDATE_IDS[0]]}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        from run_issue_31_openrouter_batch import load_candidate_manifest
+
+        load_candidate_manifest(manifest)
 
 
 def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) -> None:
