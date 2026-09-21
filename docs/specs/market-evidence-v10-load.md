@@ -62,6 +62,12 @@ retrieval은 별도 관측이다. SQL은 모든 child insert 뒤 `assert_block_d
 {"roborock-saros-z70": "123"}
 ```
 
+V10+V11 loader mapping의 `block_id`는 양의 JSON 정수 또는 선행 0이 없는 양의
+digit string이며, 생성 전에 canonical digit string으로 정규화된다. V10 row의
+`block_id`는 이 mapping과 반드시 같아야 한다. detail, V10, LG, mapping은 모두
+비어 있지 않은 동일한 후보 집합을 각각 한 번씩 가져야 하며, 누락·추가·중복은
+적재 전에 실패한다.
+
 생성된 JSON은 BE의 적재 절차 직전에도 `validate_load_input()`으로 검증한다. 이는
 AI 쪽의 사전 차단 장치이며, BE 적재 트랜잭션은 `COMPLETE` 또는 `PARTIAL` 행을
 반영하기 직전에 `assert_block_market_research_complete()`를 계속 호출해야 한다.
@@ -89,6 +95,21 @@ AI 쪽의 사전 차단 장치이며, BE 적재 트랜잭션은 `COMPLETE` 또�
   사유를 유지한다.
 - `FAILED`: 수집된 시장 관측이 없어 숫자·점수·인용을 만들 수 없다.
 - `UNRESOLVED`는 `mapping_level`/`scope_type`이며, 연구 상태와 혼용하지 않는다.
+
+## V11 provenance 사전 검증
+
+관측 회사와 competitor slot은 후보 안에서 중복될 수 없다. AI `kind`의 lowercase
+`product`/`technology`는 BE `PRODUCT`/`TECHNOLOGY`로 변환한다. 내부 검토 항목은
+정확히 `{type, status, note}` 객체이며 현재 domain enum의 type/status와 null 또는
+비어 있지 않은 note를 사용한다.
+
+`UNKNOWN`은 gap/O 모두 null이고 관측은 CONFIRMED 또는 UNKNOWN일 수 있다.
+`PROVISIONAL_GAP`은 gap/O가 100이고, 모든 관측이 CONFIRMED이며 LG는 false,
+competitor slot 1–4는 각각 true여야 한다. `CONFIRMED`도 모든 관측이 CONFIRMED이고
+slot 1–4를 정확히 가져야 하며, gap은 0, O는 LG true가 하나라도 있으면 0, 아니면
+true competitor 수의 25배다. overall이 있으면 READY 상태의 E5/M/O 평균을 소수 둘째
+자리로 반올림한 값과 같아야 하며, READY는 네 값을 모두 가져야 하고 PARTIAL은
+overall을 가질 수 없다.
 
 V10에 없는 기존 V9 스냅샷은 이 입력으로 채우지 않는다. 원본 데이터나 M 산식이
 변경되면 이 변환 결과를 재생성할 수 있지만, 기존 결과를 제자리에서 덮어쓰지 않는다.

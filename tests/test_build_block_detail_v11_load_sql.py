@@ -167,7 +167,7 @@ def test_unknown_preserves_null_and_missing_mapping_fails() -> None:
     assert row["parent"]["lg_opportunity_score"] is None
     broken = mapping()
     del broken["candidate"]
-    with pytest.raises(LoadBundleValidationError, match="explicit numeric block_id"):
+    with pytest.raises(LoadBundleValidationError, match="sets must agree"):
         assemble_bundle(detail(), v10(), lg(), broken)
 
 
@@ -184,3 +184,96 @@ def test_rollback_and_invalid_v10_are_rejected() -> None:
     broken["schema"] = "wrong"
     with pytest.raises(MarketLoadValidationError):
         assemble_bundle(detail(), broken, lg(), mapping())
+
+
+@pytest.mark.parametrize("block_id", [101, "101"])
+def test_mapping_accepts_positive_int_or_canonical_digit_string(block_id: int | str) -> None:
+    configured = mapping()
+    configured["candidate"]["block_id"] = block_id
+    assert assemble_bundle(detail(), v10(), lg(), configured)[0]["block_id"] == "101"
+
+
+@pytest.mark.parametrize("block_id", [True, 0, -1, "01", "0", "-1"])
+def test_mapping_rejects_noncanonical_block_ids(block_id: object) -> None:
+    configured = mapping()
+    configured["candidate"]["block_id"] = block_id
+    with pytest.raises(LoadBundleValidationError, match="canonical"):
+        assemble_bundle(detail(), v10(), lg(), configured)
+
+
+def test_rejects_candidate_set_duplicates_and_v10_block_mismatch() -> None:
+    duplicate = detail()
+    duplicate["rows"].append(copy.deepcopy(duplicate["rows"][0]))
+    with pytest.raises(LoadBundleValidationError, match="unique"):
+        assemble_bundle(duplicate, v10(), lg(), mapping())
+    extra = lg()
+    extra["rows"].append({**copy.deepcopy(extra["rows"][0]), "candidate_id": "extra"})
+    with pytest.raises(LoadBundleValidationError, match="sets must agree"):
+        assemble_bundle(detail(), v10(), extra, mapping())
+    mismatched = v10()
+    mismatched["rows"][0]["block_id"] = 102
+    with pytest.raises(LoadBundleValidationError, match="must match"):
+        assemble_bundle(detail(), mismatched, lg(), mapping())
+
+
+def test_normalizes_ai_kind_and_rejects_duplicate_companies_and_checks() -> None:
+    reviewed = lg()
+    reviewed["rows"][0]["observations"][0]["kind"] = "product"
+    assert assemble_bundle(detail(), v10(), reviewed, mapping())[0]["observations"][0]["kind"] == "PRODUCT"
+    reviewed["rows"][0]["observations"].append(copy.deepcopy(reviewed["rows"][0]["observations"][0]))
+    with pytest.raises(LoadBundleValidationError, match="companies must be unique"):
+        assemble_bundle(detail(), v10(), reviewed, mapping())
+    reviewed = lg()
+    reviewed["rows"][0]["internal_checks"] = [{"type": "TARGET_CUSTOMER", "status": "HOLD", "note": None}]
+    assert assemble_bundle(detail(), v10(), reviewed, mapping())
+    reviewed["rows"][0]["internal_checks"][0]["status"] = "BAD"
+    with pytest.raises(LoadBundleValidationError, match="invalid internal"):
+        assemble_bundle(detail(), v10(), reviewed, mapping())
+
+
+def test_scored_gap_semantics_and_parent_arithmetic_are_enforced() -> None:
+    reviewed = lg()
+    reviewed["rows"][0]["gap_status"] = "PROVISIONAL_GAP"
+    reviewed["rows"][0]["observations"][0].update(
+        {"status": "CONFIRMED", "capability_match": False, "quote": "Evidence.", "document_sha256": "a" * 64}
+    )
+    configured = mapping()
+    for slot in range(1, 5):
+        company = f"competitor-{slot}"
+        configured["candidate"]["companies"][company] = {"role": "COMPETITOR", "slot": slot}
+        reviewed["rows"][0]["observations"].append(
+            {**copy.deepcopy(reviewed["rows"][0]["observations"][0]), "company": company, "capability_match": True}
+        )
+    candidate = detail()
+    candidate["rows"][0]["parent"].update({"competition_gap_score": 100, "lg_opportunity_score": 100})
+    assert assemble_bundle(candidate, v10(), reviewed, configured)
+    reviewed["rows"][0]["observations"][-1]["company"] = "competitor-3"
+    with pytest.raises(LoadBundleValidationError, match="unique|slots"):
+        assemble_bundle(candidate, v10(), reviewed, configured)
+
+    reviewed["rows"][0]["observations"][-1]["company"] = "competitor-4"
+    reviewed["rows"][0]["gap_status"] = "CONFIRMED"
+    candidate["rows"][0]["parent"].update({"competition_gap_score": 0, "lg_opportunity_score": 100})
+    assert assemble_bundle(candidate, v10(), reviewed, configured)
+    candidate["rows"][0]["parent"]["lg_opportunity_score"] = 75
+    with pytest.raises(LoadBundleValidationError, match="disagrees"):
+        assemble_bundle(candidate, v10(), reviewed, configured)
+
+    ready = detail()
+    ready["rows"][0]["parent"].update(
+        {
+            "status": "READY",
+            "customer_evidence_score": 10,
+            "market_score": 20,
+            "lg_opportunity_score": 30,
+            "overall_score": 20,
+        }
+    )
+    with pytest.raises(LoadBundleValidationError, match="UNKNOWN"):
+        assemble_bundle(ready, v10(), lg(), mapping())
+
+
+def test_sql_rejects_nonfinite_values_and_checks_exact_v11_signature() -> None:
+    with pytest.raises(LoadBundleValidationError, match="finite"):
+        render_sql([{**assembled()[0], "parent": {**assembled()[0]["parent"], "market_score": float("nan")}}])
+    assert "verify_block_detail_snapshot_input_bundle(bigint,character,character)" in render_sql(assembled())

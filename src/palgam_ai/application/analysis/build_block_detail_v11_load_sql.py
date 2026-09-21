@@ -11,11 +11,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from collections.abc import Mapping
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
 from palgam_ai.application.analysis.build_block_market_v10_load import validate_load_input
+from palgam_ai.domain.analysis.lg_opportunity import InternalCheckStatus, InternalCheckType
 
 
 class LoadBundleValidationError(ValueError):
@@ -86,7 +89,10 @@ V10_FIELDS = (
 
 
 def _canonical(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    try:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except ValueError as error:
+        raise LoadBundleValidationError("canonical JSON values must be finite") from error
 
 
 def _hash(value: Any) -> str:
@@ -98,6 +104,8 @@ def _q(value: Any) -> str:
         return "NULL"
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
+    if isinstance(value, float) and not math.isfinite(value):
+        raise LoadBundleValidationError("SQL values must be finite")
     if isinstance(value, int | float):
         return str(value)
     return "'" + str(value).replace("'", "''") + "'"
@@ -114,14 +122,22 @@ def _read(path: Path) -> Mapping[str, Any]:
     return value
 
 
-def _mapping(mapping: Mapping[str, Any], candidate_id: str) -> Mapping[str, Any]:
+def _block_id(value: Any, candidate_id: str) -> str:
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return str(value)
+    if isinstance(value, str) and value.isdigit() and int(value) > 0 and str(int(value)) == value:
+        return value
+    raise LoadBundleValidationError(f"{candidate_id}: explicit positive canonical numeric block_id mapping is required")
+
+
+def _mapping(mapping: Mapping[str, Any], candidate_id: str) -> dict[str, Any]:
     row = mapping.get(candidate_id)
-    if not isinstance(row, Mapping) or not isinstance(row.get("block_id"), str) or not row["block_id"].isdigit():
-        raise LoadBundleValidationError(f"{candidate_id}: explicit numeric block_id mapping is required")
+    if not isinstance(row, Mapping):
+        raise LoadBundleValidationError(f"{candidate_id}: explicit positive canonical numeric block_id mapping is required")
     companies = row.get("companies")
     if not isinstance(companies, Mapping):
         raise LoadBundleValidationError(f"{candidate_id}: configured LG/competitor company mapping is required")
-    return row
+    return {**row, "block_id": _block_id(row.get("block_id"), candidate_id)}
 
 
 def _v10_parent(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -147,7 +163,7 @@ def _v10_parent(row: Mapping[str, Any]) -> dict[str, Any]:
         "current_size_missing_reason": missing.get("CURRENT_SIZE"),
         "recent_growth_missing_reason": missing.get("RECENT_GROWTH"),
         "forecast_cagr_missing_reason": missing.get("FORECAST_CAGR"),
-        "historical_cagr_period_years": None,
+        "historical_cagr_period_years": values.get("historical_cagr_period_years"),
         "market_source_name": first.get("publisher"),
         "market_source_url": first.get("source_url"),
         "current_size_year": values["current_year"],
@@ -156,6 +172,7 @@ def _v10_parent(row: Mapping[str, Any]) -> dict[str, Any]:
         "historical_cagr": values["historical_cagr"],
         "historical_cagr_note": missing.get("HISTORICAL_CAGR"),
         "recent_growth": values["recent_growth"],
+        "recent_growth_period": values.get("recent_growth_period"),
         "forecast_cagr": values["forecast_cagr"],
         "market_score": row["market_score"],
     }
@@ -177,6 +194,64 @@ def _observation_id(candidate_id: str, item: Mapping[str, Any], role: str, slot:
     return "lgobs-" + _hash(identity)[:48]
 
 
+def _candidate_rows(rows: Any, label: str) -> dict[str, Mapping[str, Any]]:
+    if not isinstance(rows, list) or not rows:
+        raise LoadBundleValidationError(f"{label} rows must be a nonempty list")
+    result: dict[str, Mapping[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping) or not isinstance(row.get("candidate_id"), str) or not row["candidate_id"]:
+            raise LoadBundleValidationError(f"{label} rows require candidate_id")
+        candidate_id = row["candidate_id"]
+        if candidate_id in result:
+            raise LoadBundleValidationError(f"{label} candidate IDs must be unique")
+        result[candidate_id] = row
+    return result
+
+
+def _scored_observations(candidate_id: str, gap: str, parent: Mapping[str, Any], observations: list[dict[str, Any]]) -> None:
+    if gap == "UNKNOWN":
+        if parent["competition_gap_score"] is not None or parent["lg_opportunity_score"] is not None:
+            raise LoadBundleValidationError(f"{candidate_id}: UNKNOWN must preserve null gap and opportunity scores")
+        return
+    lg_items = [item for item in observations if item["source_role"] == "LG"]
+    competitors = [item for item in observations if item["source_role"] == "COMPETITOR"]
+    if not lg_items or any(item["status"] != "CONFIRMED" for item in observations):
+        raise LoadBundleValidationError(f"{candidate_id}: scored gap states require only CONFIRMED provenance")
+    slots = [item["competitor_slot"] for item in competitors]
+    if sorted(slots) != [1, 2, 3, 4]:
+        raise LoadBundleValidationError(f"{candidate_id}: scored gap states require exactly competitor slots 1 through 4")
+    if gap == "PROVISIONAL_GAP":
+        if (parent["competition_gap_score"], parent["lg_opportunity_score"]) != (100, 100):
+            raise LoadBundleValidationError(f"{candidate_id}: gap status does not match V11 score truth table")
+        if any(item["capability_match"] is not False for item in lg_items) or any(
+            item["capability_match"] is not True for item in competitors
+        ):
+            raise LoadBundleValidationError(f"{candidate_id}: PROVISIONAL_GAP requires LG false and competitors true")
+        return
+    if parent["competition_gap_score"] != 0:
+        raise LoadBundleValidationError(f"{candidate_id}: CONFIRMED requires zero competition gap")
+    expected = 0 if any(item["capability_match"] is True for item in lg_items) else 25 * sum(
+        item["capability_match"] is True for item in competitors
+    )
+    if parent["lg_opportunity_score"] != expected:
+        raise LoadBundleValidationError(f"{candidate_id}: CONFIRMED opportunity score disagrees with provenance")
+
+
+def _validate_parent(candidate_id: str, parent: Mapping[str, Any]) -> None:
+    scores = (parent["customer_evidence_score"], parent["market_score"], parent["lg_opportunity_score"])
+    overall = parent["overall_score"]
+    if any(value is not None and (isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value)) for value in (*scores, overall)):
+        raise LoadBundleValidationError(f"{candidate_id}: scores must be finite numbers or null")
+    if overall is not None:
+        if parent["status"] != "READY" or any(value is None for value in scores):
+            raise LoadBundleValidationError(f"{candidate_id}: overall requires READY and E5, M, O")
+        expected = (sum(Decimal(str(value)) for value in scores) / Decimal(3)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        if Decimal(str(overall)) != expected:
+            raise LoadBundleValidationError(f"{candidate_id}: overall must equal rounded mean(E5, M, O)")
+    elif parent["status"] == "READY":
+        raise LoadBundleValidationError(f"{candidate_id}: READY requires E5, M, O, and overall")
+
+
 def assemble_bundle(
     detail: Mapping[str, Any], v10: Mapping[str, Any], lg: Mapping[str, Any], mapping: Mapping[str, Any]
 ) -> list[dict[str, Any]]:
@@ -184,16 +259,18 @@ def assemble_bundle(
     validate_load_input(v10)
     if detail.get("schema") != "palgam_ai.block_detail_load_bundle.v1":
         raise LoadBundleValidationError("unexpected detail bundle schema")
-    v10_rows = {str(row["candidate_id"]): row for row in v10["rows"]}
-    lg_rows = {str(row["candidate_id"]): row for row in lg.get("rows", []) if isinstance(row, Mapping)}
+    detail_rows = _candidate_rows(detail.get("rows"), "detail")
+    v10_rows = _candidate_rows(v10.get("rows"), "V10")
+    lg_rows = _candidate_rows(lg.get("rows"), "LG")
+    mapping_ids = set(mapping)
+    candidate_ids = set(detail_rows)
+    if candidate_ids != set(v10_rows) or candidate_ids != set(lg_rows) or candidate_ids != mapping_ids:
+        raise LoadBundleValidationError("detail, V10, LG, and mapping candidate sets must agree exactly")
     output = []
-    for detail_row in detail.get("rows", []):
-        if not isinstance(detail_row, Mapping) or not isinstance(detail_row.get("candidate_id"), str):
-            raise LoadBundleValidationError("detail rows require candidate_id")
-        candidate_id = detail_row["candidate_id"]
-        if candidate_id not in v10_rows or candidate_id not in lg_rows:
-            raise LoadBundleValidationError(f"{candidate_id}: V10 and reviewed LG inputs are required")
+    for candidate_id, detail_row in detail_rows.items():
         configured = _mapping(mapping, candidate_id)
+        if _block_id(v10_rows[candidate_id].get("block_id"), candidate_id) != configured["block_id"]:
+            raise LoadBundleValidationError(f"{candidate_id}: V10 block_id must match explicit mapping")
         parent = detail_row.get("parent")
         if not isinstance(parent, Mapping):
             raise LoadBundleValidationError(f"{candidate_id}: parent is required")
@@ -207,14 +284,18 @@ def assemble_bundle(
         if gap not in {"UNKNOWN", "PROVISIONAL_GAP", "CONFIRMED"}:
             raise LoadBundleValidationError(f"{candidate_id}: invalid gap_status")
         merged["gap_status"] = gap
-        expected = {"UNKNOWN": (None, None), "PROVISIONAL_GAP": (100, 100)}.get(gap)
-        if expected and (merged["competition_gap_score"], merged["lg_opportunity_score"]) != expected:
-            raise LoadBundleValidationError(f"{candidate_id}: gap status does not match V11 score truth table")
         observations = []
-        for item in lg_row.get("observations", []):
+        raw_observations = lg_row.get("observations")
+        if not isinstance(raw_observations, list):
+            raise LoadBundleValidationError(f"{candidate_id}: observations must be a list")
+        companies: set[str] = set()
+        for item in raw_observations:
             if not isinstance(item, Mapping):
                 raise LoadBundleValidationError(f"{candidate_id}: observation must be an object")
             company = item.get("company")
+            if not isinstance(company, str) or not company or company in companies:
+                raise LoadBundleValidationError(f"{candidate_id}: observation companies must be unique")
+            companies.add(company)
             config = configured["companies"].get(company)
             if not isinstance(config, Mapping) or config.get("role") not in {"LG", "COMPETITOR"}:
                 raise LoadBundleValidationError(f"{candidate_id}: no explicit BE role mapping for {company!r}")
@@ -232,17 +313,36 @@ def assemble_bundle(
                 or not item.get("document_sha256")
             ):
                 raise LoadBundleValidationError(f"{candidate_id}: CONFIRMED provenance is incomplete")
+            if item.get("kind") not in {"product", "technology", "PRODUCT", "TECHNOLOGY"}:
+                raise LoadBundleValidationError(f"{candidate_id}: observation kind must be product or technology")
+            required = ("capability_taxonomy", "name", "url", "retrieved_at", "review_version")
+            if any(not isinstance(item.get(field), str) or not item[field].strip() for field in required):
+                raise LoadBundleValidationError(f"{candidate_id}: observation provenance is structurally incomplete")
             observations.append(
                 {
                     **item,
+                    "kind": str(item["kind"]).upper(),
                     "source_role": role,
                     "competitor_slot": slot,
                     "observation_id": _observation_id(candidate_id, item, role, slot),
                 }
             )
         checks = lg_row.get("internal_checks", [])
-        if len({check.get("type") for check in checks if isinstance(check, Mapping)}) != len(checks):
-            raise LoadBundleValidationError(f"{candidate_id}: internal check types must be unique")
+        if not isinstance(checks, list):
+            raise LoadBundleValidationError(f"{candidate_id}: internal_checks must be a list")
+        check_types: set[str] = set()
+        for check in checks:
+            if not isinstance(check, Mapping) or set(check) != {"type", "status", "note"}:
+                raise LoadBundleValidationError(f"{candidate_id}: internal checks require exactly type, status, note")
+            if check["type"] not in InternalCheckType or check["status"] not in InternalCheckStatus:
+                raise LoadBundleValidationError(f"{candidate_id}: invalid internal check type or status")
+            if check["type"] in check_types:
+                raise LoadBundleValidationError(f"{candidate_id}: internal check types must be unique")
+            check_types.add(check["type"])
+            if check["note"] is not None and (not isinstance(check["note"], str) or not check["note"].strip()):
+                raise LoadBundleValidationError(f"{candidate_id}: internal check note must be nonempty or null")
+        _scored_observations(candidate_id, gap, merged, observations)
+        _validate_parent(candidate_id, merged)
         output.append(
             {
                 "candidate_id": candidate_id,
