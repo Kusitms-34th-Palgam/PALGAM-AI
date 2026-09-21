@@ -193,6 +193,13 @@ def test_canonical_review_shape_uses_company_key_and_reviewed_opportunity() -> N
     assert combine_lg_reviews([reviewed])["reviews"] == reviewed["reviews"]
 
 
+def test_individual_review_artifact_can_be_combined() -> None:
+    reviewed = lg()["reviews"][0]
+    reviewed["schema"] = "palgam_ai.lg_opportunity_review.v1"
+
+    assert combine_lg_reviews([reviewed])["reviews"] == [reviewed]
+
+
 def test_reviewed_opportunity_rejects_detail_mismatch() -> None:
     reviewed = lg()
     candidate = detail()

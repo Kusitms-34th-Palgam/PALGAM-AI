@@ -202,7 +202,10 @@ def normalize_lg_reviews(payload: Mapping[str, Any]) -> dict[str, Mapping[str, A
     Canonical input is ``{"reviews": [<lg_opportunity_review.v1>, ...]}``.
     Legacy ``rows`` remains accepted only as a documented load projection.
     """
-    if isinstance(payload.get("reviews"), list):
+    if payload.get("schema") == "palgam_ai.lg_opportunity_review.v1":
+        reviews = [payload]
+        label = "LG review"
+    elif isinstance(payload.get("reviews"), list):
         reviews = payload["reviews"]
         label = "LG reviews"
     elif isinstance(payload.get("rows"), list):
