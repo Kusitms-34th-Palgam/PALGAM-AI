@@ -21,6 +21,40 @@ uv run python -m palgam_ai.application.analysis.build_block_market_v10_load \
   <block-market-v10-load-input.json>
 ```
 
+## V10+V11 통합 SQL bundle
+
+BE Flyway V11이 적용된 뒤에는 아래 생성기만 V9 상세 부모·E5 자식·V10 시장 인용·V11 LG provenance를
+하나의 불변 transaction으로 만든다. 운영 DB를 Python이 직접 실행하지 않으며, 이 저장소는 mapping을
+추정하거나 생성하지 않는다.
+
+```sh
+uv run python -m palgam_ai.application.analysis.build_block_detail_v11_load_sql \
+  <detail-bundle-v1.json> <block-market-v10-load-input.json> \
+  <reviewed-lg-provenance.json> <candidate-id-to-block-id.json> <load-v10-v11.sql>
+```
+
+`detail-bundle-v1`의 schema는 `palgam_ai.block_detail_load_bundle.v1`이며 각 row는 V9 parent의
+모든 컬럼과 선택 E5 axes/evidence/market series를 가진다. V10 파일은 기존
+`palgam_ai.block_market_v10_load_input.v1`이고 생성 직전에 `validate_load_input()`으로 재검증된다.
+LG 파일은 candidate별 `gap_status`, reviewed `observations`, `internal_checks`를 가진다. mapping은
+`{"candidate": {"block_id": "123", "companies": {"lg": {"role": "LG"},
+"competitor": {"role": "COMPETITOR", "slot": 1}}}}`처럼 **명시적** BE ID와 회사별 role/slot을
+가져야 한다. 누락된 mapping은 생성 자체가 실패한다.
+
+생성기는 formatting을 제외한 semantic input의 canonical JSON SHA-256을 `input_bundle_sha256`로,
+의도한 parent와 모든 children의 canonical JSON SHA-256을 `canonical_content_sha256`로 쓴다. 같은
+bundle은 DB 함수의 exact replay branch에서 insert하지 않고 parent hash와 child count를 확인한다. 같은
+identity의 다른 content는 insert 전 BE 함수가 실패시킨다. 새 identity만 advisory lock 안에서
+`max(version)+1`을 append한다. `--rollback`은 동일 SQL 끝을 `ROLLBACK`으로 만든다.
+
+V11 `UNKNOWN`은 gap/O를 NULL로 보존한다. `PROVISIONAL_GAP`은 정확히 gap/O=100이며 LG와 fixed
+competitor 4개가 CONFIRMED provenance여야 한다. AI review `CONFIRMED`/`UNKNOWN`은 그대로 BE status로
+전달하며 UNKNOWN capability match는 NULL이다. observation ID는 company, URL, document hash,
+retrieved_at, review version, configured role/slot을 canonicalize하므로 같은 document hash라도 나중
+retrieval은 별도 관측이다. SQL은 모든 child insert 뒤 `assert_block_detail_snapshot_complete()`,
+`assert_block_market_research_complete()`, `assert_block_lg_opportunity_provenance_complete()` 순으로
+호출하고 그 뒤에만 COMMIT/ROLLBACK한다. DDL이나 UPDATE/UPSERT를 생성하지 않는다.
+
 `candidate-id-to-block-id.json`은 다음처럼 후보 ID를 이미 존재하는 BE block ID에
 대응시키는 JSON 객체다.
 

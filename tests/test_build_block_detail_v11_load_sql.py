@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from palgam_ai.application.analysis.build_block_detail_v11_load_sql import (
+    LoadBundleValidationError,
+    assemble_bundle,
+    render_sql,
+)
+from palgam_ai.application.analysis.build_block_market_v10_load import MarketLoadValidationError
+
+
+def v10() -> dict:
+    return {
+        "schema": "palgam_ai.block_market_v10_load_input.v1",
+        "rows": [
+            {
+                "block_id": "101",
+                "candidate_id": "candidate",
+                "market_taxonomy": "Robots",
+                "mapping_level": "DIRECT",
+                "mapping_rationale": "Direct product market.",
+                "scope_type": "DIRECT",
+                "research_status": "COMPLETE",
+                "research_reason": "Complete.",
+                "geography": "Global",
+                "currency": "USD",
+                "unit": "USD_BILLION",
+                "market_score": None,
+                "score_status": "provisional_automated",
+                "values": {
+                    "previous_size": 1,
+                    "previous_year": 2024,
+                    "current_size": 2,
+                    "current_year": 2025,
+                    "recent_growth": 100,
+                    "historical_cagr": None,
+                    "forecast_cagr": 10,
+                    "missing_reasons": {"HISTORICAL_CAGR": "No three year period."},
+                },
+                "citations": [
+                    {
+                        "metric": metric,
+                        "publisher": "Publisher",
+                        "source_url": f"https://example.test/{metric}",
+                        "retrieved_at": "2026-09-21T00:00:00+00:00",
+                        "quote": "Reviewed source quote.",
+                    }
+                    for metric in ("SCOPE_MAPPING", "PREVIOUS_SIZE", "CURRENT_SIZE", "RECENT_GROWTH", "FORECAST_CAGR")
+                ],
+            }
+        ],
+    }
+
+
+def detail() -> dict:
+    parent = {
+        key: None
+        for key in (
+            "status_reason",
+            "overall_score",
+            "overall_summary",
+            "customer_evidence_score",
+            "market_score",
+            "market_size_relative_score",
+            "recent_growth_relative_score",
+            "forecast_growth_relative_score",
+            "fit_score",
+            "competition_gap_score",
+            "lg_opportunity_score",
+            "technology_fit_score",
+            "customer_channel_fit_score",
+            "portfolio_fit_score",
+            "market_name",
+            "market_scope",
+            "current_size_year",
+            "current_size_value",
+            "current_size_unit",
+            "historical_cagr",
+            "historical_cagr_note",
+            "recent_growth",
+            "recent_growth_period",
+            "forecast_cagr",
+            "market_source_name",
+            "market_source_url",
+            "judgment",
+            "business",
+            "customer_task",
+            "product_gap",
+            "competitor_activity",
+        )
+    }
+    parent.update(
+        {
+            "formula_version": "v11",
+            "dataset_version": "fixture",
+            "status": "PARTIAL",
+            "channels": [],
+            "related_products": [],
+            "related_technologies": [],
+            "internal_checks": {},
+            "analyzed_at": "2026-09-21T00:00:00+00:00",
+        }
+    )
+    return {
+        "schema": "palgam_ai.block_detail_load_bundle.v1",
+        "rows": [
+            {
+                "candidate_id": "candidate",
+                "parent": parent,
+                "customer_axes": [],
+                "customer_evidence": [],
+                "market_series": [],
+            }
+        ],
+    }
+
+
+def lg(status: str = "UNKNOWN") -> dict:
+    item = {
+        "company": "lg",
+        "capability_taxonomy": "robotics",
+        "kind": "PRODUCT",
+        "name": "LG item",
+        "status": status,
+        "capability_match": None,
+        "url": "https://example.test/lg",
+        "retrieved_at": "2026-09-21T00:00:00+00:00",
+        "document_sha256": None,
+        "review_version": "r1",
+        "quote": None,
+    }
+    return {
+        "rows": [{"candidate_id": "candidate", "gap_status": "UNKNOWN", "observations": [item], "internal_checks": []}]
+    }
+
+
+def mapping() -> dict:
+    return {"candidate": {"block_id": "101", "companies": {"lg": {"role": "LG"}}}}
+
+
+def assembled() -> list[dict]:
+    return assemble_bundle(detail(), v10(), lg(), mapping())
+
+
+def test_sql_is_stable_and_contains_required_control_flow() -> None:
+    rows = assembled()
+    sql = render_sql(rows)
+    assert sql == render_sql(copy.deepcopy(rows))
+    assert "verify_block_detail_snapshot_input_bundle" in sql
+    assert "coalesce(max(version), 0) + 1" in sql
+    assert "exact replay content mismatch" in sql
+    assert (
+        sql.index("assert_block_detail_snapshot_complete")
+        < sql.index("assert_block_market_research_complete")
+        < sql.index("assert_block_lg_opportunity_provenance_complete")
+        < sql.index("COMMIT;")
+    )
+    assert "ON CONFLICT" not in sql and "UPDATE " not in sql and "CREATE " not in sql and "ALTER " not in sql
+
+
+def test_unknown_preserves_null_and_missing_mapping_fails() -> None:
+    row = assembled()[0]
+    assert row["parent"]["competition_gap_score"] is None
+    assert row["parent"]["lg_opportunity_score"] is None
+    broken = mapping()
+    del broken["candidate"]
+    with pytest.raises(LoadBundleValidationError, match="explicit numeric block_id"):
+        assemble_bundle(detail(), v10(), lg(), broken)
+
+
+def test_observation_identity_includes_retrieval_time() -> None:
+    first = assembled()[0]["observations"][0]["observation_id"]
+    later = lg()
+    later["rows"][0]["observations"][0]["retrieved_at"] = "2026-09-22T00:00:00+00:00"
+    assert first != assemble_bundle(detail(), v10(), later, mapping())[0]["observations"][0]["observation_id"]
+
+
+def test_rollback_and_invalid_v10_are_rejected() -> None:
+    assert render_sql(assembled(), rollback=True).endswith("ROLLBACK;\n")
+    broken = v10()
+    broken["schema"] = "wrong"
+    with pytest.raises(MarketLoadValidationError):
+        assemble_bundle(detail(), broken, lg(), mapping())
