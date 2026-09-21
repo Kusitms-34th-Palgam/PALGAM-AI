@@ -34,6 +34,20 @@ def test_candidate_requires_a_product_or_model_and_keeps_discovery_as_same_platf
     assert candidate.mentions[0].observation_sha256 == "fixture-hash"
 
 
+def test_candidate_rejects_seasonal_or_yearly_brand_headlines_without_a_model() -> None:
+    candidates = extract_candidates((_observation("IKEA Fall 2026 storage trends for small homes."),))
+
+    assert candidates == ()
+
+
+def test_candidate_rejects_brand_words_embedded_in_a_venue_name() -> None:
+    candidates = extract_candidates(
+        (_observation("Chinese ear cleaning at Toy Apple Beauty Salon uses tools for earwax removal."),)
+    )
+
+    assert candidates == ()
+
+
 def test_axis_budget_interleaves_candidates_instead_of_exhausting_one_candidate_first() -> None:
     candidates = (
         CandidateEntity("a", "A", "Model", ("청소",), (CandidateMention("a", "url", "quote", None),)),

@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "name": "english_alias_for_korean_category",
+      "candidate_id": "fixture-cap-care",
+      "brand": "Aster",
+      "product": "Cap Care",
+      "identity_groups": [["모자", "hat", "cap"], ["관리", "care", "clean"]],
+      "document": "Aster Cap Care review. Hats collect moisture and odors, making cleaning a recurring hassle.",
+      "axis": "Pain",
+      "stance": "support",
+      "quote": "Hats collect moisture and odors, making cleaning a recurring hassle.",
+      "expected": "accepted"
+    },
+    {
+      "name": "identity_in_adjacent_sentence",
+      "candidate_id": "fixture-stove-knob",
+      "brand": "Aster",
+      "product": "Safe Knob",
+      "identity_groups": [["aster"], ["knob", "stove"]],
+      "document": "Aster Safe Knob controls a stove. The system automatically shuts off when cooking is unattended. A separate appliance is discussed later.",
+      "axis": "Technology",
+      "stance": "support",
+      "quote": "The system automatically shuts off when cooking is unattended.",
+      "expected": "accepted"
+    },
+    {
+      "name": "counter_evidence",
+      "candidate_id": "fixture-curtain",
+      "brand": "Aster",
+      "product": "Curtain Motor",
+      "identity_groups": [["aster"], ["curtain"]],
+      "document": "Aster Curtain Motor review. It does not work on curved rails and often fails to close fully.",
+      "axis": "Technology",
+      "stance": "counter",
+      "quote": "It does not work on curved rails and often fails to close fully.",
+      "expected": "accepted"
+    },
+    {
+      "name": "unassessed_without_axis_evidence",
+      "candidate_id": "fixture-light",
+      "brand": "Aster",
+      "product": "Room Light",
+      "identity_groups": [["aster"], ["light"]],
+      "document": "Aster Room Light is shown in a navigation menu.",
+      "axis": "Pain",
+      "stance": "support",
+      "quote": "Aster Room Light is shown in a navigation menu.",
+      "expected": "unassessed"
+    }
+  ]
+}

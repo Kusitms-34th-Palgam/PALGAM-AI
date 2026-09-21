@@ -17,6 +17,10 @@ def test_a_quote_about_a_longer_model_number_is_not_attached_to_a_shorter_candid
     assert _names_candidate("Roborock T300 후기", _candidate("T30")) is False
 
 
+def test_a_korean_particle_after_a_distinctive_model_still_matches() -> None:
+    assert _names_candidate("사로스 Z70은 물체를 인식하지 못했습니다.", _candidate("Z70")) is True
+
+
 def test_evidence_that_cannot_be_weighed_is_reported_as_unknown_rather_than_zero() -> None:
     evidence = (
         ScoringEvidence(

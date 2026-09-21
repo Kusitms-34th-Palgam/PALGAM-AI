@@ -1,0 +1,146 @@
+{
+  "version": "executive-pilot-v2-2026-09-16",
+  "input_sha256": "73ec36e40dd261b8ad23c3b1cc0f575b3c6dd0a7bfe83bf19fe2f7216b890190",
+  "meaning": "Ranges are missing-input envelopes conditional on one assessor's grades, NOT confidence intervals.",
+  "verification": {
+    "grid_cases_passed": 10951,
+    "all_passed": true
+  },
+  "candidates": [
+    {
+      "id": "robotic_arm_vacuum",
+      "E": [
+        16.6667,
+        50.0
+      ],
+      "F": [
+        58.3333,
+        58.3333
+      ],
+      "M": [
+        0,
+        100.0
+      ],
+      "G": [
+        0,
+        100
+      ],
+      "O": [
+        0.0,
+        58.3333
+      ],
+      "R": [
+        5.5556,
+        69.4444
+      ],
+      "overall_point": null,
+      "rank": null,
+      "status": "INCOMPLETE_SINGLE_ASSESSOR",
+      "risk": "REVIEW_REQUIRED: 동일 펌웨어·바닥·물체 조건의 end-to-end 재시험; 끼임·파손·카메라 개인정보·추가 원가 미검토",
+      "simulation_only_M50_G75": [
+        36.8056,
+        47.9167
+      ],
+      "overall_effect_G_plus10": 1.9444
+    },
+    {
+      "id": "suction_steamer",
+      "E": [
+        33.3333,
+        33.3333
+      ],
+      "F": [
+        58.3333,
+        58.3333
+      ],
+      "M": [
+        0,
+        100.0
+      ],
+      "G": [
+        0,
+        100
+      ],
+      "O": [
+        0.0,
+        58.3333
+      ],
+      "R": [
+        11.1111,
+        63.8889
+      ],
+      "overall_point": null,
+      "rank": null,
+      "status": "INCOMPLETE_SINGLE_ASSESSOR",
+      "risk": "UNREVIEWED: 화상·직물손상·흡착압·인증·물통 용량·단독형 원가·기존 스타일러 잠식 검토 필요",
+      "simulation_only_M50_G75": [
+        42.3611,
+        42.3611
+      ],
+      "overall_effect_G_plus10": 1.9444
+    },
+    {
+      "id": "retrofit_curtain",
+      "E": [
+        33.3333,
+        33.3333
+      ],
+      "F": [
+        66.6667,
+        66.6667
+      ],
+      "M": [
+        0,
+        100.0
+      ],
+      "G": [
+        0,
+        100
+      ],
+      "O": [
+        0.0,
+        66.6667
+      ],
+      "R": [
+        11.1111,
+        66.6667
+      ],
+      "overall_point": null,
+      "rank": null,
+      "status": "INCOMPLETE_SINGLE_ASSESSOR",
+      "risk": "UNREVIEWED: 레일 호환·모터내구·설치지원·연동 장애·인증·직접제조 대비 제휴 경제성 검토 필요",
+      "simulation_only_M50_G75": [
+        44.4444,
+        44.4444
+      ],
+      "overall_effect_G_plus10": 2.2222
+    }
+  ],
+  "simulation_weight_sensitivity": {
+    "M": 50,
+    "G": 75,
+    "weight_grid": "E/M/O each20..60%, step10%, sum100%",
+    "vectors": 15,
+    "score_envelopes": {
+      "robotic_arm_vacuum": [
+        28.75,
+        48.75
+      ],
+      "suction_steamer": [
+        38.75,
+        45.4167
+      ],
+      "retrofit_curtain": [
+        40.0,
+        46.6667
+      ]
+    }
+  },
+  "not_verified": [
+    "independent recoding",
+    "complete market or LG gap observations",
+    "historical prediction",
+    "LG strategic weights",
+    "commercial viability"
+  ]
+}

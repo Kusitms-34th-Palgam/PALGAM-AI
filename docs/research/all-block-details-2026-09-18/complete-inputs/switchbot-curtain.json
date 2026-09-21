@@ -1,0 +1,126 @@
+{
+  "id": "switchbot-curtain",
+  "name": "SwitchBot 기존 커튼 자동화",
+  "businessType": "제품·기능",
+  "keywords": [
+    "커튼 자동화 스마트홈",
+    "smart_home"
+  ],
+  "summary": "설치형 커튼 자동화의 효용과 작동 방식은 검증됐고 ThinQ 접점도 있으나 LG 자체 하드웨어 기회는 제한적입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 33.33,
+        "reason": "독립 사용자가 실제 설치·사용했으나 거래 규모 자료는 없습니다.",
+        "tone": "caution"
+      }
+    ],
+    "channels": [
+      "독립 장기 사용 리뷰 1건",
+      "LG Matter 지원 자료"
+    ],
+    "evidence": [
+      {
+        "title": "SwitchBot Curtain 3 사용 리뷰",
+        "date": "2023-08-25",
+        "summary": "기존 레일에 부착해 앱·일정으로 여닫는 실제 설치와 사용을 확인했습니다.",
+        "url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 스마트 커튼 시장",
+    "scope": "직접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 0.24764,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 0.23698,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 시계열 부족",
+    "forecastCagr": 4.5,
+    "source": {
+      "name": "Global Market Statistics",
+      "url": "https://www.globalmarketstatistics.com/market-reports/smart-curtain-market-13265"
+    },
+    "sizeScore": 3.571,
+    "recentGrowthScore": 10.714,
+    "forecastGrowthScore": 3.571
+  },
+  "lgOpportunity": {
+    "technologyFit": 50.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 50.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "플랫폼 연동 우선",
+    "business": "LG ThinQ·스마트홈",
+    "customerTask": "기존 커튼을 교체하지 않고 일정·원격으로 자동화한다.",
+    "productGap": "LG 브랜드 후장착 커튼 구동 하드웨어 잠정 공백",
+    "competitorActivity": "SwitchBot·Aqara·Xiaomi 등 고정 비교군 제품 활동 확인",
+    "relatedProducts": [
+      {
+        "name": "LG ThinQ Matter Home Hub",
+        "url": "https://www.lg.com/us/support/help-library/lg-thinq-how-to-connect-matter-devices--20153454569708LST"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "Matter 기기 제어",
+        "status": "확인",
+        "url": "https://www.lg.com/us/support/help-library/lg-thinq-how-to-connect-matter-devices--20153454569708LST"
+      },
+      {
+        "name": "커튼 구동 하드웨어",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "Matter 파트너 전략"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "레일 호환"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "모터 소음"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "자체 제조 필요성"
+      }
+    ]
+  }
+}

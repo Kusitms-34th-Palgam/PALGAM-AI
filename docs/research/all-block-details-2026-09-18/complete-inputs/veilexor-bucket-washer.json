@@ -1,0 +1,122 @@
+{
+  "id": "veilexor-bucket-washer",
+  "name": "Veilexor 양동이 세탁 장치",
+  "businessType": "제품·기능",
+  "keywords": [
+    "휴대용 세탁기",
+    "소량 세탁",
+    "좁은 주거공간"
+  ],
+  "summary": "휴대 소량세탁 시장과 LG 세탁 접점은 크지만 정확 제품의 내구성과 감독 부담에 반증이 있습니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "좁은 공간의 소량세탁 문제는 확인됐지만 정확 제품 수요로 일반화하지 않습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "정확 제품의 반복 관심 시계열이 없습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "정확 브랜드 판매·구매자 표시 흔적을 확인했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 0.0,
+        "reason": "성능시험이 없고 고장·사용 중 감독 부담 반증이 있습니다.",
+        "tone": "caution"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 33.33,
+        "reason": "구매자 표시 후기는 있지만 거래 인증과 대표성을 감사하지 못했습니다.",
+        "tone": "caution"
+      }
+    ],
+    "channels": [
+      "리테일러 제품 페이지 1건",
+      "구매자 표시 후기"
+    ],
+    "evidence": [
+      {
+        "title": "Veilexor 제품 및 구매자 후기",
+        "date": null,
+        "summary": "정확 제품의 판매 흔적과 내구성·감독 부담 후기를 확인했습니다.",
+        "url": "https://www.flipkart.com/veilexor-portable-handy-bucket-washing-machine-heavy-duty-door-hinge/p/itmb8ba33efed7a1"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 휴대용 세탁기 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 2.11,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 1.95,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 3년 이상 과거 실적 부족",
+    "forecastCagr": 8.15,
+    "sizeScore": 25.0,
+    "recentGrowthScore": 60.714,
+    "forecastGrowthScore": 53.571,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/portable-washing-machine-market-112886"
+    }
+  },
+  "lgOpportunity": {
+    "technologyFit": 75.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 75.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "문제 재정의 필요",
+    "business": "LG Home Appliance·세탁",
+    "customerTask": "좁은 공간에서 소량 의류를 낮은 감독 부담으로 세탁한다.",
+    "productGap": "휴대형 소량세탁 잠정 공백",
+    "competitorActivity": "동일 과업 비교제품 4개 확인",
+    "relatedProducts": [
+      {
+        "name": "LG SideKick",
+        "url": "https://www.lg.com/us/pedestal-washers"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "소량 분리세탁",
+        "status": "확인",
+        "url": "https://www.lg.com/us/pedestal-washers"
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "휴대형 목표 고객"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "배수·설치 방식"
+      },
+      {
+        "type": "COST_STRUCTURE",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "DEVELOPMENT_EFFORT",
+        "status": "HOLD",
+        "note": null
+      }
+    ]
+  }
+}

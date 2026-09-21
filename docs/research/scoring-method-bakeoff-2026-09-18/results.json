@@ -1,0 +1,480 @@
+{
+  "version": "scoring-method-bakeoff-v1",
+  "meaning": "Synthetic missing-value stress test, not historical success validation.",
+  "trials_per_distribution": 30000,
+  "candidate_estimates": {
+    "complete_case": {
+      "neakasa-vacuum-steamer": null,
+      "breville-oracle": null,
+      "veilexor-bucket-washer": null
+    },
+    "confirmed_lower_bound": {
+      "neakasa-vacuum-steamer": 20.278,
+      "breville-oracle": 24.722,
+      "veilexor-bucket-washer": 11.944
+    },
+    "midpoint": {
+      "neakasa-vacuum-steamer": 40.833,
+      "breville-oracle": 41.111,
+      "veilexor-bucket-washer": 41.944
+    },
+    "conservative_quartile": {
+      "neakasa-vacuum-steamer": 30.555,
+      "breville-oracle": 32.917,
+      "veilexor-bucket-washer": 26.944
+    },
+    "pessimistic_prior_33": {
+      "neakasa-vacuum-steamer": 33.844,
+      "breville-oracle": 35.539,
+      "veilexor-bucket-washer": 31.744
+    },
+    "optimistic_prior_67": {
+      "neakasa-vacuum-steamer": 47.822,
+      "breville-oracle": 46.683,
+      "veilexor-bucket-washer": 52.144
+    },
+    "forecast_and_news_proxy": {
+      "neakasa-vacuum-steamer": 28.333,
+      "breville-oracle": 46.667,
+      "veilexor-bucket-washer": 57.222
+    },
+    "portfolio_complement_proxy": {
+      "neakasa-vacuum-steamer": 35.972,
+      "breville-oracle": 41.111,
+      "veilexor-bucket-washer": 35.694
+    },
+    "observed_market_renormalized": {
+      "neakasa-vacuum-steamer": 39.907,
+      "breville-oracle": 42.963,
+      "veilexor-bucket-washer": 41.018
+    },
+    "multiple_imputation_uniform": {
+      "neakasa-vacuum-steamer": 40.833,
+      "breville-oracle": 41.111,
+      "veilexor-bucket-washer": 41.944
+    },
+    "bayes_weak_symmetric": {
+      "neakasa-vacuum-steamer": 40.833,
+      "breville-oracle": 41.111,
+      "veilexor-bucket-washer": 41.944
+    }
+  },
+  "method_metrics": [
+    {
+      "method": "midpoint",
+      "by_distribution": {
+        "uniform": {
+          "mae": 6.4446,
+          "rmse": 8.1934,
+          "bias": -0.0352,
+          "overstatement_rate": 0.4993,
+          "top1_accuracy": 0.4144
+        },
+        "pessimistic": {
+          "mae": 9.6341,
+          "rmse": 10.8384,
+          "bias": 9.5525,
+          "overstatement_rate": 0.979,
+          "top1_accuracy": 0.1809
+        },
+        "optimistic": {
+          "mae": 9.6392,
+          "rmse": 10.8515,
+          "bias": -9.5571,
+          "overstatement_rate": 0.0218,
+          "top1_accuracy": 0.7225
+        },
+        "bimodal": {
+          "mae": 7.6796,
+          "rmse": 9.7301,
+          "bias": -0.0125,
+          "overstatement_rate": 0.4992,
+          "top1_accuracy": 0.4062
+        }
+      },
+      "worst_case_mae_across_distributions": 9.6392,
+      "worst_case_top1_accuracy": 0.1809
+    },
+    {
+      "method": "multiple_imputation_uniform",
+      "by_distribution": {
+        "uniform": {
+          "mae": 6.4446,
+          "rmse": 8.1934,
+          "bias": -0.0352,
+          "overstatement_rate": 0.4993,
+          "top1_accuracy": 0.4144
+        },
+        "pessimistic": {
+          "mae": 9.6341,
+          "rmse": 10.8384,
+          "bias": 9.5525,
+          "overstatement_rate": 0.979,
+          "top1_accuracy": 0.1809
+        },
+        "optimistic": {
+          "mae": 9.6392,
+          "rmse": 10.8515,
+          "bias": -9.5571,
+          "overstatement_rate": 0.0218,
+          "top1_accuracy": 0.7225
+        },
+        "bimodal": {
+          "mae": 7.6796,
+          "rmse": 9.7301,
+          "bias": -0.0125,
+          "overstatement_rate": 0.4992,
+          "top1_accuracy": 0.4062
+        }
+      },
+      "worst_case_mae_across_distributions": 9.6392,
+      "worst_case_top1_accuracy": 0.1809
+    },
+    {
+      "method": "bayes_weak_symmetric",
+      "by_distribution": {
+        "uniform": {
+          "mae": 6.4446,
+          "rmse": 8.1934,
+          "bias": -0.0352,
+          "overstatement_rate": 0.4993,
+          "top1_accuracy": 0.4144
+        },
+        "pessimistic": {
+          "mae": 9.6341,
+          "rmse": 10.8384,
+          "bias": 9.5525,
+          "overstatement_rate": 0.979,
+          "top1_accuracy": 0.1809
+        },
+        "optimistic": {
+          "mae": 9.6392,
+          "rmse": 10.8515,
+          "bias": -9.5571,
+          "overstatement_rate": 0.0218,
+          "top1_accuracy": 0.7225
+        },
+        "bimodal": {
+          "mae": 7.6796,
+          "rmse": 9.7301,
+          "bias": -0.0125,
+          "overstatement_rate": 0.4992,
+          "top1_accuracy": 0.4062
+        }
+      },
+      "worst_case_mae_across_distributions": 9.6392,
+      "worst_case_top1_accuracy": 0.1809
+    },
+    {
+      "method": "observed_market_renormalized",
+      "by_distribution": {
+        "uniform": {
+          "mae": 6.5464,
+          "rmse": 8.2985,
+          "bias": -0.0352,
+          "overstatement_rate": 0.515,
+          "top1_accuracy": 0.283
+        },
+        "pessimistic": {
+          "mae": 9.6569,
+          "rmse": 10.7014,
+          "bias": 9.5525,
+          "overstatement_rate": 0.9762,
+          "top1_accuracy": 0.5378
+        },
+        "optimistic": {
+          "mae": 9.659,
+          "rmse": 11.1428,
+          "bias": -9.5571,
+          "overstatement_rate": 0.0295,
+          "top1_accuracy": 0.0843
+        },
+        "bimodal": {
+          "mae": 7.7581,
+          "rmse": 9.816,
+          "bias": -0.0125,
+          "overstatement_rate": 0.5095,
+          "top1_accuracy": 0.2889
+        }
+      },
+      "worst_case_mae_across_distributions": 9.659,
+      "worst_case_top1_accuracy": 0.0843
+    },
+    {
+      "method": "portfolio_complement_proxy",
+      "by_distribution": {
+        "uniform": {
+          "mae": 7.2813,
+          "rmse": 9.3987,
+          "bias": -3.7388,
+          "overstatement_rate": 0.3521,
+          "top1_accuracy": 0.283
+        },
+        "pessimistic": {
+          "mae": 6.47,
+          "rmse": 7.5111,
+          "bias": 5.8488,
+          "overstatement_rate": 0.892,
+          "top1_accuracy": 0.5378
+        },
+        "optimistic": {
+          "mae": 13.2798,
+          "rmse": 14.8561,
+          "bias": -13.2608,
+          "overstatement_rate": 0.0071,
+          "top1_accuracy": 0.0843
+        },
+        "bimodal": {
+          "mae": 8.4097,
+          "rmse": 10.7493,
+          "bias": -3.7162,
+          "overstatement_rate": 0.3714,
+          "top1_accuracy": 0.2889
+        }
+      },
+      "worst_case_mae_across_distributions": 13.2798,
+      "worst_case_top1_accuracy": 0.0843
+    },
+    {
+      "method": "forecast_and_news_proxy",
+      "by_distribution": {
+        "uniform": {
+          "mae": 11.7017,
+          "rmse": 14.3862,
+          "bias": 2.7426,
+          "overstatement_rate": 0.5944,
+          "top1_accuracy": 0.4144
+        },
+        "pessimistic": {
+          "mae": 15.0049,
+          "rmse": 18.4659,
+          "bias": 12.3303,
+          "overstatement_rate": 0.7283,
+          "top1_accuracy": 0.1809
+        },
+        "optimistic": {
+          "mae": 9.7356,
+          "rmse": 13.2069,
+          "bias": -6.7793,
+          "overstatement_rate": 0.3115,
+          "top1_accuracy": 0.7225
+        },
+        "bimodal": {
+          "mae": 12.2666,
+          "rmse": 15.3496,
+          "bias": 2.7653,
+          "overstatement_rate": 0.5742,
+          "top1_accuracy": 0.4062
+        }
+      },
+      "worst_case_mae_across_distributions": 15.0049,
+      "worst_case_top1_accuracy": 0.1809
+    },
+    {
+      "method": "optimistic_prior_67",
+      "by_distribution": {
+        "uniform": {
+          "mae": 8.9996,
+          "rmse": 11.3079,
+          "bias": 7.5519,
+          "overstatement_rate": 0.8183,
+          "top1_accuracy": 0.4144
+        },
+        "pessimistic": {
+          "mae": 17.1401,
+          "rmse": 18.2514,
+          "bias": 17.1395,
+          "overstatement_rate": 0.9998,
+          "top1_accuracy": 0.1809
+        },
+        "optimistic": {
+          "mae": 3.943,
+          "rmse": 4.961,
+          "bias": -1.97,
+          "overstatement_rate": 0.31,
+          "top1_accuracy": 0.7225
+        },
+        "bimodal": {
+          "mae": 9.8844,
+          "rmse": 12.4875,
+          "bias": 7.5746,
+          "overstatement_rate": 0.7745,
+          "top1_accuracy": 0.4062
+        }
+      },
+      "worst_case_mae_across_distributions": 17.1401,
+      "worst_case_top1_accuracy": 0.1809
+    },
+    {
+      "method": "pessimistic_prior_33",
+      "by_distribution": {
+        "uniform": {
+          "mae": 9.0355,
+          "rmse": 11.3586,
+          "bias": -7.6222,
+          "overstatement_rate": 0.1779,
+          "top1_accuracy": 0.283
+        },
+        "pessimistic": {
+          "mae": 3.9304,
+          "rmse": 4.9445,
+          "bias": 1.9655,
+          "overstatement_rate": 0.6895,
+          "top1_accuracy": 0.5378
+        },
+        "optimistic": {
+          "mae": 17.1445,
+          "rmse": 18.2625,
+          "bias": -17.1441,
+          "overstatement_rate": 0.0002,
+          "top1_accuracy": 0.0843
+        },
+        "bimodal": {
+          "mae": 9.9026,
+          "rmse": 12.4913,
+          "bias": -7.5995,
+          "overstatement_rate": 0.2231,
+          "top1_accuracy": 0.2889
+        }
+      },
+      "worst_case_mae_across_distributions": 17.1445,
+      "worst_case_top1_accuracy": 0.0843
+    },
+    {
+      "method": "conservative_quartile",
+      "by_distribution": {
+        "uniform": {
+          "mae": 11.6822,
+          "rmse": 14.1622,
+          "bias": -11.1925,
+          "overstatement_rate": 0.0834,
+          "top1_accuracy": 0.283
+        },
+        "pessimistic": {
+          "mae": 3.638,
+          "rmse": 4.8065,
+          "bias": -1.6049,
+          "overstatement_rate": 0.3823,
+          "top1_accuracy": 0.5378
+        },
+        "optimistic": {
+          "mae": 20.7145,
+          "rmse": 21.8515,
+          "bias": -20.7145,
+          "overstatement_rate": 0.0,
+          "top1_accuracy": 0.0843
+        },
+        "bimodal": {
+          "mae": 12.2069,
+          "rmse": 15.0777,
+          "bias": -11.1699,
+          "overstatement_rate": 0.1308,
+          "top1_accuracy": 0.2889
+        }
+      },
+      "worst_case_mae_across_distributions": 20.7145,
+      "worst_case_top1_accuracy": 0.0843
+    },
+    {
+      "method": "confirmed_lower_bound",
+      "by_distribution": {
+        "uniform": {
+          "mae": 22.3499,
+          "rmse": 24.4784,
+          "bias": -22.3499,
+          "overstatement_rate": 0.0,
+          "top1_accuracy": 0.283
+        },
+        "pessimistic": {
+          "mae": 12.7623,
+          "rmse": 13.9256,
+          "bias": -12.7623,
+          "overstatement_rate": 0.0,
+          "top1_accuracy": 0.5378
+        },
+        "optimistic": {
+          "mae": 31.8718,
+          "rmse": 33.2025,
+          "bias": -31.8718,
+          "overstatement_rate": 0.0,
+          "top1_accuracy": 0.0843
+        },
+        "bimodal": {
+          "mae": 22.3272,
+          "rmse": 25.0038,
+          "bias": -22.3272,
+          "overstatement_rate": 0.0,
+          "top1_accuracy": 0.2889
+        }
+      },
+      "worst_case_mae_across_distributions": 31.8718,
+      "worst_case_top1_accuracy": 0.0843
+    }
+  ],
+  "valid_intervals": {
+    "neakasa-vacuum-steamer": [
+      20.278,
+      61.389
+    ],
+    "breville-oracle": [
+      24.722,
+      57.5
+    ],
+    "veilexor-bucket-washer": [
+      11.944,
+      71.944
+    ]
+  },
+  "interval_partial_order": {
+    "dominates": [],
+    "incomparable": [
+      [
+        "neakasa-vacuum-steamer",
+        "breville-oracle"
+      ],
+      [
+        "neakasa-vacuum-steamer",
+        "veilexor-bucket-washer"
+      ],
+      [
+        "breville-oracle",
+        "veilexor-bucket-washer"
+      ]
+    ]
+  },
+  "minimax_regret_if_forced_to_choose": [
+    {
+      "id": "breville-oracle",
+      "max_regret": 47.222
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "max_regret": 49.445
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "max_regret": 51.666
+    }
+  ],
+  "equivalent_point_estimators": [
+    [
+      "midpoint",
+      "multiple_imputation_uniform",
+      "bayes_weak_symmetric"
+    ]
+  ],
+  "non_point_methods": {
+    "complete_case": "No score until all required inputs exist.",
+    "interval_partial_order": "Keep exact bounds and rank only non-overlapping intervals.",
+    "pareto_front": "Compare E, M, and O without allowing compensation.",
+    "minimax_regret": "Select the candidate with the smallest worst-case regret, not a 0-100 score.",
+    "outranking": "Use pairwise preference/veto rules; requires decision-maker thresholds.",
+    "supervised_learning": "Requires frozen historical inputs and outcome labels; unavailable here."
+  },
+  "assertions": {
+    "all_intervals_ordered": true,
+    "all_pairwise_intervals_overlap": true,
+    "complete_case_availability": 0,
+    "point_methods_available_candidates": 3
+  }
+}

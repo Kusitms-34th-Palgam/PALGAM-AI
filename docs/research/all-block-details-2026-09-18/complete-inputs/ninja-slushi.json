@@ -1,0 +1,123 @@
+{
+  "id": "ninja-slushi",
+  "name": "Ninja SLUSHi 계열 냉동 음료",
+  "businessType": "제품·기능",
+  "keywords": [
+    "가정용 슬러시 제조기",
+    "kitchen_appliance"
+  ],
+  "summary": "대기자·매출 성장·직접 사용성이 모두 확인된 강한 고객 신호지만 LG의 직접 냉동음료 포트폴리오 접점은 약합니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 83.34,
+        "reason": "제조사 투자자료에서 DTC 대기자 17.5만 명과 소셜 노출 5억 회를 공개했습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 83.34,
+        "reason": "공시에서 냉동음료 하위 카테고리가 2025년 식품준비가전 매출 증가를 견인했다고 확인했습니다.",
+        "tone": "positive"
+      }
+    ],
+    "channels": [
+      "독립 제품시험 1건",
+      "상장사 연차보고서",
+      "투자자 자료"
+    ],
+    "evidence": [
+      {
+        "title": "Ninja SLUSHi 독립 사용시험",
+        "date": null,
+        "summary": "RapidChill과 5개 프리셋으로 얼음 조각 없이 냉동음료를 만드는 과정을 시험했습니다.",
+        "url": "https://www.techradar.com/reviews/ninja-slushi"
+      },
+      {
+        "title": "SharkNinja 2025 연차보고서",
+        "date": "2026",
+        "summary": "냉동음료 하위 카테고리가 식품준비가전 매출 증가를 견인했다고 공시했습니다.",
+        "url": "https://www.sec.gov/Archives/edgar/data/1957132/000195713226000015/sharkninja-20251231.htm"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 냉동음료 디스펜서 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 2.17,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 2.04,
+    "historicalCagr": null,
+    "historicalCagrNote": "가정용 단일 범위의 과거 실적 시계열 부족",
+    "forecastCagr": 6.68,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/frozen-beverage-dispenser-market-112719"
+    },
+    "sizeScore": 32.143,
+    "recentGrowthScore": 32.143,
+    "forecastGrowthScore": 39.286
+  },
+  "lgOpportunity": {
+    "technologyFit": 25.0,
+    "customerChannelFit": 50.0,
+    "portfolioFit": 50.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "고객 신호 우선 검토",
+    "business": "LG Home Appliance·주방가전",
+    "customerTask": "얼음을 미리 얼리거나 블렌딩하지 않고 집에서 균일한 냉동음료를 만든다.",
+    "productGap": "가정용 냉동음료 전용 소형가전 잠정 공백",
+    "competitorActivity": "Ninja 후속 모델과 가격 경쟁제품 확산 확인",
+    "relatedProducts": [],
+    "relatedTechnologies": [
+      {
+        "name": "소형 냉각·교반",
+        "status": "인접 역량",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "소형가전 사업전략"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "계절성"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "당 함량 제약"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "냉각 원가"
+      }
+    ]
+  }
+}

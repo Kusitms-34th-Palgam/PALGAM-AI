@@ -1,0 +1,494 @@
+{
+  "purpose": "Observed-data audit + synthetic arithmetic verification; NOT a historical success backtest",
+  "source": {
+    "path": "data/research/seed-scoring/20260917/assessment.json",
+    "sha256": "58f0514493c63f202600379b9f8daaa2f23efb1e8f3b7587bbc001bc483704e1",
+    "generated_utc": "2026-09-15T14:54:39.358296+00:00",
+    "formula_version": 4
+  },
+  "counts": {
+    "candidates": 17,
+    "published_partial_or_full_scores": 14,
+    "complete_five_axes": 0,
+    "missing_slots": 46,
+    "axis_observed": {
+      "Pain": 14,
+      "Attention": 1,
+      "Product": 12,
+      "Technology": 12,
+      "Commitment": 0
+    }
+  },
+  "current_formula_replay_matches": 14,
+  "rank_sensitivity": {
+    "method": "old missing-axis renormalization; fixed observed scores",
+    "grid": "five weights 5..60% by 5%, sum 100%; diagnostic envelope, not preference prior",
+    "weight_vectors": 3701,
+    "tie_rule": "best/worst rank span; no ID tie-break",
+    "first_place_counts_including_ties": {
+      "breville-oracle": 3481,
+      "veilexor-bucket-washer": 293
+    }
+  },
+  "deletion_inflation_cases": [
+    {
+      "id": "roborock-saros-z70",
+      "removed_axis": "Product",
+      "before": 35.7136,
+      "after": 36.3636
+    },
+    {
+      "id": "roborock-saros-z70",
+      "removed_axis": "Technology",
+      "before": 35.7136,
+      "after": 45.4536
+    },
+    {
+      "id": "haier-leader-3drum",
+      "removed_axis": "Product",
+      "before": 7.4067,
+      "after": 8.888
+    },
+    {
+      "id": "haier-leader-3drum",
+      "removed_axis": "Technology",
+      "before": 7.4067,
+      "after": 8.888
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "removed_axis": "Product",
+      "before": 42.8557,
+      "after": 45.4536
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "removed_axis": "Technology",
+      "before": 42.8557,
+      "after": 45.4536
+    }
+  ],
+  "positioning": {
+    "source": "data/research/competitive-positioning/positioning-coordinates-20260915.json",
+    "sha256": "227fce4b784011e2ddb850f38aa1f06383d7ecfae8bea23387996178bd1eec71",
+    "generated_utc": "2026-09-15T07:30:11.969625+00:00",
+    "basis": [
+      "NEWS"
+    ],
+    "basis_weight": 0.35,
+    "statuses": {
+      "READY_PARTIAL_BASIS": 14,
+      "NOT_COMPARABLE": 3
+    },
+    "rows": 17
+  },
+  "verification": {
+    "property_cases": 12631,
+    "all_passed": true
+  },
+  "not_verified": [
+    "market/Fit data calibration",
+    "two independent assessor agreement",
+    "historical performance",
+    "optimal weights",
+    "LG strategic preference"
+  ],
+  "candidates": [
+    {
+      "id": "roborock-saros-z70",
+      "axis_values": {
+        "Pain": 50.0,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 0.0,
+        "Commitment": null
+      },
+      "legacy_published": 35.71,
+      "legacy_bounds": [
+        24.9995,
+        54.9995
+      ],
+      "equal_bounds": [
+        16.666,
+        56.666
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        3,
+        12
+      ]
+    },
+    {
+      "id": "haier-leader-3drum",
+      "axis_values": {
+        "Pain": 0.0,
+        "Attention": 33.33,
+        "Product": 0.0,
+        "Technology": 0.0,
+        "Commitment": null
+      },
+      "legacy_published": 7.41,
+      "legacy_bounds": [
+        6.666,
+        16.666
+      ],
+      "equal_bounds": [
+        6.666,
+        26.666
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        11,
+        12
+      ]
+    },
+    {
+      "id": "ome-smart-knob",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        23.331,
+        53.331
+      ],
+      "equal_bounds": [
+        19.998,
+        59.998
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "hat-care-device",
+      "axis_values": {
+        "Pain": 0.0,
+        "Attention": null,
+        "Product": 0.0,
+        "Technology": 0.0,
+        "Commitment": null
+      },
+      "legacy_published": 0.0,
+      "legacy_bounds": [
+        0.0,
+        30.0
+      ],
+      "equal_bounds": [
+        0.0,
+        40.0
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        13,
+        14
+      ]
+    },
+    {
+      "id": "sneaker-washer",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": null,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        18.3315,
+        63.3315
+      ],
+      "equal_bounds": [
+        13.332,
+        73.332
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "virtual-window-projector",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": null,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        18.3315,
+        63.3315
+      ],
+      "equal_bounds": [
+        13.332,
+        73.332
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "axis_values": {
+        "Pain": 50.0,
+        "Attention": null,
+        "Product": 50.0,
+        "Technology": null,
+        "Commitment": null
+      },
+      "legacy_published": 50.0,
+      "legacy_bounds": [
+        27.5,
+        72.5
+      ],
+      "equal_bounds": [
+        20.0,
+        80.0
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "axis_values": {
+        "Pain": 50.0,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 42.86,
+      "legacy_bounds": [
+        29.999,
+        59.999
+      ],
+      "equal_bounds": [
+        23.332,
+        63.332
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "switchbot-curtain",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        23.331,
+        53.331
+      ],
+      "equal_bounds": [
+        19.998,
+        59.998
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "ninja-slushi",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        23.331,
+        53.331
+      ],
+      "equal_bounds": [
+        19.998,
+        59.998
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "breville-oracle",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 83.34,
+        "Technology": 83.34,
+        "Commitment": null
+      },
+      "legacy_published": 54.76,
+      "legacy_bounds": [
+        38.334,
+        68.334
+      ],
+      "equal_bounds": [
+        40.002,
+        80.002
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "luffu-link",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": 33.33,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        23.331,
+        53.331
+      ],
+      "equal_bounds": [
+        19.998,
+        59.998
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "axis_values": {
+        "Pain": 0.0,
+        "Attention": null,
+        "Product": 0.0,
+        "Technology": 0.0,
+        "Commitment": null
+      },
+      "legacy_published": 0.0,
+      "legacy_bounds": [
+        0.0,
+        30.0
+      ],
+      "equal_bounds": [
+        0.0,
+        40.0
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        13,
+        14
+      ]
+    },
+    {
+      "id": "womp-3d",
+      "axis_values": {
+        "Pain": 33.33,
+        "Attention": null,
+        "Product": 33.33,
+        "Technology": null,
+        "Commitment": null
+      },
+      "legacy_published": 33.33,
+      "legacy_bounds": [
+        18.3315,
+        63.3315
+      ],
+      "equal_bounds": [
+        13.332,
+        73.332
+      ],
+      "equal_point": null,
+      "old_method_weight_rank_range": [
+        4,
+        11
+      ]
+    },
+    {
+      "id": "inciardi-art-vending",
+      "axis_values": {
+        "Pain": null,
+        "Attention": null,
+        "Product": null,
+        "Technology": null,
+        "Commitment": null
+      },
+      "legacy_published": null,
+      "legacy_bounds": [
+        0,
+        100.0
+      ],
+      "equal_bounds": [
+        0,
+        100.0
+      ],
+      "equal_point": null
+    },
+    {
+      "id": "sunday-reset-routine",
+      "axis_values": {
+        "Pain": null,
+        "Attention": null,
+        "Product": null,
+        "Technology": null,
+        "Commitment": null
+      },
+      "legacy_published": null,
+      "legacy_bounds": [
+        0,
+        100.0
+      ],
+      "equal_bounds": [
+        0,
+        100.0
+      ],
+      "equal_point": null
+    },
+    {
+      "id": "media-wall-storage",
+      "axis_values": {
+        "Pain": null,
+        "Attention": null,
+        "Product": null,
+        "Technology": null,
+        "Commitment": null
+      },
+      "legacy_published": null,
+      "legacy_bounds": [
+        0,
+        100.0
+      ],
+      "equal_bounds": [
+        0,
+        100.0
+      ],
+      "equal_point": null
+    }
+  ]
+}

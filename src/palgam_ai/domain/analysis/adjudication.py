@@ -37,6 +37,18 @@ class Applicability(StrEnum):
     CUSTOMER_TASK = "customer_task"
 
 
+def claim_type_for_axis(axis: EvidenceAxis) -> ClaimType:
+    """Return the server-owned claim type allowed for one requested axis."""
+
+    return {
+        EvidenceAxis.PAIN: ClaimType.CUSTOMER_PAIN,
+        EvidenceAxis.ATTENTION: ClaimType.ATTENTION_SIGNAL,
+        EvidenceAxis.PRODUCT: ClaimType.PRODUCT_OFFERING,
+        EvidenceAxis.TECHNOLOGY: ClaimType.TECHNOLOGY_CAPABILITY,
+        EvidenceAxis.COMMITMENT: ClaimType.PURCHASE_OR_ADOPTION,
+    }[axis]
+
+
 @dataclass(frozen=True, slots=True)
 class EvidenceDocument:
     """One preserved original document supplied as untrusted text to a model."""
@@ -58,6 +70,7 @@ class AcceptedJudgment:
     candidate_id: str
     document_id: str
     document_sha256: str
+    source_url: str
     axis: EvidenceAxis
     stance: EvidenceStance
     quote: str

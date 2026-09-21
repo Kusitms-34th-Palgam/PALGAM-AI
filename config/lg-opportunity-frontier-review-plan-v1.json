@@ -1,0 +1,36 @@
+{
+  "review_version": "lg-opportunity-frontier-v1",
+  "review_profiles": {
+    "smart_display": {"expected_competitor_keys": ["samsung-electronics", "google", "apple", "amazon"], "capability_matches": {"lg": false, "samsung-electronics": false, "google": true, "apple": false, "amazon": true}},
+    "streaming_media": {"expected_competitor_keys": ["samsung-electronics", "google", "roku", "apple"], "capability_matches": {"lg": true, "samsung-electronics": true, "google": true, "roku": true, "apple": true}},
+    "robot_dyson": {"expected_competitor_keys": ["samsung-electronics", "roborock", "ecovacs", "dyson"], "capability_matches": {"lg": true, "samsung-electronics": true, "roborock": true, "ecovacs": true, "dyson": true}},
+    "robot_ecovacs": {"expected_competitor_keys": ["samsung-electronics", "roborock", "dreame", "ecovacs"], "capability_matches": {"lg": true, "samsung-electronics": true, "roborock": true, "dreame": true, "ecovacs": true}},
+    "robot_roborock": {"expected_competitor_keys": ["samsung-electronics", "dreame", "ecovacs", "roborock"], "capability_matches": {"lg": true, "samsung-electronics": true, "dreame": true, "ecovacs": true, "roborock": true}},
+    "vacuum_dyson": {"expected_competitor_keys": ["samsung-electronics", "sharkninja", "miele", "dyson"], "capability_matches": {"lg": true, "samsung-electronics": true, "sharkninja": true, "miele": true, "dyson": true}},
+    "spot_cleaner": {"expected_competitor_keys": ["samsung-electronics", "sharkninja", "miele", "dyson"], "capability_matches": {"lg": false, "samsung-electronics": false, "sharkninja": false, "miele": false, "dyson": true}},
+    "vacuum_shark": {"expected_competitor_keys": ["samsung-electronics", "dyson", "miele", "sharkninja"], "capability_matches": {"lg": true, "samsung-electronics": true, "dyson": true, "miele": true, "sharkninja": true}},
+    "steam_cleaner": {"expected_competitor_keys": ["samsung-electronics", "dyson", "sharkninja", "karcher"], "capability_matches": {"lg": false, "samsung-electronics": false, "dyson": false, "sharkninja": true, "karcher": true}},
+    "kitchen_ninja": {"expected_competitor_keys": ["samsung-electronics", "instant-brands", "philips", "sharkninja"], "capability_matches": {"lg": false, "samsung-electronics": false, "instant-brands": false, "philips": false, "sharkninja": true}},
+    "lighting": {"expected_competitor_keys": ["samsung-electronics", "ikea", "xiaomi", "philips"], "capability_matches": {"lg": false, "samsung-electronics": true, "ikea": true, "xiaomi": false, "philips": true}},
+    "vacuum_xiaomi": {"expected_competitor_keys": ["samsung-electronics", "dyson", "sharkninja", "xiaomi"], "capability_matches": {"lg": false, "samsung-electronics": false, "dyson": false, "sharkninja": false, "xiaomi": true}}
+  },
+  "reviews": [
+    {"candidate_id": "amazon echo show 8", "review_profile": "smart_display"},
+    {"candidate_id": "apple tv", "review_profile": "streaming_media"},
+    {"candidate_id": "dyson 360 vis nav", "review_profile": "robot_dyson"},
+    {"candidate_id": "dyson spot+scrub", "review_profile": "spot_cleaner"},
+    {"candidate_id": "dyson v15 detect", "review_profile": "vacuum_dyson"},
+    {"candidate_id": "ecovacs deebot n50 pro omni", "review_profile": "robot_ecovacs"},
+    {"candidate_id": "karcher sc 2 easyfix", "review_profile": "steam_cleaner"},
+    {"candidate_id": "ninja foodi 6-in-1 indoor", "review_profile": "kitchen_ninja"},
+    {"candidate_id": "philips hue", "review_profile": "lighting"},
+    {"candidate_id": "roborock saros 10r", "review_profile": "robot_roborock"},
+    {"candidate_id": "shark hv302 rocket pet", "review_profile": "vacuum_shark"},
+    {"candidate_id": "shark powerdetect cordless stick vacuum", "review_profile": "vacuum_shark"},
+    {"candidate_id": "shark powerpro pet", "review_profile": "vacuum_shark"},
+    {"candidate_id": "shark rocket pet corded stick vacuum", "review_profile": "vacuum_shark"},
+    {"candidate_id": "shark rotator powered lift-away truepet nv752", "review_profile": "vacuum_shark"},
+    {"candidate_id": "shark wandvac", "review_profile": "vacuum_shark"},
+    {"candidate_id": "xiaomi dust mite vacuum cleaner", "review_profile": "vacuum_xiaomi"}
+  ]
+}

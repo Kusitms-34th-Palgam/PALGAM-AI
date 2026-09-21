@@ -1,0 +1,275 @@
+{
+  "version": "competitive-sets-v1",
+  "note": "카테고리별 비교군. LG + 경쟁사 4개사 고정. 시드별 검색 결과를 보고 교체하지 않는다.",
+  "default_set": [
+    "LG전자",
+    "삼성전자",
+    "다이슨",
+    "샤오미",
+    "로보락"
+  ],
+  "aliases": {
+    "LG전자": {
+      "news": [
+        "LG전자",
+        "LG Electronics"
+      ],
+      "patent": [
+        "엘지전자",
+        "LG Electronics Inc"
+      ]
+    },
+    "삼성전자": {
+      "news": [
+        "삼성전자",
+        "Samsung Electronics"
+      ],
+      "patent": [
+        "삼성전자주식회사",
+        "Samsung Electronics"
+      ]
+    },
+    "다이슨": {
+      "news": [
+        "다이슨",
+        "Dyson"
+      ],
+      "patent": [
+        "Dyson Technology"
+      ]
+    },
+    "샤오미": {
+      "news": [
+        "샤오미",
+        "Xiaomi"
+      ],
+      "patent": [
+        "Xiaomi",
+        "Beijing Xiaomi"
+      ]
+    },
+    "로보락": {
+      "news": [
+        "로보락",
+        "Roborock"
+      ],
+      "patent": [
+        "Beijing Roborock"
+      ]
+    }
+  },
+  "seeds": [
+    {
+      "id": "roborock-saros-z70",
+      "title": "Roborock Saros Z70 기계팔 청소기",
+      "category": "robot_vacuum",
+      "division": "LIVING_SOLUTION",
+      "keyword": "기계팔 로봇청소기",
+      "competitors": [
+        "삼성전자",
+        "로보락",
+        "드리미",
+        "에코백스"
+      ]
+    },
+    {
+      "id": "haier-leader-3drum",
+      "title": "Haier/Leader 3드럼 세탁기",
+      "category": "laundry",
+      "division": "LIVING_SOLUTION",
+      "keyword": "3드럼 분리세탁 세탁기",
+      "competitors": [
+        "삼성전자",
+        "하이얼",
+        "미디어",
+        "일렉트로룩스"
+      ]
+    },
+    {
+      "id": "ome-smart-knob",
+      "title": "Ome Kitchen 스마트 손잡이",
+      "category": "cooking_safety",
+      "division": "BUILTIN_COOKING",
+      "keyword": "가스레인지 자동잠금 스마트 손잡이",
+      "competitors": [
+        "삼성전자",
+        "GE Appliances",
+        "보쉬",
+        "Ome"
+      ]
+    },
+    {
+      "id": "hat-care-device",
+      "title": "모자 전용 관리 기기",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "모자 전용 관리 기기",
+      "competitors": [
+        "삼성전자",
+        "코웨이",
+        "신일전자",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "sneaker-washer",
+      "title": "상업용 운동화 세척 기기",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "운동화 세척기",
+      "competitors": [
+        "삼성전자",
+        "코웨이",
+        "위닉스",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "virtual-window-projector",
+      "title": "가상 창문용 침실 프로젝터",
+      "category": "projector",
+      "division": "LIVING_SOLUTION",
+      "keyword": "가상 창문 프로젝터",
+      "competitors": [
+        "삼성전자",
+        "엡손",
+        "샤오미",
+        "앤커"
+      ]
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "title": "Veilexor 양동이 세탁 장치",
+      "category": "laundry",
+      "division": "LIVING_SOLUTION",
+      "keyword": "휴대용 양동이 세탁기",
+      "competitors": [
+        "삼성전자",
+        "하이얼",
+        "샤오미",
+        "일렉트로룩스"
+      ]
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "title": "Neakasa 흡입 스티머",
+      "category": "garment_care",
+      "division": "LIVING_SOLUTION",
+      "keyword": "흡입 스티머 의류관리",
+      "competitors": [
+        "삼성전자",
+        "다이슨",
+        "니카사",
+        "티네코"
+      ]
+    },
+    {
+      "id": "switchbot-curtain",
+      "title": "SwitchBot 기존 커튼 자동화",
+      "category": "smart_home",
+      "division": "LIVING_SOLUTION",
+      "keyword": "커튼 자동화 스마트홈",
+      "competitors": [
+        "삼성전자",
+        "스위치봇",
+        "아카라",
+        "샤오미"
+      ]
+    },
+    {
+      "id": "ninja-slushi",
+      "title": "Ninja SLUSHi 계열 냉동 음료",
+      "category": "kitchen_appliance",
+      "division": "KITCHEN_SOLUTION",
+      "keyword": "가정용 슬러시 제조기",
+      "competitors": [
+        "삼성전자",
+        "닌자",
+        "쿠쿠",
+        "필립스"
+      ]
+    },
+    {
+      "id": "breville-oracle",
+      "title": "Breville Oracle 커피 자동화",
+      "category": "coffee",
+      "division": "KITCHEN_SOLUTION",
+      "keyword": "전자동 에스프레소 머신",
+      "competitors": [
+        "삼성전자",
+        "브레빌",
+        "드롱기",
+        "필립스"
+      ]
+    },
+    {
+      "id": "luffu-link",
+      "title": "Luffu Link 돌봄 웨어러블",
+      "category": "health_wearable",
+      "division": "LIVING_SOLUTION",
+      "keyword": "돌봄 알림 웨어러블",
+      "competitors": [
+        "삼성전자",
+        "애플",
+        "가민",
+        "오우라"
+      ]
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "title": "TECH CYBOT 무한거울 키 보관대",
+      "category": "interior_prop",
+      "division": "LIVING_SOLUTION",
+      "keyword": "무한거울 키 보관대",
+      "competitors": [
+        "삼성전자",
+        "샤오미",
+        "이케아",
+        "필립스"
+      ]
+    },
+    {
+      "id": "womp-3d",
+      "title": "Womp 3D 취향 물건 제작",
+      "category": "three_d_print",
+      "division": "LIVING_SOLUTION",
+      "keyword": "가정용 3D 프린터 제작",
+      "competitors": [
+        "삼성전자",
+        "뱀부랩",
+        "크리얼리티",
+        "프루사"
+      ]
+    },
+    {
+      "id": "inciardi-art-vending",
+      "title": "Inciardi 소액 아트 자판기",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "제품·제조사 비교군이 성립하지 않는 서비스 사례"
+    },
+    {
+      "id": "sunday-reset-routine",
+      "title": "Sunday reset 청소 루틴",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "생활 루틴이며 제품·모델을 특정할 수 없음"
+    },
+    {
+      "id": "media-wall-storage",
+      "title": "미디어월 숨김 수납",
+      "category": "not_comparable",
+      "division": "LIVING_SOLUTION",
+      "keyword": null,
+      "competitors": [],
+      "status": "NOT_COMPARABLE",
+      "reason": "시공 영역이며 제조사 비교군이 성립하지 않음"
+    }
+  ]
+}

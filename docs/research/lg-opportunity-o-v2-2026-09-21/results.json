@@ -1,0 +1,356 @@
+{
+  "schema": "palgam_ai.lg_opportunity_public_o_rescore.v2",
+  "formula_version": "competitor-capability-coverage-v2",
+  "review_count": 31,
+  "summary": {
+    "score_status": {
+      "CONFIRMED": 28,
+      "UNKNOWN": 3
+    },
+    "scored": 28,
+    "unscored": 3
+  },
+  "reviews": [
+    {
+      "candidate_id": "amazon echo show 8",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 50.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 50.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "apple tv",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 50.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 50.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "dyson 360 vis nav",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "dyson spot+scrub",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 25.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 25.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "dyson v15 detect",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "ecovacs deebot n50 pro omni",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": null,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": null,
+      "competitorCapabilityCoverage": null,
+      "lgAdjacency": null,
+      "scoreStatus": "UNKNOWN",
+      "evidenceCoverage": 0.0
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "karcher sc 2 easyfix",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 50.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 50.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "luffu-link",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 50.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 50.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": null,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": null,
+      "competitorCapabilityCoverage": null,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "UNKNOWN",
+      "evidenceCoverage": 60.0
+    },
+    {
+      "candidate_id": "ninja foodi 6-in-1 indoor",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 25.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 25.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 25.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 25.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 25.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 25.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "philips hue",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 75.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 75.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "roborock saros 10r",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": null,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": null,
+      "competitorCapabilityCoverage": null,
+      "lgAdjacency": null,
+      "scoreStatus": "UNKNOWN",
+      "evidenceCoverage": 20.0
+    },
+    {
+      "candidate_id": "shark hv302 rocket pet",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "shark powerdetect cordless stick vacuum",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "shark powerpro pet",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "shark rocket pet corded stick vacuum",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "shark rotator powered lift-away truepet nv752",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "shark wandvac",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 100.0,
+      "lgAdjacency": 100.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 75.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 75.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "womp-3d",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 0.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 0.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    },
+    {
+      "candidate_id": "xiaomi dust mite vacuum cleaner",
+      "scopeStatus": "IN_SCOPE",
+      "publicOpportunityScore": 25.0,
+      "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2",
+      "competitorGap": 0.0,
+      "competitorCapabilityCoverage": 25.0,
+      "lgAdjacency": 50.0,
+      "scoreStatus": "CONFIRMED",
+      "evidenceCoverage": 100.0
+    }
+  ]
+}

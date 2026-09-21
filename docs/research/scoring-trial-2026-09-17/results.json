@@ -1,0 +1,1043 @@
+{
+  "version": "claim-audit-trial-v1",
+  "as_of": "2026-09-17",
+  "notes": [
+    "Single-assessor controlled input correction; not a complete re-audit of all evidence.",
+    "New web evidence is used only for the separate solution assessment and decisions.",
+    "No production scores, specs, database, or previous research artifacts changed.",
+    "Snapshot directory date differs from internal generated_utc; not new longitudinal evidence."
+  ],
+  "sha256": {
+    "docs/research/scoring-trial-2026-09-17/inputs.json": "cb220c53db5314f9dc71285683470d33848818baf0055d5265def1758a57d9b5",
+    "docs/research/scoring-trial-2026-09-17/calculate.py": "ba60cdcee949f71ba5c1f4482f104dcbd83da29292e01936f3bc6665699afdc8",
+    "scripts/score_seeds_5axis.py": "e13d69448efdb9bc3f049735d42ba63bf15b1673f928c654285e500ec6e17c39",
+    "docs/research/scoring-validation-2026-09-16/verify_scoring.py": "dc4265d933b4a0805105cf823a3525512cc04c53a163e079b1cc03180b9c22b5",
+    "data/research/seed-scoring/20260917/assessment.json": "58f0514493c63f202600379b9f8daaa2f23efb1e8f3b7587bbc001bc483704e1",
+    "data/research/seed-scoring/20260917/judgments.json": "0d3e4b46e5d0f07818b839123fa79323a2db1540f91ab162bfe16c72cbd07d95",
+    "data/research/seed-scoring/20260917/pages/breville-oracle-technology-support--f6b9268d4a8302df.json": "b31ddce2ba55cf3419670bf9a76f350cd0aa109aa1d64d2c7644fb849d8c0f7f",
+    "data/research/seed-scoring/20260917/pages/breville-oracle-product-support--93dc565e8f1b2436.json": "066296f22d5a0ed92f27357891982ffe7d3adb7d361e4184db53d626ab32f3f3",
+    "data/research/seed-scoring/20260917/manual-pages/veilexor-bucket-washer--product--support--insane-search.json": "eb06561c7017d63f093fbae468e8a5849121c9b397090439c283bfe52a2d7a65",
+    "data/research/seed-scoring/20260917/manual-pages/veilexor-bucket-washer--pain--support--insane-search.json": "aed5764a41c15ff0d6da92e7499f31c86fbe6190940f0f96f2d63383b94b18dd",
+    "data/research/seed-scoring/20260917/manual-pages/neakasa-vacuum-steamer--pain--support--c8ca557150f22d66.json": "bb67c33ab577a06299953ba15be20d7e5c8da3bc8f6c2075459a8410884367f9",
+    "data/research/seed-scoring/20260917/manual-pages/neakasa-vacuum-steamer--product--support--c8ca557150f22d66.json": "1c310eb96ce4c16daa307d0c3ab3d62b8b326ecfd77fd2828e27b7b17dda3b2f",
+    "data/research/seed-scoring/20260917/manual-pages/neakasa-vacuum-steamer--technology--support--c8ca557150f22d66.json": "d541230d1e0eeba6ebd41ccf9b600b787b36589cad731dbfaba07249de2a5732",
+    "data/research/seed-scoring/20260917/manual-pages/roborock-saros-z70--pain--support--d69e3fa296972875.json": "bc53f827a257001c6489362f082f5cc2b75c59db947755026232a46629f560b5",
+    "data/research/seed-scoring/20260917/manual-pages/switchbot-curtain--pain--support--3ed4d4883595a595.json": "084b9fc0fd546b5b5cc0eb223cd62f188fb1690db82dfb4e60c75ff95efe4142"
+  },
+  "changes": [
+    {
+      "entity": "breville-oracle",
+      "axis": "Technology",
+      "action": "exclude",
+      "reason": "Accessory compatibility listing does not demonstrate the candidate's automatic dosing/tamping performance.",
+      "evidence_file": "pages/breville-oracle-technology-support--f6b9268d4a8302df.json",
+      "url": "https://barourology.tistory.com/282",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": null
+    },
+    {
+      "entity": "breville-oracle",
+      "axis": "Product",
+      "action": "update",
+      "reason": "Press-release relay can support availability but is not independent corroboration. The 1,000 sales statement concerns Barista Express Impress, not Oracle.",
+      "evidence_file": "pages/breville-oracle-product-support--93dc565e8f1b2436.json",
+      "url": "https://d-planet-00.tistory.com/8572",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": {
+        "source_role": "interested",
+        "independence": "same_source"
+      }
+    },
+    {
+      "entity": "veilexor-bucket-washer",
+      "axis": "Product",
+      "action": "exclude",
+      "reason": "Stored excerpt tests five portable washers without identifying Veilexor; category evidence cannot establish this product's existence/performance.",
+      "evidence_file": "manual-pages/veilexor-bucket-washer--product--support--insane-search.json",
+      "url": "https://www.consumerreports.org/appliances/washing-machines/best-portable-washing-machines-a8656964630/",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": true
+      },
+      "after_updates": null
+    },
+    {
+      "entity": "veilexor-bucket-washer",
+      "axis": "Pain",
+      "action": "update",
+      "reason": "Keep category-level small-space context provisionally. The conditional introduction is not a first-hand customer observation or a Veilexor test.",
+      "evidence_file": "manual-pages/veilexor-bucket-washer--pain--support--insane-search.json",
+      "url": "https://www.consumerreports.org/appliances/washing-machines/best-portable-washing-machines-a8656964630/",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": true
+      },
+      "after_updates": {
+        "first_hand": false
+      }
+    },
+    {
+      "entity": "neakasa-vacuum-steamer",
+      "axis": "Pain",
+      "action": "update",
+      "reason": "Reviewer explicitly describes personal steaming difficulty and prior burning experience. Frequency and injury severity remain unknown.",
+      "evidence_file": "manual-pages/neakasa-vacuum-steamer--pain--support--c8ca557150f22d66.json",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": {
+        "first_hand": true
+      }
+    },
+    {
+      "entity": "neakasa-vacuum-steamer",
+      "axis": "Product",
+      "action": "update",
+      "reason": "Article explicitly describes physical use on cotton, polyester and silk; preserve existing other metadata.",
+      "evidence_file": "manual-pages/neakasa-vacuum-steamer--product--support--c8ca557150f22d66.json",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": {
+        "first_hand": true
+      }
+    },
+    {
+      "entity": "neakasa-vacuum-steamer",
+      "axis": "Technology",
+      "action": "update",
+      "reason": "Suction performance is observed by the reviewer, not merely repeated from the manufacturer.",
+      "evidence_file": "manual-pages/neakasa-vacuum-steamer--technology--support--c8ca557150f22d66.json",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": {
+        "first_hand": true
+      }
+    },
+    {
+      "entity": "roborock-saros-z70",
+      "axis": "Pain",
+      "action": "exclude",
+      "reason": "Failure of the proposed arm is solution counterevidence, not evidence of baseline customer problem magnitude. Retain its Technology counter judgment.",
+      "evidence_file": "manual-pages/roborock-saros-z70--pain--support--d69e3fa296972875.json",
+      "url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": null
+    },
+    {
+      "entity": "switchbot-curtain",
+      "axis": "Pain",
+      "action": "exclude",
+      "reason": "Scheduling/open-close feature description alone is not an observed customer pain. Retain Product and Technology evidence.",
+      "evidence_file": "manual-pages/switchbot-curtain--pain--support--3ed4d4883595a595.json",
+      "url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/",
+      "before": {
+        "source_role": "third_party",
+        "independence": "separate_source",
+        "first_hand": false
+      },
+      "after_updates": null
+    }
+  ],
+  "candidates": [
+    {
+      "id": "neakasa-vacuum-steamer",
+      "name": "Neakasa 흡착 스티머",
+      "task": "행잉 의류를 손으로 당기지 않고 스팀 면에 고정하여 주름 완화",
+      "solution_validation": 50,
+      "sources": [
+        "N1",
+        "L1"
+      ],
+      "reason": "Named fabrics in a first-hand test; no controlled independent replication.",
+      "pain_frequency": null,
+      "decision": "FIRST_SMALL_VALIDATION",
+      "conclusion": "다섯 후보 중 LG 의류관리와 연결한 소규모 기능 비교시험을 먼저 실행. 신규 단독제품 출시 판단은 아님.",
+      "original": {
+        "overall": 42.86,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "claim_corrected_old_formula": {
+        "overall": 54.76,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 58.33,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "fixed_weight_envelope": [
+        38.33,
+        68.33
+      ],
+      "pain_burden_score": null,
+      "business_overall": null,
+      "envelope_note": "Arithmetic missing-value bounds, not confidence or ranking."
+    },
+    {
+      "id": "breville-oracle",
+      "name": "Breville Oracle 자동화 / 신규 시험은 Jet로 한정",
+      "task": "분쇄·도징·탬핑 자동화로 에스프레소 준비 부담 완화",
+      "solution_validation": 50,
+      "sources": [
+        "B1",
+        "B2"
+      ],
+      "reason": "Multiple editorial hands-on reports, but no matched comparative replication sufficient for 75. Legacy score covers Oracle family, new evidence is Jet only.",
+      "pain_frequency": null,
+      "decision": "BENCHMARK",
+      "conclusion": "자동화 UX 벤치마크로 유지. 높은 제품 완성도를 LG 신규시장 기회로 대체하지 않음.",
+      "original": {
+        "overall": 54.76,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 83.34,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 83.34,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "claim_corrected_old_formula": {
+        "overall": 33.33,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "fixed_weight_envelope": [
+        23.33,
+        53.33
+      ],
+      "pain_burden_score": null,
+      "business_overall": null,
+      "envelope_note": "Arithmetic missing-value bounds, not confidence or ranking."
+    },
+    {
+      "id": "switchbot-curtain",
+      "name": "SwitchBot Curtain 3",
+      "task": "기존 커튼 봉에 부착하여 예약 개폐",
+      "solution_validation": 50,
+      "sources": [
+        "C1",
+        "C2",
+        "L2"
+      ],
+      "reason": "Physical installation and operation confirmed on one setup; existing ecosystem integration documented.",
+      "pain_frequency": null,
+      "decision": "INTEGRATION_VALIDATION",
+      "conclusion": "직접 하드웨어 개발보다 기존 Homey 연동을 이용한 고객 시나리오 검증으로 분류.",
+      "original": {
+        "overall": 33.33,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "claim_corrected_old_formula": {
+        "overall": null,
+        "legacy_coverage": 0.0,
+        "observed_weight": 0.3,
+        "axes": {
+          "Pain": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "fixed_weight_envelope": [
+        10.0,
+        80.0
+      ],
+      "pain_burden_score": null,
+      "business_overall": null,
+      "envelope_note": "Arithmetic missing-value bounds, not confidence or ranking."
+    },
+    {
+      "id": "roborock-saros-z70",
+      "name": "Roborock Saros Z70 로봇팔",
+      "task": "청소 경로의 물건을 스스로 식별·수거·배치",
+      "solution_validation": 25,
+      "sources": [
+        "R1"
+      ],
+      "reason": "Core-task detection limitation remains despite shipping hardware. Trial rates have different denominators.",
+      "pain_frequency": null,
+      "decision": "PERFORMANCE_HOLD",
+      "conclusion": "현재 참고 제품을 사업화 성공 근거로 쓰지 않음. 최신 동일조건 성능시험 전까지 기술 관찰 대상으로 유지.",
+      "original": {
+        "overall": 35.71,
+        "legacy_coverage": 0.7,
+        "observed_weight": 0.7,
+        "axes": {
+          "Pain": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 0.0,
+            "status": "MIXED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "claim_corrected_old_formula": {
+        "overall": null,
+        "legacy_coverage": 0.0,
+        "observed_weight": 0.3,
+        "axes": {
+          "Pain": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": 0.0,
+            "status": "MIXED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "fixed_weight_envelope": [
+        5.0,
+        75.0
+      ],
+      "pain_burden_score": null,
+      "business_overall": null,
+      "envelope_note": "Arithmetic missing-value bounds, not confidence or ranking."
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "name": "Veilexor 양동이 세탁 장치",
+      "task": "좁은 주거공간에서 소량 의류를 낮은 감독 부담으로 세탁",
+      "solution_validation": 25,
+      "sources": [
+        "V1",
+        "V2"
+      ],
+      "reason": "Exact-brand retail/use trace found, but no admissible performance test and a detailed durability/supervision complaint.",
+      "pain_frequency": null,
+      "decision": "HOLD_EXACT_PRODUCT_REFRAME_NEED",
+      "conclusion": "기존 상위2위 추천은 철회. 좁은 공간 소량세탁이라는 문제는 유지하되 이 제품의 성공으로 해석하지 않음.",
+      "original": {
+        "overall": 50.0,
+        "legacy_coverage": 0.55,
+        "observed_weight": 0.55,
+        "axes": {
+          "Pain": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": 50.0,
+            "status": "SUPPORTED"
+          },
+          "Technology": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "claim_corrected_old_formula": {
+        "overall": 33.33,
+        "legacy_coverage": 0.4,
+        "observed_weight": 0.4,
+        "axes": {
+          "Pain": {
+            "score_value": 33.33,
+            "status": "SUPPORTED"
+          },
+          "Attention": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Product": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Technology": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          },
+          "Commitment": {
+            "score_value": null,
+            "status": "UNASSESSED"
+          }
+        }
+      },
+      "fixed_weight_envelope": [
+        13.33,
+        73.33
+      ],
+      "pain_burden_score": null,
+      "business_overall": null,
+      "envelope_note": "Arithmetic missing-value bounds, not confidence or ranking."
+    }
+  ],
+  "original_all_candidate_audit": {
+    "purpose": "Observed-data audit + synthetic arithmetic verification; NOT a historical success backtest",
+    "source": {
+      "path": "data/research/seed-scoring/20260917/assessment.json",
+      "sha256": "58f0514493c63f202600379b9f8daaa2f23efb1e8f3b7587bbc001bc483704e1",
+      "generated_utc": "2026-09-15T14:54:39.358296+00:00",
+      "formula_version": 4
+    },
+    "counts": {
+      "candidates": 17,
+      "published_partial_or_full_scores": 14,
+      "complete_five_axes": 0,
+      "missing_slots": 46,
+      "axis_observed": {
+        "Pain": 14,
+        "Attention": 1,
+        "Product": 12,
+        "Technology": 12,
+        "Commitment": 0
+      }
+    },
+    "current_formula_replay_matches": 14,
+    "rank_sensitivity": {
+      "method": "old missing-axis renormalization; fixed observed scores",
+      "grid": "five weights 5..60% by 5%, sum 100%; diagnostic envelope, not preference prior",
+      "weight_vectors": 3701,
+      "tie_rule": "best/worst rank span; no ID tie-break",
+      "first_place_counts_including_ties": {
+        "breville-oracle": 3481,
+        "veilexor-bucket-washer": 293
+      }
+    },
+    "deletion_inflation_cases": [
+      {
+        "id": "roborock-saros-z70",
+        "removed_axis": "Product",
+        "before": 35.7136,
+        "after": 36.3636
+      },
+      {
+        "id": "roborock-saros-z70",
+        "removed_axis": "Technology",
+        "before": 35.7136,
+        "after": 45.4536
+      },
+      {
+        "id": "haier-leader-3drum",
+        "removed_axis": "Product",
+        "before": 7.4067,
+        "after": 8.888
+      },
+      {
+        "id": "haier-leader-3drum",
+        "removed_axis": "Technology",
+        "before": 7.4067,
+        "after": 8.888
+      },
+      {
+        "id": "neakasa-vacuum-steamer",
+        "removed_axis": "Product",
+        "before": 42.8557,
+        "after": 45.4536
+      },
+      {
+        "id": "neakasa-vacuum-steamer",
+        "removed_axis": "Technology",
+        "before": 42.8557,
+        "after": 45.4536
+      }
+    ],
+    "positioning": {
+      "source": "data/research/competitive-positioning/positioning-coordinates-20260915.json",
+      "sha256": "227fce4b784011e2ddb850f38aa1f06383d7ecfae8bea23387996178bd1eec71",
+      "generated_utc": "2026-09-15T07:30:11.969625+00:00",
+      "basis": [
+        "NEWS"
+      ],
+      "basis_weight": 0.35,
+      "statuses": {
+        "READY_PARTIAL_BASIS": 14,
+        "NOT_COMPARABLE": 3
+      },
+      "rows": 17
+    },
+    "verification": {
+      "property_cases": 12631,
+      "all_passed": true
+    },
+    "not_verified": [
+      "market/Fit data calibration",
+      "two independent assessor agreement",
+      "historical performance",
+      "optimal weights",
+      "LG strategic preference"
+    ],
+    "candidates": [
+      {
+        "id": "roborock-saros-z70",
+        "axis_values": {
+          "Pain": 50.0,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 0.0,
+          "Commitment": null
+        },
+        "legacy_published": 35.71,
+        "legacy_bounds": [
+          24.9995,
+          54.9995
+        ],
+        "equal_bounds": [
+          16.666,
+          56.666
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          3,
+          12
+        ]
+      },
+      {
+        "id": "haier-leader-3drum",
+        "axis_values": {
+          "Pain": 0.0,
+          "Attention": 33.33,
+          "Product": 0.0,
+          "Technology": 0.0,
+          "Commitment": null
+        },
+        "legacy_published": 7.41,
+        "legacy_bounds": [
+          6.666,
+          16.666
+        ],
+        "equal_bounds": [
+          6.666,
+          26.666
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          11,
+          12
+        ]
+      },
+      {
+        "id": "ome-smart-knob",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          23.331,
+          53.331
+        ],
+        "equal_bounds": [
+          19.998,
+          59.998
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "hat-care-device",
+        "axis_values": {
+          "Pain": 0.0,
+          "Attention": null,
+          "Product": 0.0,
+          "Technology": 0.0,
+          "Commitment": null
+        },
+        "legacy_published": 0.0,
+        "legacy_bounds": [
+          0.0,
+          30.0
+        ],
+        "equal_bounds": [
+          0.0,
+          40.0
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          13,
+          14
+        ]
+      },
+      {
+        "id": "sneaker-washer",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": null,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          18.3315,
+          63.3315
+        ],
+        "equal_bounds": [
+          13.332,
+          73.332
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "virtual-window-projector",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": null,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          18.3315,
+          63.3315
+        ],
+        "equal_bounds": [
+          13.332,
+          73.332
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "veilexor-bucket-washer",
+        "axis_values": {
+          "Pain": 50.0,
+          "Attention": null,
+          "Product": 50.0,
+          "Technology": null,
+          "Commitment": null
+        },
+        "legacy_published": 50.0,
+        "legacy_bounds": [
+          27.5,
+          72.5
+        ],
+        "equal_bounds": [
+          20.0,
+          80.0
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "neakasa-vacuum-steamer",
+        "axis_values": {
+          "Pain": 50.0,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 42.86,
+        "legacy_bounds": [
+          29.999,
+          59.999
+        ],
+        "equal_bounds": [
+          23.332,
+          63.332
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": "switchbot-curtain",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          23.331,
+          53.331
+        ],
+        "equal_bounds": [
+          19.998,
+          59.998
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "ninja-slushi",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          23.331,
+          53.331
+        ],
+        "equal_bounds": [
+          19.998,
+          59.998
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "breville-oracle",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 83.34,
+          "Technology": 83.34,
+          "Commitment": null
+        },
+        "legacy_published": 54.76,
+        "legacy_bounds": [
+          38.334,
+          68.334
+        ],
+        "equal_bounds": [
+          40.002,
+          80.002
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          1,
+          4
+        ]
+      },
+      {
+        "id": "luffu-link",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": 33.33,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          23.331,
+          53.331
+        ],
+        "equal_bounds": [
+          19.998,
+          59.998
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "tech-cybot-key-holder",
+        "axis_values": {
+          "Pain": 0.0,
+          "Attention": null,
+          "Product": 0.0,
+          "Technology": 0.0,
+          "Commitment": null
+        },
+        "legacy_published": 0.0,
+        "legacy_bounds": [
+          0.0,
+          30.0
+        ],
+        "equal_bounds": [
+          0.0,
+          40.0
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          13,
+          14
+        ]
+      },
+      {
+        "id": "womp-3d",
+        "axis_values": {
+          "Pain": 33.33,
+          "Attention": null,
+          "Product": 33.33,
+          "Technology": null,
+          "Commitment": null
+        },
+        "legacy_published": 33.33,
+        "legacy_bounds": [
+          18.3315,
+          63.3315
+        ],
+        "equal_bounds": [
+          13.332,
+          73.332
+        ],
+        "equal_point": null,
+        "old_method_weight_rank_range": [
+          4,
+          11
+        ]
+      },
+      {
+        "id": "inciardi-art-vending",
+        "axis_values": {
+          "Pain": null,
+          "Attention": null,
+          "Product": null,
+          "Technology": null,
+          "Commitment": null
+        },
+        "legacy_published": null,
+        "legacy_bounds": [
+          0,
+          100.0
+        ],
+        "equal_bounds": [
+          0,
+          100.0
+        ],
+        "equal_point": null
+      },
+      {
+        "id": "sunday-reset-routine",
+        "axis_values": {
+          "Pain": null,
+          "Attention": null,
+          "Product": null,
+          "Technology": null,
+          "Commitment": null
+        },
+        "legacy_published": null,
+        "legacy_bounds": [
+          0,
+          100.0
+        ],
+        "equal_bounds": [
+          0,
+          100.0
+        ],
+        "equal_point": null
+      },
+      {
+        "id": "media-wall-storage",
+        "axis_values": {
+          "Pain": null,
+          "Attention": null,
+          "Product": null,
+          "Technology": null,
+          "Commitment": null
+        },
+        "legacy_published": null,
+        "legacy_bounds": [
+          0,
+          100.0
+        ],
+        "equal_bounds": [
+          0,
+          100.0
+        ],
+        "equal_point": null
+      }
+    ]
+  },
+  "verification": {
+    "original_score_replay": 14,
+    "correction_records": 9,
+    "original_judgments_unchanged": true,
+    "arithmetic_assertions": "passed"
+  }
+}

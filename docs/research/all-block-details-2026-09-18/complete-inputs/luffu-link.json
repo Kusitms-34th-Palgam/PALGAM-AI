@@ -1,0 +1,132 @@
+{
+  "id": "luffu-link",
+  "name": "Luffu Link 돌봄 웨어러블",
+  "businessType": "제품·기능",
+  "keywords": [
+    "돌봄 알림 웨어러블",
+    "health_wearable"
+  ],
+  "summary": "가족 돌봄 부담과 LTE 웨어러블 해결책, 사전주문은 확인됐지만 임상·규제 검증과 LG 하드웨어 접점은 제한적입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 33.33,
+        "reason": "Fitbit 창업자의 신규 돌봄 제품 출시가 복수 기술매체에서 관측됐습니다.",
+        "tone": "positive"
+      },
+      {
+        "name": "제품 등장",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 33.33,
+        "reason": "249.99달러 사전주문은 열렸지만 출하·지속 사용은 아직 확인할 수 없습니다.",
+        "tone": "caution"
+      }
+    ],
+    "channels": [
+      "독립 기술보도 2건",
+      "사전주문 가격 자료"
+    ],
+    "evidence": [
+      {
+        "title": "Luffu Link 출시·기능 보도",
+        "date": "2026-08-25",
+        "summary": "LTE 건강·안전 밴드가 센싱·위치·음성기록·가족 알림을 결합합니다.",
+        "url": "https://techcrunch.com/2026/08/25/fitbit-founders-launch-luffu-link-an-lte-health-and-safety-band/"
+      },
+      {
+        "title": "Luffu Link 사전주문 보도",
+        "date": "2026-08-26",
+        "summary": "249.99달러 사전주문과 2027년 출하 계획을 확인했습니다.",
+        "url": "https://www.techradar.com/health-fitness/fitness-trackers/a-whoop-band-for-tracking-vulnerable-relatives-fitbit-founders-launch-new-screenless-wearable-with-gps-heart-monitoring-sleep-tracking-and-more-and-even-a-speaker-so-you-can-check-in"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 고령자 헬스케어 웨어러블 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 18.08747,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 15.85,
+    "historicalCagr": null,
+    "historicalCagrNote": "동일 범위의 검증된 과거 실적 시계열 부족",
+    "forecastCagr": 9.85,
+    "source": {
+      "name": "PW Consulting",
+      "url": "https://pmarketresearch.com/hc/healthcare-and-wearable-technology-devices-for-the-elderly-market/"
+    },
+    "sizeScore": 75.0,
+    "recentGrowthScore": 82.143,
+    "forecastGrowthScore": 67.857
+  },
+  "lgOpportunity": {
+    "technologyFit": 50.0,
+    "customerChannelFit": 50.0,
+    "portfolioFit": 25.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "파트너십 관점 검토",
+    "business": "LG Nova·디지털 헬스",
+    "customerTask": "취약 가족의 건강·위치·안전을 전화 없이 원격 확인한다.",
+    "productGap": "가족 돌봄용 LTE 웨어러블 하드웨어 잠정 공백",
+    "competitorActivity": "Apple·Samsung·Garmin·Oura 대체재와 Luffu 직접 제품 확인",
+    "relatedProducts": [
+      {
+        "name": "LG Primefocus Health",
+        "url": "https://www.lg.com/global/newsroom/news/corporate/lg-unveils-primefocus-health-new-venture-developing-home-healthcare-treatment/"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "원격 환자 모니터링 플랫폼",
+        "status": "확인",
+        "url": "https://www.lg.com/global/newsroom/news/corporate/lg-unveils-primefocus-health-new-venture-developing-home-healthcare-treatment/"
+      },
+      {
+        "name": "LTE 건강 웨어러블",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "의료기기 규제"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "개인정보"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "임상 정확도"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "서비스 구독모델"
+      }
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "hat-care-device",
+  "name": "모자 전용 관리 기기",
+  "businessType": "카테고리 기회",
+  "keywords": [
+    "모자 전용 관리 기기",
+    "garment_care"
+  ],
+  "summary": "모자 변형·냄새 문제와 전용 스팀 제품은 보이지만 독립 시험·구매 근거가 없어 탐색 단계입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "독립 구매·사용 자료를 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "제조사 제품 페이지 1건"
+    ],
+    "evidence": [
+      {
+        "title": "PILORE CapClean 제품 자료",
+        "date": null,
+        "summary": "82개 스팀 포트와 30분 자동 코스를 주장하지만 독립 성능 검증은 없습니다.",
+        "url": "https://pilore.com/products/automatic-cap-cleaner"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 의류관리 가전 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 74.26,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 70.92,
+    "historicalCagr": null,
+    "historicalCagrNote": "모자 전용 기기와 동일 범위의 과거 실적 없음",
+    "forecastCagr": 4.78,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/garment-care-appliances-market-113801"
+    },
+    "sizeScore": 96.429,
+    "recentGrowthScore": 17.857,
+    "forecastGrowthScore": 10.714
+  },
+  "lgOpportunity": {
+    "technologyFit": 75.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 75.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "수요 검증 우선",
+    "business": "LG Home Appliance·의류관리",
+    "customerTask": "모자의 형태를 유지하며 냄새·주름을 관리한다.",
+    "productGap": "모자 형상 고정형 전용 관리 코스 잠정 공백",
+    "competitorActivity": "소형 전용 제품은 확인했으나 고정 비교군 관측은 제한적",
+    "relatedProducts": [
+      {
+        "name": "LG Styler",
+        "url": "https://solutions.lg.com/us/styler-steam-closet"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "TrueSteam 의류관리",
+        "status": "확인",
+        "url": "https://solutions.lg.com/us/styler-steam-closet"
+      },
+      {
+        "name": "모자 형상 고정",
+        "status": "미확인",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "세척 가능 소재"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "형태 변형률"
+      },
+      {
+        "type": "TARGET_CUSTOMER",
+        "status": "HOLD",
+        "note": null
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "가격 수용성"
+      }
+    ]
+  }
+}

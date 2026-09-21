@@ -1,0 +1,71 @@
+{
+  "version": "executive-pilot-v2-2026-09-16",
+  "as_of": "2026-09-16",
+  "status": "EXPLORATORY_SINGLE_ASSESSOR_NOT_INVESTMENT_RANKING",
+  "notes": "Public-source analyst coding, not LG approval. Sources are short paraphrases, not immutable full-page archives. Null is unknown, never zero. Market reports are context only.",
+  "sources": {
+    "R1": {"url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70", "kind": "original_test_affiliate_disclosed", "published": "2025-06-06", "finding": "Arm testing reports detection 27%, pickup 78%, dropoff 79%; denominators differ. Obstacles remain a practical limitation.", "limitation": "Test conditions and firmware-specific; not population performance or evidence of customer willingness to pay for the arm."},
+    "R2": {"url": "https://www.samsclub.com/ip/Roborock-Saros-Z70-Robot-Vacuum-Mop-OmniGrip-Mechanical-Arm-22-000Pa-Suction-AdaptiLift-Chassis-Ultra-Slim-Design-Auto-Removal-Dual-Anti-Tangle-Hot-W/16622461019", "kind": "syndicated_manufacturer_customer_review", "published": "2026-07-19", "finding": "One reviewer reports a Thanksgiving 2025 Z70 purchase and good general cleaning.", "limitation": "Attributed on retailer page to us.roborock.com. Not independent retailer transaction evidence, and not demonstrated arm use. Excluded from arm acceptance score."},
+    "N1": {"url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review", "kind": "original_test_affiliate_possible_gift", "published": "2026-01-23", "finding": "Tester describes prior steaming difficulty, tests cotton, polyester and silk, and finds suction useful; notes weight and refill limitations.", "limitation": "Single reviewer, affiliate links and possible gifted products disclosed. Editorial rating is not our score; no safety certification inferred."},
+    "N2": {"url": "https://neakasa.com/pages/reviews", "kind": "seller_controlled_customer_review", "published": "2026-09-07", "finding": "Magic 1 product-linked review marked Verified describes satisfactory performance.", "limitation": "One weak acceptance signal. Seller verification not audited; no duration or suction-specific use detail. Sitewide reviews include pet products and are excluded."},
+    "C1": {"url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/", "kind": "original_test_affiliate_links", "published": "2023-08-25", "finding": "Reviewer installed Curtain 3 on a rod and used scheduled opening and closing. Rail variants require different models.", "limitation": "One installation; no representative long-term durability, disability-user testing or paid-demand measurement."},
+    "C2": {"url": "https://www.trustpilot.com/review/www.switch-bot.com", "kind": "unprompted_customer_self_report", "published": "2026-09-11", "finding": "Review titled Great products describes a SwitchBot curtain opener removing an annoying morning/evening task through automation.", "limitation": "Generation unspecified, purchase not independently verified. Supports retrofit curtain concept at 25 only, not exact Curtain 3 sales. Dynamic page; no permanent review archive captured."},
+    "L1": {"url": "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024", "kind": "LG_official_announcement", "published": "2024-01-03", "finding": "LG announced Styler with an attached handheld high-pressure steamer and controlled steam generation.", "limitation": "Evidence of clothing-care adjacency, not of suction fixation, standalone miniaturization, unit cost or current availability in every region."},
+    "L2": {"url": "https://www.lg.com/us/newsroom/home-appliance/lg-cloid-home-robot", "kind": "LG_official_demonstration_announcement", "published": null, "finding": "CES 2026 CLOiD announcement describes two articulated arms, robot-vacuum-derived navigation, appliance tasks and pickup from knee level upward.", "limitation": "Demonstrator, not a shipping floor-pickup vacuum arm. Asset integration, cost and floor reach not established."},
+    "L3": {"url": "https://www.lg.com/uk/about-lg/press-media/lg-acquires-athom-to-advance-ai-enabled-intelligent-space-business/", "kind": "LG_official_transaction_announcement", "published": "2024-07-03", "finding": "LG announced acquisition of an 80% Athom stake; Homey is its smart-home hub/platform with customers and cloud services.", "limitation": "Historical transaction fact, not a claim about the exact September 2026 shareholding. ThinQ integration plans are not completed functionality."},
+    "L4": {"url": "https://homey.app/en-us/works-with-homey/switchbot/", "kind": "platform_official_compatibility", "published": null, "finding": "Homey documents Curtain 3 integration for automated opening and closing.", "limitation": "Compatible Homey environment only; no blanket ThinQ compatibility, all-region support, ownership of curtain mechanics or commercial channel agreement inferred."},
+    "M1": {"url": "https://www.strategicmarketresearch.com/market-report/robotic-vacuum-cleaner-market", "kind": "market_publisher_summary", "published": null, "finding": "Publisher reports global robotic-vacuum market USD9.6bn in 2024, USD19.5bn forecast in 2030, stated CAGR12.4%.", "limitation": "Not the robotic-arm submarket; public methodology and rounding cannot validate underlying estimates. Historical growth not obtained."},
+    "M2": {"url": "https://www.grandviewresearch.com/industry-analysis/garment-steamer-market", "kind": "market_publisher_summary", "published": "2025-01", "finding": "Summary updated July2026 reports global garment-steamer market USD3.0bn in 2023 and USD4.5bn forecast in 2030, stated CAGR5.8% for 2024-2030.", "limitation": "Includes nonsuction products and multiple applications. Rounded values; forecast is not realized historical growth."},
+    "M3": {"url": "https://www.strategicmarketresearch.com/market-report/automatic-curtain-market", "kind": "market_publisher_summary", "published": null, "finding": "Publisher reports global automatic-curtain market USD3.6bn in 2024, USD5.7bn forecast in 2030, stated CAGR7.8%.", "limitation": "Includes tracks, blinds and commercial installations, not retrofit actuators alone. Other unsupported benefit claims on the page are not adopted."}
+  },
+  "candidates": [
+    {
+      "id": "robotic_arm_vacuum", "name": "바닥 물건 수거 로봇팔 청소기", "reference": "Roborock Saros Z70",
+      "E": {
+        "problem": {"value": 25, "sources": ["R1"], "reason": "실물 시험에서 바닥 물건 처리의 한계 확인. 고객 모집단 조사 없이 제한된 과업 관찰 단계."},
+        "solution": {"value": 25, "sources": ["R1"], "reason": "실물·동작 존재는 확인. 핵심 자동수거 기능의 미해결 반증으로 유효성 50단계 불충족."},
+        "acceptance": {"value": null, "sources": ["R2"], "reason": "청소기 구매가 로봇팔 사용·수용 증거는 아님. 대상 기능 이용이 확인되지 않아 미확정."}
+      },
+      "F": {
+        "technology": {"value": 50, "sources": ["L2"], "reason": "주행·조작의 인접 구성요소 공개. 바닥수거·소형 일체화·상용 신뢰성 재사용은 미확인."},
+        "customer_channel": {"value": 50, "sources": ["L2"], "reason": "가정용 청소·가전 고객접점 존재. 해당 기능 고객전환·판매 경로의 실증은 없음."},
+        "portfolio": {"value": 75, "sources": ["L2"], "reason": "구체적인 가전·홈로봇 연결 경로. 청소기에 로봇팔을 결합한 기성 연결은 아님."}
+      },
+      "M": {"size": null, "historical_growth": null, "forecast_growth": null, "context_sources": ["M1"], "reason": "기능별 공략시장 및 동질 과거 시계열·고정 정규화 기준집합 미확보"},
+      "G": {"value": null, "reason": "LG의 관할·제품·기능별 완결 조사와 사전 확정 경쟁군 미확보. CLOiD의 무릎 이상 조작을 바닥수거 보유로 대체할 수 없음."},
+      "risk": "REVIEW_REQUIRED: 동일 펌웨어·바닥·물체 조건의 end-to-end 재시험; 끼임·파손·카메라 개인정보·추가 원가 미검토"
+    },
+    {
+      "id": "suction_steamer", "name": "흡착 고정식 의류 스티머", "reference": "Neakasa Magic 1",
+      "E": {
+        "problem": {"value": 25, "sources": ["N1"], "reason": "기존 스팀 사용 불편의 직접 경험 1건. 빈도·대표성 확인은 아님."},
+        "solution": {"value": 50, "sources": ["N1"], "reason": "특정 직물에서 실제 흡착·주름완화 사용시험. 독립 반복시험·장기 안전·비교 우위는 미확인."},
+        "acceptance": {"value": 25, "sources": ["N2"], "reason": "판매자 통제 채널의 제품 특정 사용후기. 실거래·지속사용·흡착 추가지불은 미확인."}
+      },
+      "F": {
+        "technology": {"value": 50, "sources": ["L1"], "reason": "핸디 스팀 구성요소 인접성은 구체적. 흡착 고정 구현·단독형 원가까지 확보됐다는 근거 없음."},
+        "customer_channel": {"value": 50, "sources": ["L1"], "reason": "의류관리 고객접점 존재. 저가 단독형 제품의 고객전환·경제성은 미확인."},
+        "portfolio": {"value": 75, "sources": ["L1"], "reason": "스타일러 내 핸디 스팀이라는 구체적 결합 경로. 흡착 모듈 호환은 미확인."}
+      },
+      "M": {"size": null, "historical_growth": null, "forecast_growth": null, "context_sources": ["M2"], "reason": "흡착식 대상 SAM·동질 과거 시계열·고정 정규화 기준집합 미확보"},
+      "G": {"value": null, "reason": "핸디 스팀은 LG 인접 보유. 흡착 고정 기능의 전체 LG 포트폴리오 부재 및 경쟁군은 미확인."},
+      "risk": "UNREVIEWED: 화상·직물손상·흡착압·인증·물통 용량·단독형 원가·기존 스타일러 잠식 검토 필요"
+    },
+    {
+      "id": "retrofit_curtain", "name": "기존 커튼 부착형 자동개폐", "reference": "SwitchBot Curtain 계열; 기능시험 Curtain 3",
+      "E": {
+        "problem": {"value": 25, "sources": ["C2"], "reason": "일상 개폐 불편의 고객 자기보고. 일반화 가능한 조사 아님."},
+        "solution": {"value": 50, "sources": ["C1"], "reason": "Curtain 3 설치·예약·개폐의 1차 사용시험. 다른 레일·장기내구로 일반화하지 않음."},
+        "acceptance": {"value": 25, "sources": ["C2"], "reason": "계열 제품 일상사용 자기보고. 세대·실결제 미검증이므로 초기 수용 단계만 인정."}
+      },
+      "F": {
+        "technology": {"value": 50, "sources": ["L3", "L4"], "reason": "플랫폼 제어·연동 구성요소 확인. 직접 제조의 구동부·레일 적합성 확보는 미확인."},
+        "customer_channel": {"value": 50, "sources": ["L3"], "reason": "Homey 고객접점 확인. LG 자체 액추에이터 판매계약·전환은 미확인."},
+        "portfolio": {"value": 100, "sources": ["L4"], "reason": "Homey와 기준 제품의 실제 지원 연결 명시. 이100은 연결성만 의미하며 투자적합성100 아님."}
+      },
+      "M": {"size": null, "historical_growth": null, "forecast_growth": null, "context_sources": ["M3"], "reason": "설치형 전체 시장과 부착형 소비자 하드웨어·연동서비스 시장은 다름"},
+      "G": {"value": null, "reason": "LG 자체 하드웨어 공백은 미확정. Homey 호환 개폐 지원의 기존 존재를 신규 공백으로 셀 수 없음."},
+      "risk": "UNREVIEWED: 레일 호환·모터내구·설치지원·연동 장애·인증·직접제조 대비 제휴 경제성 검토 필요"
+    }
+  ]
+}

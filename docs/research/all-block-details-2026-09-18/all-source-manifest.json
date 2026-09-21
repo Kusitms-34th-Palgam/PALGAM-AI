@@ -1,0 +1,263 @@
+{
+  "version": "all-block-detail-source-manifest-v1",
+  "sources": [
+    {
+      "id": "breville-oracle",
+      "field": "customerEvidence",
+      "url": "https://www.techradar.com/home/coffee-machines/breville-oracle-jet-review",
+      "expectedTokens": []
+    },
+    {
+      "id": "breville-oracle",
+      "field": "customerEvidence",
+      "url": "https://www.wired.com/review/breville-oracle-jet/",
+      "expectedTokens": []
+    },
+    {
+      "id": "breville-oracle",
+      "field": "market",
+      "url": "https://www.grandviewresearch.com/industry-analysis/coffee-machine-market",
+      "expectedTokens": []
+    },
+    {
+      "id": "breville-oracle",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/global/newsroom/news/corporate/duobo-by-lg-labs-to-introduce-a-coffee-experience-to-savor/",
+      "expectedTokens": []
+    },
+    {
+      "id": "haier-leader-3drum",
+      "field": "customerEvidence",
+      "url": "https://smart-home.haier.com/media/ydmoueww/interim-report-2025.pdf",
+      "expectedTokens": []
+    },
+    {
+      "id": "haier-leader-3drum",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/washing-machine-market-102645",
+      "expectedTokens": []
+    },
+    {
+      "id": "haier-leader-3drum",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/ca_en/washing-machines/twinwash/usage/",
+      "expectedTokens": []
+    },
+    {
+      "id": "hat-care-device",
+      "field": "customerEvidence",
+      "url": "https://pilore.com/products/automatic-cap-cleaner",
+      "expectedTokens": []
+    },
+    {
+      "id": "hat-care-device",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/garment-care-appliances-market-113801",
+      "expectedTokens": []
+    },
+    {
+      "id": "hat-care-device",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://solutions.lg.com/us/styler-steam-closet",
+      "expectedTokens": []
+    },
+    {
+      "id": "luffu-link",
+      "field": "customerEvidence",
+      "url": "https://techcrunch.com/2026/08/25/fitbit-founders-launch-luffu-link-an-lte-health-and-safety-band/",
+      "expectedTokens": []
+    },
+    {
+      "id": "luffu-link",
+      "field": "customerEvidence",
+      "url": "https://www.techradar.com/health-fitness/fitness-trackers/a-whoop-band-for-tracking-vulnerable-relatives-fitbit-founders-launch-new-screenless-wearable-with-gps-heart-monitoring-sleep-tracking-and-more-and-even-a-speaker-so-you-can-check-in",
+      "expectedTokens": []
+    },
+    {
+      "id": "luffu-link",
+      "field": "market",
+      "url": "https://pmarketresearch.com/hc/healthcare-and-wearable-technology-devices-for-the-elderly-market/",
+      "expectedTokens": []
+    },
+    {
+      "id": "luffu-link",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/global/newsroom/news/corporate/lg-unveils-primefocus-health-new-venture-developing-home-healthcare-treatment/",
+      "expectedTokens": []
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "field": "customerEvidence",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "expectedTokens": []
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/garment-steamer-market-114892",
+      "expectedTokens": []
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/us/washers-dryers/lg-sc5mar4g-styler-steam-closet",
+      "expectedTokens": []
+    },
+    {
+      "id": "neakasa-vacuum-steamer",
+      "field": "lgOpportunity.relatedTechnologies",
+      "url": "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024",
+      "expectedTokens": []
+    },
+    {
+      "id": "ninja-slushi",
+      "field": "customerEvidence",
+      "url": "https://www.techradar.com/reviews/ninja-slushi",
+      "expectedTokens": []
+    },
+    {
+      "id": "ninja-slushi",
+      "field": "customerEvidence",
+      "url": "https://www.sec.gov/Archives/edgar/data/1957132/000195713226000015/sharkninja-20251231.htm",
+      "expectedTokens": []
+    },
+    {
+      "id": "ninja-slushi",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/frozen-beverage-dispenser-market-112719",
+      "expectedTokens": []
+    },
+    {
+      "id": "ome-smart-knob",
+      "field": "customerEvidence",
+      "url": "https://techcrunch.com/2024/09/17/omes-smart-knob-lets-you-turn-off-stove-burners-remotely/",
+      "expectedTokens": []
+    },
+    {
+      "id": "ome-smart-knob",
+      "field": "market",
+      "url": "https://straitsresearch.com/report/smart-kitchen-appliances-market",
+      "expectedTokens": []
+    },
+    {
+      "id": "ome-smart-knob",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://solutions.lg.com/us/lg-thinq",
+      "expectedTokens": []
+    },
+    {
+      "id": "roborock-saros-z70",
+      "field": "customerEvidence",
+      "url": "https://www.rtings.com/robot-vacuum/reviews/roborock/saros-z70",
+      "expectedTokens": []
+    },
+    {
+      "id": "roborock-saros-z70",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/industry-reports/robotic-vacuum-cleaners-market-100645",
+      "expectedTokens": []
+    },
+    {
+      "id": "roborock-saros-z70",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1",
+      "expectedTokens": []
+    },
+    {
+      "id": "sneaker-washer",
+      "field": "customerEvidence",
+      "url": "https://www.t3.com/home-living/smart-home/forget-the-tvs-and-speakers-this-sneaker-cleaning-robot-won-ces",
+      "expectedTokens": []
+    },
+    {
+      "id": "sneaker-washer",
+      "field": "market",
+      "url": "https://www.futuremarketreport.com/industry-report/shoe-washing-machine-market",
+      "expectedTokens": []
+    },
+    {
+      "id": "sneaker-washer",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-unveils-styler-shoecase-and-shoecare-at-ifa-2022-delivering-total-shoe-care-solution/",
+      "expectedTokens": []
+    },
+    {
+      "id": "switchbot-curtain",
+      "field": "customerEvidence",
+      "url": "https://9to5google.com/2023/08/25/switchbot-curtain-3-review/",
+      "expectedTokens": []
+    },
+    {
+      "id": "switchbot-curtain",
+      "field": "market",
+      "url": "https://www.globalmarketstatistics.com/market-reports/smart-curtain-market-13265",
+      "expectedTokens": []
+    },
+    {
+      "id": "switchbot-curtain",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/us/support/help-library/lg-thinq-how-to-connect-matter-devices--20153454569708LST",
+      "expectedTokens": []
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "field": "customerEvidence",
+      "url": "https://bangladesh.desertcart.com/products/802942474-led-key-holder-for-wall-1-pc-magnetic-garage-display",
+      "expectedTokens": []
+    },
+    {
+      "id": "tech-cybot-key-holder",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/smart-mirror-market-104616",
+      "expectedTokens": []
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "field": "customerEvidence",
+      "url": "https://www.flipkart.com/veilexor-portable-handy-bucket-washing-machine-heavy-duty-door-hinge/p/itmb8ba33efed7a1",
+      "expectedTokens": []
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/portable-washing-machine-market-112886",
+      "expectedTokens": []
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/us/pedestal-washers",
+      "expectedTokens": []
+    },
+    {
+      "id": "virtual-window-projector",
+      "field": "customerEvidence",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0360132324004979",
+      "expectedTokens": []
+    },
+    {
+      "id": "virtual-window-projector",
+      "field": "market",
+      "url": "https://www.marketdataforecast.com/market-reports/projectors-market",
+      "expectedTokens": []
+    },
+    {
+      "id": "virtual-window-projector",
+      "field": "lgOpportunity.relatedProducts",
+      "url": "https://www.lg.com/us/newsroom/media-entertainment/lg-reveals-multifunctional-3-in-1-projector-combining-lighting-and-speaker-at-ces-2025",
+      "expectedTokens": []
+    },
+    {
+      "id": "womp-3d",
+      "field": "customerEvidence",
+      "url": "https://victoriablouinart.com/learning-3d-sculpting-in-womp/",
+      "expectedTokens": []
+    },
+    {
+      "id": "womp-3d",
+      "field": "market",
+      "url": "https://www.researchandmarkets.com/reports/6014591/consumer-3d-printing-market-global-forecast",
+      "expectedTokens": []
+    }
+  ]
+}

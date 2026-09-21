@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "id": "customer-test",
+      "field": "customerEvidence.axes",
+      "url": "https://www.purewow.com/home/neakasa-magic-1-vacuum-steamer-review",
+      "expectedTokens": ["Neakasa", "cotton", "polyester", "silk"]
+    },
+    {
+      "id": "customer-commitment",
+      "field": "customerEvidence.axes.purchaseUsage",
+      "url": "https://neakasa.com/blogs/news-and-events/neakasa-magic-1-vacuum-steamer-records-1-272-units-sold-in-first-hour-on-gs-shop-in-south-korea",
+      "expectedTokens": ["1,272", "GS SHOP"]
+    },
+    {
+      "id": "market",
+      "field": "market",
+      "url": "https://www.fortunebusinessinsights.com/garment-steamer-market-114892",
+      "expectedTokens": ["3.45", "3.69", "7.01"]
+    },
+    {
+      "id": "lg-adjacency",
+      "field": "lgOpportunity.relatedTechnologies",
+      "url": "https://www.lg.com/us/newsroom/home-appliance/lg-styler-introduces-new-era-in-clothing-care-management-at-ces-2024",
+      "expectedTokens": ["Styler", "HandySteamer"]
+    },
+    {
+      "id": "competitor-feature",
+      "field": "lgOpportunity.competitorActivity",
+      "url": "https://www.philips.com.ph/c-p/GC568_69/cleartouch-air-garment-steamer-with-airstretch-technology",
+      "expectedTokens": ["ClearTouch Air", "AirStretch"]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "version": "actual-overall-score-pilot-v1",
+  "as_of": "2026-09-18",
+  "status": "PROVISIONAL_RESEARCH_SCORE",
+  "ranking": [
+    {
+      "id": "neakasa-vacuum-steamer",
+      "name": "Neakasa 흡착 스티머",
+      "E5": 38.332,
+      "M": 50.0,
+      "F": 58.333,
+      "G": 100.0,
+      "O": 58.333,
+      "Overall": 48.888,
+      "market_raw": {
+        "size_2026_usd_bn": 3.69,
+        "recent_2025_2026_growth_pct": 6.957,
+        "forecast_cagr_pct": 7.01
+      },
+      "market_relative": {
+        "size": 50.0,
+        "recent_growth": 50.0,
+        "forecast_growth": 50.0
+      },
+      "status": "PROVISIONAL_RESEARCH_SCORE",
+      "rank": 1,
+      "decision_band": "TOP_TIER"
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "name": "Veilexor 양동이 세탁 장치",
+      "E5": 19.998,
+      "M": 50.0,
+      "F": 75.0,
+      "G": 100.0,
+      "O": 75.0,
+      "Overall": 48.333,
+      "market_raw": {
+        "size_2026_usd_bn": 2.11,
+        "recent_2025_2026_growth_pct": 8.205,
+        "forecast_cagr_pct": 8.15
+      },
+      "market_relative": {
+        "size": 16.667,
+        "recent_growth": 83.333,
+        "forecast_growth": 83.333
+      },
+      "status": "PROVISIONAL_RESEARCH_SCORE",
+      "rank": 2,
+      "decision_band": "TOP_TIER"
+    },
+    {
+      "id": "breville-oracle",
+      "name": "Breville Oracle 자동화",
+      "E5": 19.998,
+      "M": 50.0,
+      "F": 33.333,
+      "G": 100.0,
+      "O": 33.333,
+      "Overall": 34.444,
+      "market_raw": {
+        "size_2026_usd_bn": 7.5,
+        "recent_2025_2026_growth_pct": 4.167,
+        "forecast_cagr_pct": 6.0
+      },
+      "market_relative": {
+        "size": 83.333,
+        "recent_growth": 16.667,
+        "forecast_growth": 16.667
+      },
+      "status": "PROVISIONAL_RESEARCH_SCORE",
+      "rank": 3,
+      "decision_band": "SECOND_TIER"
+    }
+  ],
+  "sensitivity": [
+    {
+      "id": "neakasa-vacuum-steamer",
+      "overall_if_E5_minus_10": 45.555,
+      "overall_if_E5_plus_10": 52.221,
+      "overall_if_M_minus_10": 45.555,
+      "overall_if_M_plus_10": 52.221,
+      "overall_if_G_is_75": 44.027,
+      "overall_if_G_is_50": 39.166
+    },
+    {
+      "id": "veilexor-bucket-washer",
+      "overall_if_E5_minus_10": 45.0,
+      "overall_if_E5_plus_10": 51.666,
+      "overall_if_M_minus_10": 45.0,
+      "overall_if_M_plus_10": 51.666,
+      "overall_if_G_is_75": 42.083,
+      "overall_if_G_is_50": 35.833
+    },
+    {
+      "id": "breville-oracle",
+      "overall_if_E5_minus_10": 31.111,
+      "overall_if_E5_plus_10": 37.777,
+      "overall_if_M_minus_10": 31.111,
+      "overall_if_M_plus_10": 37.777,
+      "overall_if_G_is_75": 31.666,
+      "overall_if_G_is_50": 28.889
+    }
+  ],
+  "caveats": [
+    "2026 values are publisher estimates, not audited realized sales.",
+    "The three markets are broader than the exact seed features.",
+    "N=3 creates coarse 16.667/50/83.333 relative scores.",
+    "Recent growth is a one-year estimate and does not satisfy the proposed three-year historical contract."
+  ],
+  "verification": {
+    "all_scores_in_0_100": true,
+    "fixed_candidates": 3,
+    "fixed_comparators_per_candidate": 4,
+    "missing_numeric_inputs": 0
+  }
+}
