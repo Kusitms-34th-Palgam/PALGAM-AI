@@ -85,22 +85,58 @@ def extract_structured_evidence(
     selected = _select_product_record(matches)
     if selected is None:
         return ()
-    payload_index, path, obj = selected
-    base = _product_fields(obj)
-    identity = _identity_text(base)
+    identity = _identity_text(_product_fields(selected[2]))
     if not identity:
         return ()
-    provenance = {
-        "original_url": source_url,
-        "original_document_sha256": document_sha256,
-        "json_path": f"payload[{payload_index}]{path}",
-        "object_identity": _object_identity(obj),
-        "extraction_version": EXTRACTION_VERSION,
-        "source_fields": base,
-    }
-    _append_product_contexts(records, seen, identity, obj, provenance)
-    _append_reviews(records, seen, identity, obj, provenance)
+    # One product-detail page repeats the same record across hydration events, and each
+    # copy may carry a different slice (rating, offer, specs, reviews).  Every copy is
+    # already bound to this one verified identity, so read facts from all of them.
+    for payload_index, path, obj in _same_identity_records(matches, identity):
+        provenance = {
+            "original_url": source_url,
+            "original_document_sha256": document_sha256,
+            "json_path": f"payload[{payload_index}]{path}",
+            "object_identity": _object_identity(obj),
+            "extraction_version": EXTRACTION_VERSION,
+            "source_fields": _product_fields(obj),
+        }
+        _append_product_contexts(records, seen, identity, obj, provenance)
+        _append_reviews(records, seen, identity, obj, provenance)
+    records = _dedupe_attention_facts(records)
     return tuple(sorted(records, key=lambda item: (item.axis, item.excerpt, _canonical(item.provenance))))
+
+
+def _dedupe_attention_facts(records: list[StructuredEvidence]) -> list[StructuredEvidence]:
+    """Keep one Attention record per measured count, preferring the rated copy."""
+
+    best: dict[Any, StructuredEvidence] = {}
+    rest: list[StructuredEvidence] = []
+    for record in records:
+        if record.axis != "Attention":
+            rest.append(record)
+            continue
+        fields = record.provenance["source_fields"]
+        key = fields.get("review_count")
+        current = best.get(key)
+        if current is None or ("rating" in fields and "rating" not in current.provenance["source_fields"]):
+            best[key] = record
+    return rest + list(best.values())
+
+
+def _same_identity_records(
+    matches: list[tuple[int, str, dict[str, Any]]], identity: str
+) -> list[tuple[int, str, dict[str, Any]]]:
+    """Return each distinct copy of the one verified candidate product record.
+
+    Every match already carries the candidate's complete identity aliases and passed
+    the conflicting-identity check, so differing name renderings (short name versus
+    name with model and SKU) are the same product detail page, not another product.
+    """
+
+    deduped: dict[str, tuple[int, str, dict[str, Any]]] = {}
+    for match in matches:
+        deduped.setdefault(_object_identity(match[2]), match)
+    return sorted(deduped.values(), key=lambda match: (match[0], match[1]))
 
 
 def _select_product_record(
