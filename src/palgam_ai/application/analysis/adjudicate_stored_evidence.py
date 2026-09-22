@@ -43,6 +43,11 @@ POLICIES = frozenset(
         "counter-zero-v1",
         "weak-signal-v1",
         "weak-signal-counter-zero-v1",
+        "span-v2",
+        "document-fallback-v2",
+        "span-document-fallback-v2",
+        "attention-signal-v2",
+        "broad-evidence-v2",
     )
 )
 SPONSORED_RE = re.compile(
@@ -128,6 +133,14 @@ ATTENTION_CUES = {
     "counter": re.compile(r"(관심.{0,8}없|반응.{0,8}낮|조회.{0,8}적|감소|declin|low interest)", re.I),
 }
 VAGUE_GROUP_ATTRIBUTION_RE = re.compile(r"등\s*(?:몇몇|여러|일부)\s*(?:브랜드|제품|업체)", re.I)
+ATTENTION_FACT_RE = re.compile(
+    r"(?:\b\d[\d,.]*\s*(?:views?|comments?|reviews?|ratings?)\b|\b(?:trending|popular|viral)\b|"
+    r"(?:조회수|댓글|리뷰|평점|판매\s*순위)\s*\d[\d,.]*)",
+    re.I,
+)
+BOILERPLATE_RE = re.compile(
+    r"^(?:home|menu|search|sign in|subscribe|shop|cart|navigation|cookie|privacy|terms)\b", re.I
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -527,7 +540,10 @@ def _adjudicate_one(
         for item in accepted
         if item.stance is not EvidenceStance.CONTEXT
     ]
-    if not judgments and policy in {"fallback-v1", "context-fallback-v1", "counter-zero-v1"}:
+    if not judgments and policy in {
+        "fallback-v1", "context-fallback-v1", "counter-zero-v1", "document-fallback-v2",
+        "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+    }:
         return _deterministic_fallback(
             context,
             entity,
@@ -659,8 +675,8 @@ def build_issue_31_report(
                 verified,
                 seed_results,
                 score_100=normalized_axis_scores[axis],
-                counter_zero=policy in {"counter-zero-v1", "weak-signal-counter-zero-v1"},
-                weak_signal=policy in {"weak-signal-v1", "weak-signal-counter-zero-v1"},
+                counter_zero=policy in {"counter-zero-v1", "weak-signal-counter-zero-v1", "broad-evidence-v2"},
+                weak_signal=policy in {"weak-signal-v1", "weak-signal-counter-zero-v1", "broad-evidence-v2"},
             )
             for axis in AXES
         }
@@ -958,6 +974,8 @@ def _passes_axis_semantics(
 def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str, policy: str) -> bool:
     """Apply the immutable-quote policy without expanding the accepted quote."""
 
+    if axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}:
+        return stance == "support" and _attention_fact_bound_to_candidate(quote)
     if not _passes_axis_semantics(axis, stance, quote, document_text=document_text):
         if not (policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"} and axis == "Commitment"):
             return False
@@ -965,6 +983,12 @@ def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str,
         windows = _adjacent_sentence_windows(document_text, quote)
         return any(classify_commitment_signal(window) is not None for window in windows)
     return True
+
+
+def _attention_fact_bound_to_candidate(quote: str) -> bool:
+    """Recognize measurable attention only inside a candidate-bearing exact quote."""
+
+    return bool(ATTENTION_FACT_RE.search(quote)) and not BOILERPLATE_RE.search(quote)
 
 
 def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: str, policy: str) -> bool:
@@ -1000,14 +1024,20 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
     if expected not in {"accept", "reject"}:
         raise ValueError(f"invalid fixture expected value: {expected}")
     source = case["proposal_source"]
-    fallback_allowed = policy in {"fallback-v1", "context-fallback-v1", "counter-zero-v1"}
+    fallback_allowed = policy in {
+        "fallback-v1", "context-fallback-v1", "counter-zero-v1", "document-fallback-v2",
+        "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+    }
     entity = {"identity_groups": case["identity_groups"]}
     quote_has_identity = _matches_groups(case["quote"], _identity_groups(entity))
     context_has_identity = any(
         _matches_groups(window, _identity_groups(entity))
         for window in _adjacent_sentence_windows(case["document"], case["quote"])
     )
-    context_identity_allowed = policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"}
+    context_identity_allowed = policy in {
+        "context-v1", "context-fallback-v1", "counter-zero-v1", "span-v2",
+        "document-fallback-v2", "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+    }
     accepted = (
         (source == "model" or (source == "fallback" and fallback_allowed))
         and (quote_has_identity or (context_identity_allowed and context_has_identity))
@@ -1065,7 +1095,12 @@ def _deterministic_fallback(
 
     candidate = _candidate(entity, context.url)
     patterns = FALLBACK_CUES[context.axis]
-    lines = tuple(line for line in context.excerpt.splitlines() if line.strip())
+    source_text = (
+        document.content
+        if policy in {"document-fallback-v2", "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2"}
+        else context.excerpt
+    )
+    lines = _source_sentences(source_text)
     for index, line in enumerate(lines):
         quote = line.strip()
         identity_window = " ".join(lines[max(0, index - 1) : min(len(lines), index + 2)])
@@ -1078,6 +1113,8 @@ def _deterministic_fallback(
         ):
             continue
         stance = next((name for name in ("counter", "support") if patterns[name].search(quote)), None)
+        if context.axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}:
+            stance = "support" if _attention_fact_bound_to_candidate(quote) else None
         if stance is None:
             continue
         raw = json.dumps(
@@ -1104,7 +1141,7 @@ def _deterministic_fallback(
         validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
         if (
             validation.accepted
-            and _passes_axis_semantics(context.axis, stance, quote, document_text=document.content)
+            and _policy_semantics(context.axis, stance, quote, document_text=document.content, policy=policy)
             and _policy_attribution_ok(quote, document.content, entity, context.axis, policy)
         ):
             item = validation.accepted[0]
@@ -1134,6 +1171,14 @@ def _deterministic_fallback(
                 "validation_rejections": validation_rejections or [],
             }
     return _result_record(context, status="failed", error_category=provider_error, model=model)
+
+
+def _source_sentences(text: str) -> tuple[str, ...]:
+    return tuple(
+        match.group(0).strip()
+        for match in re.finditer(r"[^.!?。！？\n]+(?:[.!?。！？]+|\n|$)", text)
+        if match.group(0).strip()
+    )
 
 
 def _result_record(

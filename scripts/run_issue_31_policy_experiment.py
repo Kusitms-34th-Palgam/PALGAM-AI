@@ -33,6 +33,11 @@ POLICIES = (
     "counter-zero-v1",
     "weak-signal-v1",
     "weak-signal-counter-zero-v1",
+    "span-v2",
+    "document-fallback-v2",
+    "span-document-fallback-v2",
+    "attention-signal-v2",
+    "broad-evidence-v2",
 )
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = REPO_ROOT / "tests/fixtures/e5_policy_precision_cases.json"
@@ -72,6 +77,13 @@ def _metrics(report: dict, policy: str, fixture: Path, strict: dict | None) -> d
             for axis in ("Pain", "Attention", "Product", "Technology", "Commitment")
         },
         "complete_e5_count": sum(seed["customer_evidence_score"]["score"] is not None for seed in report["seeds"]),
+        "candidate_missing_axes": {
+            seed["candidate_id"]: [axis for axis, value in seed["axes"].items() if value["score"] is None]
+            for seed in report["seeds"]
+        },
+        "candidate_e5_values": {
+            seed["candidate_id"]: seed["customer_evidence_score"]["score"] for seed in report["seeds"]
+        },
         "precision_fixture": _precision(policy, fixture),
     }
     current["eligible_for_selection"] = current["precision_fixture"]["eligible_for_selection"]
@@ -104,7 +116,8 @@ def main() -> int:
     parser.add_argument("--source-run", required=True, type=Path)
     parser.add_argument("--candidate-manifest", required=True, type=Path)
     parser.add_argument("--output-root", required=True, type=Path)
-    parser.add_argument("--mode", required=True, choices=("create", "resume"))
+    parser.add_argument("--mode", required=True, choices=("create", "resume", "replay-existing"))
+    parser.add_argument("--proposal-artifact", type=Path)
     parser.add_argument("--provider", choices=("openrouter", "opencodex"), default="openrouter")
     parser.add_argument("--model")
     parser.add_argument("--run-version", default="issue31-paired-v1")
@@ -113,13 +126,20 @@ def main() -> int:
     parser.add_argument("--workers", type=int, choices=range(1, 13), default=6)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     args = parser.parse_args()
-    _validate_output_root(args.mode, args.output_root)
+    if args.mode == "replay-existing":
+        if args.output_root.exists():
+            raise FileExistsError("replay-existing requires an absent paired output root")
+        if args.proposal_artifact is None:
+            raise ValueError("replay-existing requires --proposal-artifact")
+    else:
+        _validate_output_root(args.mode, args.output_root)
     model_name = args.model or (
         DEFAULT_OPENCODEX_MODEL if args.provider == "opencodex" else "openrouter-default-free-fallbacks"
     )
     proposal_run = args.output_root / "proposal-run"
+    prepare_mode = "create" if args.mode == "replay-existing" else args.mode
     metadata, contexts = prepare_run(
-        mode=args.mode,
+        mode=prepare_mode,
         source_run=args.source_run,
         output_run=proposal_run,
         candidate_manifest=args.candidate_manifest,
@@ -128,23 +148,32 @@ def main() -> int:
         run_version=args.run_version,
         policy="paired-neutral-v1",
     )
-    model = (
-        configured_opencodex_model(model=model_name, timeout_seconds=args.timeout)
-        if args.provider == "opencodex"
-        else configured_openrouter_model(
-            env_file=args.env_file,
-            timeout_seconds=args.timeout,
-            **({"model": args.model, "fallback_models": ()} if args.model else {}),
+    if args.mode == "replay-existing":
+        artifact = json.loads(args.proposal_artifact.read_text(encoding="utf-8"))
+        proposals = tuple(artifact.get("proposals", ()))
+        if artifact.get("proposal_run_sha256") != _proposal_hash(proposals):
+            raise ValueError("proposal artifact hash mismatch")
+        if len(proposals) != artifact.get("proposal_count"):
+            raise ValueError("proposal artifact count mismatch")
+        for proposal, context in zip(proposals, contexts, strict=True):
+            if (
+                proposal.get("context_id") != context.context_id
+                or proposal.get("source_sha256") != context.document_sha256
+            ):
+                raise ValueError("proposal artifact source/context identity mismatch")
+    else:
+        model = (
+            configured_opencodex_model(model=model_name, timeout_seconds=args.timeout)
+            if args.provider == "opencodex"
+            else configured_openrouter_model(
+                env_file=args.env_file, timeout_seconds=args.timeout,
+                **({"model": args.model, "fallback_models": ()} if args.model else {}),
+            )
         )
-    )
-    proposals = capture_paired_proposals(
-        contexts,
-        model,
-        provider=args.provider,
-        model_name=model_name,
-        checkpoint_dir=proposal_run / "checkpoints",
-        workers=args.workers,
-    )
+        proposals = capture_paired_proposals(
+            contexts, model, provider=args.provider, model_name=model_name,
+            checkpoint_dir=proposal_run / "checkpoints", workers=args.workers,
+        )
     proposal_hash = _proposal_hash(proposals)
     _append_only(
         proposal_run / PROPOSALS_NAME,
@@ -160,7 +189,7 @@ def main() -> int:
         for item in json.loads((args.source_run / "entities.json").read_text(encoding="utf-8"))["entities"]
     }
     comparison = {
-        "schema": "palgam_ai.issue_31_policy_experiment.v3",
+        "schema": "palgam_ai.issue_31_policy_experiment.v4",
         "shared_proposal_run_sha256": proposal_hash,
         "shared_proposal_count": len(proposals),
         "shared_context_count": len(contexts),
@@ -198,8 +227,8 @@ def main() -> int:
         comparison["policies"][policy] = metrics
         if policy == "strict-v2":
             strict_metrics = metrics
-    _append_only(args.output_root / "comparison-v3.json", comparison)
-    _append_only(args.output_root / "comparison-v3.md", {"comparison": comparison})
+    _append_only(args.output_root / "comparison-v4.json", comparison)
+    _append_only(args.output_root / "comparison-v4.md", {"comparison": comparison})
     print(json.dumps(comparison, ensure_ascii=False))
     return 0 if all(value["eligible_for_selection"] for value in comparison["policies"].values()) else 1
 

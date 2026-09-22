@@ -70,6 +70,15 @@ interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null
 부여하고 새 status는 만들지 않는다. 반증만 있는 축은 전자에서는 null, 후자에서는 0이며,
 두 정책 모두 다섯 축 모두 non-null일 때만 complete E5를 계산한다.
 
+`span-v2`는 정확한 후보 식별과 축 신호가 인접한 최대 세 문장에 분리되어 있을 때만 원문 순서의
+완전 연속 span을 인용한다. `document-fallback-v2`는 제안이 없을 때 저장된 전체 원문에서 정확한
+문장/span을 결정적으로 재탐색하며, `span-document-fallback-v2`는 둘을 결합한다.
+`attention-signal-v2`는 후보에 직접 귀속된 조회·댓글·리뷰·평점·판매순위 또는 명시적 인기 사실을
+수용하고, `broad-evidence-v2`는 같은 수용 규칙에 약한 지지 16.67과 반증 단독 0점을 적용한다.
+이들은 null을 새 상태로 분할하지 않으며 complete E5의 다섯 축 조건도 바꾸지 않는다. paired 재생은
+기존 immutable raw proposal artifact를 `replay-existing`으로 읽을 수 있고, hash·source·context
+identity가 모두 일치할 때만 모델 호출 없이 새 출력 루트에 comparison-v4를 쓴다.
+
 ```text
 넓은 생활 주제 시드
   → Instagram 공개 주제 프론티어 너비 우선 확장
