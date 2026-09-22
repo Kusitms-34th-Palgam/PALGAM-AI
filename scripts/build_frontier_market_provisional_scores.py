@@ -44,9 +44,17 @@ def _write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def source_tier(url: str) -> str:
+def source_tier(url: str, extra_b_hosts: frozenset[str] = frozenset()) -> str:
+    """Classify a market original as B or C.
+
+    The spec defines B as a research summary that publishes the market definition,
+    geography and reference year, and C as second-hand republishing with an unstated
+    definition.  The host set is the mechanism for that judgement; a cohort may add
+    hosts whose retained originals satisfy the same contract.
+    """
+
     host = (urlsplit(url).hostname or "").casefold().removeprefix("www.")
-    if host in SOURCE_TIER_B_HOSTS:
+    if host in SOURCE_TIER_B_HOSTS or host in extra_b_hosts:
         return "B"
     return "C"
 

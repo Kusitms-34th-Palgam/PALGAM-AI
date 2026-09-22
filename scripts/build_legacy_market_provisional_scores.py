@@ -31,14 +31,28 @@ def _load(path: Path) -> dict:
 
 
 def _value_quote(content: str, *values: object) -> str | None:
-    """Return the first original line that carries every given recorded number."""
+    """Return the first original line that carries every given recorded number.
+
+    A recorded value is stored in the original's own unit, so a billion figure may
+    be printed as millions.  The match therefore tries the plain decimal and the
+    scaled thousands form before giving up; it never rewrites the recorded value.
+    """
 
     needles = []
     for value in values:
         if value is None:
             continue
         number = float(value)
-        needles.append((f"{number:.4f}", f"{number:,.2f}", str(value), f"{number:g}"))
+        forms = {
+            f"{number:.4f}",
+            f"{number:,.2f}",
+            f"{number:g}",
+            f"{number * 1_000:,.2f}",
+            f"{number * 1_000:,.0f}",
+            f"{number * 1_000:g}",
+            f"{number * 1_000:.4f}",
+        }
+        needles.append(tuple(form for form in forms if form and form != "0"))
     if not needles:
         return None
     for raw in content.splitlines():
