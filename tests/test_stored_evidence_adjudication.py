@@ -177,18 +177,23 @@ def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> N
 
 
 def _attention_replay_fixture(
-    tmp_path, quote: str
+    tmp_path,
+    quote: str,
+    *,
+    candidate_id: str = "dyson-v15",
+    title: str = "Dyson V15",
+    identity_groups: list[list[str]] | None = None,
 ) -> tuple[Path, tuple[StoredEvidenceContext, ...], dict[str, dict], tuple[dict, ...]]:
-    candidate_id = "dyson-v15"
+    identity_groups = identity_groups or [["dyson"], ["v15"]]
     text = quote
     digest = hashlib.sha256(text.encode()).hexdigest()
     entity = {
         "id": candidate_id,
-        "title": "Dyson V15",
+        "title": title,
         "identity_level": "product",
         "scoring_eligible": True,
         "exclusion_reason": None,
-        "identity_groups": [["dyson"], ["v15"]],
+        "identity_groups": identity_groups,
     }
     (tmp_path / "pages").mkdir()
     (tmp_path / "pages" / "dyson-v15.json").write_text(json.dumps({"text": text}), encoding="utf-8")
@@ -198,7 +203,7 @@ def _attention_replay_fixture(
         encoding="utf-8",
     )
     context = StoredEvidenceContext(
-        context_id="attention", candidate_id=candidate_id, title="Dyson V15", axis="Attention", intent="support",
+        context_id="attention", candidate_id=candidate_id, title=title, axis="Attention", intent="support",
         document_path="pages/dyson-v15.json", url="https://example.test/dyson-v15", source_group="example.test",
         source_role="third_party", document_sha256=digest, excerpt=text,
     )
@@ -238,6 +243,44 @@ def test_additive_attention_policies_preserve_legacy_and_admit_only_candidate_bo
     assert (replay[0]["status"] == "accepted") is accepted
     assert report["summary"]["accepted_judgments"] == int(accepted)
     assert report["seeds"][0]["axes"]["Attention"]["score"] == (33.33 if accepted else None)
+
+
+@pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))
+def test_additive_attention_policies_accept_exact_dyson_rating_quote_from_targeted_run(tmp_path, policy: str) -> None:
+    quote = "Dyson 360 Vis Nav™\n\n1090 Ratings\n\n3.4 stars out of 5 from 1090 Ratings"
+    run, contexts, entities, proposals = _attention_replay_fixture(
+        tmp_path,
+        quote,
+        candidate_id="dyson-360-vis-nav",
+        title="Dyson 360 Vis Nav",
+        identity_groups=[["dyson"], ["360", "vis", "nav"]],
+    )
+
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy=policy)
+    report = build_issue_31_report(run, contexts, replay, policy=policy)
+
+    assert replay[0]["status"] == "accepted"
+    assert replay[0]["judgments"][0]["quote"] == quote
+    assert report["seeds"][0]["axes"]["Attention"]["score"] == 33.33
+
+
+@pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))
+def test_additive_attention_policies_reject_unbound_shark_recommendation(tmp_path, policy: str) -> None:
+    quote = "I would recommend this to a friend"
+    run, contexts, entities, proposals = _attention_replay_fixture(
+        tmp_path,
+        quote,
+        candidate_id="shark-wandvac",
+        title="Shark WANDVAC",
+        identity_groups=[["shark"], ["wandvac"]],
+    )
+
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy=policy)
+    report = build_issue_31_report(run, contexts, replay, policy=policy)
+
+    assert replay[0]["status"] != "accepted"
+    assert replay[0]["judgments"] == []
+    assert report["seeds"][0]["axes"]["Attention"]["score"] is None
 
 
 @pytest.mark.parametrize("policy", sorted(POLICIES))

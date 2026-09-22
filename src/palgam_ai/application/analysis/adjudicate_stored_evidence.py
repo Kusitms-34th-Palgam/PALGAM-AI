@@ -489,7 +489,9 @@ def _adjudicate_one(
         return _result_record(context, status="failed", error_category="model_call_failed", model=model)
 
     normalized_raw, normalized_model_fields = _normalize_requested_proposals(raw, context)
-    validation = validate_proposals(normalized_raw, candidate, document, identity_groups=_identity_groups(entity))
+    validation = validate_proposals(
+        normalized_raw, candidate, document, identity_groups=_identity_groups(entity), policy=policy
+    )
     try:
         proposed_items = json.loads(raw).get("judgments", [])
     except (AttributeError, json.JSONDecodeError):
@@ -1217,7 +1219,9 @@ def _deterministic_fallback(
             },
             ensure_ascii=False,
         )
-        validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
+        validation = validate_proposals(
+            raw, candidate, document, identity_groups=_identity_groups(entity), policy=policy
+        )
         if (
             validation.accepted
             and _judgment_is_admissible(context.axis, stance, quote, document.content, entity, policy)

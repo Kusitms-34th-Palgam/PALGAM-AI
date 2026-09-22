@@ -53,6 +53,17 @@ ADJUDICATION_JSON_SCHEMA = {
     "additionalProperties": False,
 }
 
+_ATTENTION_POLICY_NAMES = frozenset({"attention-signal-v2", "broad-evidence-v2"})
+_ATTENTION_MEASURABLE_RE = re.compile(
+    r"(?:\b\d[\d,.]*\s*(?:views?|comments?|reviews?|ratings?)\b|"
+    r"\b\d(?:[\d,.]*)?\s*stars?\s+out\s+of\s+\d(?:[\d,.]*)?\b|"
+    r"(?:조회수|댓글|리뷰|평점)\s*\d[\d,.]*)",
+    re.IGNORECASE,
+)
+_NAVIGATION_RE = re.compile(
+    r"\b(?:home|menu|search|sign in|subscribe|shop|cart|navigation|cookie|privacy|terms)\b", re.IGNORECASE
+)
+
 
 class AnalysisModel(Protocol):
     """Production providers return a JSON string; CI can use a fixed fake."""
@@ -106,6 +117,7 @@ def validate_proposals(
     document: EvidenceDocument,
     *,
     identity_groups: list[list[str]] | None = None,
+    policy: str = "strict-v2",
 ) -> AdjudicationResult:
     """Accept only exact, attributable, candidate-specific quotes from the source text."""
 
@@ -126,7 +138,7 @@ def validate_proposals(
     rejected = 0
     seen: set[tuple[EvidenceAxis, EvidenceStance, str]] = set()
     for item in judgments:
-        judgment = _validated_item(item, candidate, document, identity_groups=identity_groups)
+        judgment = _validated_item(item, candidate, document, identity_groups=identity_groups, policy=policy)
         if judgment is None:
             rejected += 1
             continue
@@ -175,6 +187,7 @@ def _validated_item(
     document: EvidenceDocument,
     *,
     identity_groups: list[list[str]] | None = None,
+    policy: str = "strict-v2",
 ) -> AcceptedJudgment | None:
     if not isinstance(item, dict) or set(item) != {
         "candidate_id",
@@ -208,9 +221,11 @@ def _validated_item(
         applicability = Applicability(item["applicability"])
     except (KeyError, ValueError, TypeError):
         return None
-    if (
-        not isinstance(item["direct_experience"], bool)
-        or claim_type is not document.verified_claim_type
+    is_policy_attention_fact = _is_policy_attention_fact(axis, stance, quote, candidate, policy)
+    if not isinstance(item["direct_experience"], bool):
+        return None
+    if not is_policy_attention_fact and (
+        claim_type is not document.verified_claim_type
         or not _is_compatible(axis, applicability, quote, candidate, document)
     ):
         return None
@@ -223,9 +238,28 @@ def _validated_item(
         stance=stance,
         quote=quote,
         source_role=document.source_role,
-        claim_type=document.verified_claim_type,
-        applicability=applicability,
+        claim_type=claim_type_for_axis(axis),
+        applicability=Applicability.PRODUCT_MODEL if is_policy_attention_fact else applicability,
         direct_experience=document.direct_experience_verified,
+    )
+
+
+def _is_policy_attention_fact(
+    axis: EvidenceAxis,
+    stance: EvidenceStance,
+    quote: str,
+    candidate: CandidateEntity,
+    policy: str,
+) -> bool:
+    """Allow only exact, named quantitative attention facts for additive policies."""
+
+    return (
+        policy in _ATTENTION_POLICY_NAMES
+        and axis is EvidenceAxis.ATTENTION
+        and stance is EvidenceStance.SUPPORT
+        and _names_candidate(quote, candidate)
+        and bool(_ATTENTION_MEASURABLE_RE.search(quote))
+        and not _NAVIGATION_RE.search(quote)
     )
 
 
