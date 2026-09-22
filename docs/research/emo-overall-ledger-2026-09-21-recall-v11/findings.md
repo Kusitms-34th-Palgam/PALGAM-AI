@@ -1,5 +1,11 @@
 # 전체 E/M/O/Overall 원장 — 2026-09-21
 
+> 이 원장은 2026-09-21 recall V11 시점의 51시드 결합 결과다. 다음 날 완료된 E5
+> policy/표적 확장/36시드 replay의 시간순 색인과 제한은
+> [`../e5-policy-all-seed-experiment-2026-09-22.md`](../e5-policy-all-seed-experiment-2026-09-22.md)를
+> 따른다. 후속 observed/provisional E5는 이 원장의 strict `detail-e5-mean-v1` 또는
+> `current_overall`을 소급 갱신하지 않는다.
+
 ## 결론
 
 저장된 시드 **51개 전체**를 합쳤다. `current_overall`은 E5·`absolute-v1` M·공개 O가 모두 있는 경우에만 계산한다. 현재 조건을 모두 충족한 후보는 **3개**이며, 비교 세트의 이전 M을 사용한 산술값은 **10개**를 별도 `bridge_overall`로 보존했다.

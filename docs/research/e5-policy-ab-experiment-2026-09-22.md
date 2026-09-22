@@ -1,5 +1,10 @@
 # E5 정책 A/B 실험 최종 결과 — 2026-09-22
 
+> 이 문서는 원래 7개 대상의 집중 실험 기록이다. 전체 36시드 일반화와 E/M/O 원장을
+> 포함한 시간순 색인·정확한 artifact hash는
+> [`e5-policy-all-seed-experiment-2026-09-22.md`](e5-policy-all-seed-experiment-2026-09-22.md)를 따른다.
+> 후속 전체 실행은 이 문서의 1,116 proposal이 아니라 1,222 shared proposal을 사용한다.
+
 ## 결론
 
 `attention-signal-v2`를 다음 기본 정책 후보로 **권고**한다. `broad-evidence-v2`와 최종 지표가 정확히 같지만, 전자는 Attention의 후보 결속된 양적 신호만 추가로 다루므로 더 단순하다. 따라서 weak-signal 및 counter-zero 의미론을 운영 정책에 도입하지 않는다.

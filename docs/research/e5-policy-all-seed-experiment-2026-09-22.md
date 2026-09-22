@@ -1,5 +1,27 @@
 # E5 전체 36시드 재판독 결과 (2026-09-22)
 
+## 완료 작업 색인과 현재 경계
+
+이 문서는 2026-09-22 E5/EMO 작업의 시간순 진입점이다. 큰 runtime 표와 원문은
+Git에 넣지 않고 아래의 immutable artifact와 hash로 참조한다. 내부 점수 진화의
+승인 전 계획은 [`../specs/e5-internal-score-evolution.md`](../specs/e5-internal-score-evolution.md)에
+있다. 그 계획은 `coverageAdjustedE5` 구현이나 runtime 기본 policy 변경이 아니다.
+
+| 순서 | 완료 작업 | 근거/결과 | 알려진 커밋 |
+|---:|---|---|---|
+| 1 | 7개 대상 저장 근거 policy A/B와 paired proposal capture | [`e5-policy-ab-experiment-2026-09-22.md`](e5-policy-ab-experiment-2026-09-22.md), 1,116개 final shared proposal | `3d66a86`, `6d3dc7f`, `693ee8d`, `b8cf867` |
+| 2 | Apple TV hardware attribution 및 zero Attention quantity 정밀도 guard | fixture hard guard 0, precision 1.0 | `ac01834`, `f63c2aa`, `68dcd8e`, `066e0b3` |
+| 3 | 표적 원문 확장 | Dyson Attention만 assessed coverage 증가; source run append-only | `953982a`, `7874c33` |
+| 4 | strict E5와 provisional non-null 평균을 분리 | strict E5 의미·currentOverall·BE/순위는 불변 | `6b5bf2c` |
+| 5 | 일반화된 candidate manifest와 전체 36시드 immutable union | 36개 명시 ID, union·proposal run 분리 | `21743e3`, `8baf141` |
+| 6 | 전체 36시드 policy replay와 최종 결과 기록 | 1,222 shared proposal, 13개 observed/final 표시 점수, strict complete E5 2개 | 이 문서 및 runtime artifact |
+| 7 | E/M/O current-overall recall V11 원장 | 51개 시드, current Overall 3개, legacy bridge 10개 | [`emo-overall-ledger-2026-09-21-recall-v11/`](emo-overall-ledger-2026-09-21-recall-v11/) |
+
+모든 E5 replay는 `strict-v2`를 runtime 기본값으로 유지한다. `attention-signal-v2`는
+동률 policy 중 더 좁은 의미 변화라 권고된 다음 기본값 후보지만, 아직 적용되지 않았다.
+production DB 실행, V11 적재, BE schema/API 변경, `currentOverall` 및 canonical ranking 변경은
+수행하지 않았다.
+
 ## 범위
 
 전체 `scoring_eligible` 36개 시드를 명시한 불변 manifest로 동일 Luna proposal을 정책별로 재생했다. 기존 7개 집중 실행만 반복하지 않도록, 기존 전체 코호트 원문 실행과 표적 근거 확장 실행을 새 불변 union에 결합했다. 기존 실행과 원문은 덮어쓰지 않았다.
@@ -11,6 +33,23 @@
 - contexts가 있는 시드: 25
 - contexts가 없는 시드: 11
 - shared proposal SHA-256: `2861c73f0649ff7f2808a2dc017eaa7618fade3bf842ff0ef0a043aeab574bc7`
+
+### 정확한 runtime 경로와 hash
+
+| 종류 | 경로 | SHA-256 |
+|---|---|---|
+| 36시드 manifest | `tmp/palgam-e5-all-36-manifest.json` | `5d0f2bf2fa6d1f068168ee2fb6f457f7305ed364d1f6239c5cd4115ca0e34aa4` |
+| 표적 확장 manifest | `tmp/e5-targeted-evidence-runtime-manifest.json` | `867b6b43759f57b7361f2894430f57c4578ac146152a840971f889caac65e9f4` |
+| 36시드 union metadata | `data/2026-09-22/emo-e5-all-36-evidence-union-20260922-01/all-seed-evidence-union-metadata.json` | `07d0b930ce73a96d92cea672fb54d736a753521fa510a1db69bd6b9bc334a981` |
+| 36시드 policy comparison | `data/2026-09-22/emo-e5-policy-all-36-paired-20260922-01/comparison-v4.json` | `d46afa2053fdd0cd8cadeacbeddb36ae46311dc1240b973b68c53f5fac3e35f9` |
+| 36시드 shared proposals | `data/2026-09-22/emo-e5-policy-all-36-paired-20260922-01/proposal-run/paired-raw-proposals.json` | `d8a252b98a6721d4e580e36effc6d07cd2844570292181ce13d324b79821c687` |
+| 36시드 attention-signal-v2 결과 | `data/2026-09-22/emo-e5-policy-all-36-paired-20260922-01/attention-signal-v2/issue-31-customer-evidence-immutable.json` | `495969bdf22fab2e477307f5776e76a305f3377284c3e552a94f8cba2f5b8101` |
+| 원래 7개 targeted comparison | `data/2026-09-22/emo-e5-policy-targeted-replay-20260922-04/comparison-v4.json` | `07734ed553acb43790c6c97411e0748d30ae16dba344492feaa1080026cd52a7` |
+| 원래 7개 shared proposals | `data/2026-09-22/emo-e5-policy-targeted-replay-20260922-04/proposal-run/paired-raw-proposals.json` | `e5c45208fc9fe764841bae3634d9b0637eec7b4db2fe96c582a8a70c3dd492d0` |
+| 표적 확장 metadata | `data/2026-09-22/emo-e5-targeted-evidence-extension-20260922-01/targeted-evidence-extension-metadata.json` | `574170d0a9f231ce8eb4f32964bb8b6085277f39730c83d2d187bfe6df5a3734` |
+
+runtime artifact는 append-only이며 Git 관리 대상이 아니다. hash가 맞는 기존 artifact를
+replay하고, 새 실행은 새 output root에만 쓴다.
 
 manifest는 하나 이상의 명시적 후보 부분집합 또는 전체 코호트를 허용한다. 각 후보는 source run의 정확히 하나인 `scoring_eligible` 엔티티로 해석되어야 한다. 저장 context가 없는 알려진 적격 후보도 실행에는 포함되며 `UNASSESSED`로 남는다.
 
