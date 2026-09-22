@@ -10,9 +10,11 @@ import pytest
 from palgam_ai.application.analysis.adjudicate_evidence import validate_proposals
 from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     AXES,
+    POLICIES,
     StoredEvidenceContext,
     _normalize_requested_proposals,
     _passes_axis_semantics,
+    _policy_semantics,
     adjudicate_stored_contexts,
     bounded_identity_context,
     build_issue_31_report,
@@ -102,6 +104,90 @@ def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> N
         replay_paired_proposals(
             tmp_path, (context,), entities, changed, policy="strict-v2"
         )
+
+
+def _attention_replay_fixture(
+    tmp_path, quote: str
+) -> tuple[Path, tuple[StoredEvidenceContext, ...], dict[str, dict], tuple[dict, ...]]:
+    candidate_id = "dyson-v15"
+    text = quote
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    entity = {
+        "id": candidate_id,
+        "title": "Dyson V15",
+        "identity_level": "product",
+        "scoring_eligible": True,
+        "exclusion_reason": None,
+        "identity_groups": [["dyson"], ["v15"]],
+    }
+    (tmp_path / "pages").mkdir()
+    (tmp_path / "pages" / "dyson-v15.json").write_text(json.dumps({"text": text}), encoding="utf-8")
+    (tmp_path / "entities.json").write_text(json.dumps({"entities": [entity]}), encoding="utf-8")
+    (tmp_path / "related-original-urls-by-seed.json").write_text(
+        json.dumps({"total_related_originals": 1, "seeds": [{"candidate_id": candidate_id, "related_originals": []}]}),
+        encoding="utf-8",
+    )
+    context = StoredEvidenceContext(
+        context_id="attention", candidate_id=candidate_id, title="Dyson V15", axis="Attention", intent="support",
+        document_path="pages/dyson-v15.json", url="https://example.test/dyson-v15", source_group="example.test",
+        source_role="third_party", document_sha256=digest, excerpt=text,
+    )
+    proposal = {
+        "context_id": context.context_id,
+        "source_sha256": digest,
+        "model": "fixture",
+        "prompt_sha256": "a" * 64,
+        "transport_error_category": None,
+        "raw_model_json": json.dumps({"judgments": [{
+            "candidate_id": candidate_id, "axis": "Attention", "stance": "support", "quote": quote,
+            "document_sha256": digest, "claim_type": "attention", "applicability": "product_model",
+            "direct_experience": False,
+        }]}),
+    }
+    return tmp_path, (context,), {candidate_id: entity}, (proposal,)
+
+
+@pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))
+@pytest.mark.parametrize(
+    ("quote", "accepted"),
+    [
+        ("The Dyson V15 launch is trending with strong consumer interest.", True),
+        ("The Dyson V15 received 2,000 reviews.", True),
+        ("Dyson V15 navigation menu has 2,000 reviews.", False),
+    ],
+)
+def test_additive_attention_policies_preserve_legacy_and_admit_only_candidate_bound_facts(
+    tmp_path, policy: str, quote: str, accepted: bool
+) -> None:
+    run, contexts, entities, proposals = _attention_replay_fixture(tmp_path, quote)
+
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy=policy)
+    report = build_issue_31_report(run, contexts, replay, policy=policy)
+
+    assert _policy_semantics("Attention", "support", quote, document_text=quote, policy=policy) is accepted
+    assert (replay[0]["status"] == "accepted") is accepted
+    assert report["summary"]["accepted_judgments"] == int(accepted)
+    assert report["seeds"][0]["axes"]["Attention"]["score"] == (33.33 if accepted else None)
+
+
+@pytest.mark.parametrize("policy", sorted(POLICIES))
+def test_report_keeps_every_replay_judgment_accepted_by_its_policy_semantic_gate(tmp_path, policy: str) -> None:
+    quote = "The Dyson V15 launch is trending with strong consumer interest."
+    run, contexts, entities, proposals = _attention_replay_fixture(tmp_path, quote)
+
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy=policy)
+    report = build_issue_31_report(run, contexts, replay, policy=policy)
+    replay_accepted = [
+        judgment
+        for result in replay
+        for judgment in result["judgments"]
+        if _policy_semantics(
+            judgment["axis"], judgment["stance"], judgment["quote"], document_text=quote, policy=policy
+        )
+    ]
+
+    assert len(report["seeds"][0]["verified_judgments"]) == len(replay_accepted)
+    assert report["summary"]["accepted_judgments"] == len(replay_accepted)
 
 
 def test_paired_capture_parallel_resume_is_ordered_and_calls_only_missing_contexts(tmp_path) -> None:

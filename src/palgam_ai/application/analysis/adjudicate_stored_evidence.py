@@ -139,7 +139,7 @@ ATTENTION_FACT_RE = re.compile(
     re.I,
 )
 BOILERPLATE_RE = re.compile(
-    r"^(?:home|menu|search|sign in|subscribe|shop|cart|navigation|cookie|privacy|terms)\b", re.I
+    r"\b(?:home|menu|search|sign in|subscribe|shop|cart|navigation|cookie|privacy|terms)\b", re.I
 )
 
 
@@ -653,11 +653,12 @@ def build_issue_31_report(
             judgment | _judgment_provenance(result, source_run)
             for result in seed_results
             for judgment in result["judgments"]
-            if _passes_axis_semantics(
+            if _policy_semantics(
                 judgment["axis"],
                 judgment["stance"],
                 judgment["quote"],
                 document_text=_load_json(source_run / result["document_path"])["text"],
+                policy=policy,
             )
         ]
         scoring_evidence = tuple(_scoring_evidence(item, source_run) for item in verified)
@@ -975,7 +976,9 @@ def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str,
     """Apply the immutable-quote policy without expanding the accepted quote."""
 
     if axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}:
-        return stance == "support" and _attention_fact_bound_to_candidate(quote)
+        return _passes_axis_semantics(axis, stance, quote, document_text=document_text) or (
+            stance == "support" and _attention_fact_bound_to_candidate(quote)
+        )
     if not _passes_axis_semantics(axis, stance, quote, document_text=document_text):
         if not (policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"} and axis == "Commitment"):
             return False
