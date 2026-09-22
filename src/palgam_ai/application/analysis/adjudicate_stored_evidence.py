@@ -9,6 +9,7 @@ import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -659,6 +660,24 @@ DETERMINISTIC_STRUCTURED_AXES = ("Attention", "Product", "Technology")
 STRUCTURED_REVIEW_AXES = ("Pain", "Commitment")
 
 
+@lru_cache(maxsize=64)
+def _extraction_for(text: str, entity_key: str, source_url: str, document_sha256: str) -> tuple:
+    """Memoize the pure extractor; one large retailer document feeds many contexts."""
+
+    return extract_structured_evidence(
+        text, json.loads(entity_key), source_url=source_url, document_sha256=document_sha256
+    )
+
+
+def _replayed_structured_evidence(context: StoredEvidenceContext, entity: dict, text: str) -> tuple:
+    entity_key = json.dumps(
+        {key: entity.get(key) for key in ("identity_groups", "identity_alias_groups", "quote_groups")},
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return _extraction_for(text, entity_key, context.url, context.document_sha256)
+
+
 def _structured_review_binding(context: StoredEvidenceContext, entity: dict, text: str) -> str | None:
     """Return the identity-bound review window for a replayable review context.
 
@@ -674,9 +693,7 @@ def _structured_review_binding(context: StoredEvidenceContext, entity: dict, tex
         return None
     replayed = [
         item
-        for item in extract_structured_evidence(
-            text, entity, source_url=context.url, document_sha256=context.document_sha256
-        )
+        for item in _replayed_structured_evidence(context, entity, text)
         if item.axis == context.axis
         and item.excerpt == context.excerpt
         and item.provenance == context.structured_provenance
@@ -715,9 +732,7 @@ def _structured_judgment(context: StoredEvidenceContext, entity: dict, text: str
         return None, False
     if context.document_sha256 != hashlib.sha256(text.encode()).hexdigest():
         return None, True
-    extracted = extract_structured_evidence(
-        text, entity, source_url=context.url, document_sha256=context.document_sha256
-    )
+    extracted = _replayed_structured_evidence(context, entity, text)
     matching = [
         item
         for item in extracted
