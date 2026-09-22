@@ -427,17 +427,32 @@ def _append_product_contexts(
         if rating is not None and rating > 0:
             fields["rating"] = rating
         _append(out, seen, "Attention", fields, {**provenance, "json_path": provenance["json_path"] + metric_path})
-    if _first(obj, _AVAILABILITY_KEYS) is not None:
-        _append(
-            out, seen, "Product", {"product": identity, "availability": _first(obj, _AVAILABILITY_KEYS)}, provenance
-        )
+    availability = _first(obj, _AVAILABILITY_KEYS)
+    if _is_concrete(availability):
+        _append(out, seen, "Product", {"product": identity, "availability": availability}, provenance)
     specs = {
         str(key): value
         for key, value in obj.items()
-        if str(key).casefold() in _SPEC_KEYS and isinstance(value, str | int | float | bool)
+        if str(key).casefold() in _SPEC_KEYS and isinstance(value, str | int | float | bool) and _is_concrete(value)
     }
     if specs:
         _append(out, seen, "Technology", {"product": identity, "specifications": specs}, provenance)
+
+
+def _is_concrete(value: Any) -> bool:
+    """A structured fact must carry a real value, not an empty or null placeholder."""
+
+    if isinstance(value, bool):
+        return True
+    if isinstance(value, int | float):
+        return math.isfinite(float(value))
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, dict):
+        return any(_is_concrete(nested) for key, nested in value.items() if not str(key).startswith("__"))
+    if isinstance(value, list | tuple):
+        return any(_is_concrete(item) for item in value)
+    return False
 
 
 def _rating_facts(obj: dict[str, Any]) -> Iterator[tuple[str, float | None, float | None]]:

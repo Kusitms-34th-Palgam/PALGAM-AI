@@ -235,7 +235,11 @@ def _attention_replay_fixture(
     return tmp_path, (context,), {candidate_id: entity}, (proposal,)
 
 
-def _structured_attention_fixture(tmp_path, payload: object, *, mutate_context=None):
+def _structured_axis_fixture(tmp_path, payload: object, axis: str, *, mutate_context=None):
+    return _structured_attention_fixture(tmp_path, payload, axis=axis, mutate_context=mutate_context)
+
+
+def _structured_attention_fixture(tmp_path, payload: object, *, axis: str = "Attention", mutate_context=None):
     """Build an immutable retailer-like page and its extractor-owned context."""
     text = json.dumps(payload, ensure_ascii=False)
     digest = hashlib.sha256(text.encode()).hexdigest()
@@ -253,9 +257,9 @@ def _structured_attention_fixture(tmp_path, payload: object, *, mutate_context=N
     evidence = extract_structured_evidence(
         text, entity, source_url="https://retailer.test/product", document_sha256=digest
     )
-    attention = next(item for item in evidence if item.axis == "Attention")
+    attention = next(item for item in evidence if item.axis == axis)
     context = StoredEvidenceContext(
-        context_id="structured-attention", candidate_id="acme-x1", title="Acme X1", axis="Attention",
+        context_id="structured-attention", candidate_id="acme-x1", title="Acme X1", axis=axis,
         intent="support", url="https://retailer.test/product", source_group="retailer.test", source_role="third_party",
         document_sha256=digest, document_path="pages/product.json", excerpt=attention.excerpt,
         structured_provenance=attention.provenance,
@@ -279,7 +283,7 @@ def test_structured_attention_is_adjudicated_without_luna_and_replays_identicall
     report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
 
     assert replay[0]["status"] == "accepted"
-    assert replay[0]["model"] == "deterministic-structured-attention-v1"
+    assert replay[0]["model"] == "deterministic-structured-evidence-v2"
     assert replay[0]["judgments"][0]["quote"] == contexts[0].excerpt
     assert replay[0]["judgments"][0]["document_sha256"] == contexts[0].document_sha256
     assert report["seeds"][0]["axes"]["Attention"]["score"] == 33.33
@@ -319,6 +323,66 @@ def test_structured_attention_tampering_fails_closed_in_replay_and_report(tmp_pa
     report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
     assert replay[0]["status"] == "rejected"
     assert report["seeds"][0]["verified_judgments"] == []
+
+
+@pytest.mark.parametrize(("axis", "payload", "score"), [
+    ("Product", {"@type": "Product", "name": "Acme X1", "offers": {"availability": "InStock"}}, 33.33),
+    ("Technology", {"@type": "Product", "name": "Acme X1", "features": "22000Pa suction"}, 33.33),
+])
+def test_structured_product_and_technology_are_adjudicated_without_luna(tmp_path, axis, payload, score) -> None:
+    run, contexts, entities, proposals = _structured_axis_fixture(tmp_path, payload, axis)
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+
+    assert replay[0]["status"] == "accepted"
+    assert replay[0]["model"] == "deterministic-structured-evidence-v2"
+    assert replay[0]["judgments"][0]["axis"] == axis
+    assert report["seeds"][0]["axes"][axis]["score"] == score
+
+
+@pytest.mark.parametrize(("axis", "payload"), [
+    ("Product", {"@type": "Product", "name": "Acme X1", "offers": {"availability": ""}}),
+    ("Technology", {"@type": "Product", "name": "Acme X1", "features": "   "}),
+])
+def test_empty_structured_product_and_technology_values_are_not_evidence(tmp_path, axis, payload) -> None:
+    text = json.dumps(payload)
+    entity = {"identity_groups": [["acme"], ["x1"]]}
+    records = extract_structured_evidence(
+        text, entity, source_url="https://retailer.test/p", document_sha256="a" * 64
+    )
+
+    assert [item for item in records if item.axis == axis] == []
+
+
+@pytest.mark.parametrize("axis", ["Product", "Technology"])
+def test_structured_product_and_technology_tampering_fails_closed(tmp_path, axis) -> None:
+    payload = {"@type": "Product", "name": "Acme X1", "offers": {"availability": "InStock"}, "features": "22000Pa"}
+    run, contexts, entities, proposals = _structured_axis_fixture(
+        tmp_path,
+        payload,
+        axis,
+        mutate_context=lambda context: StoredEvidenceContext(
+            **(asdict(context) | {"structured_provenance": context.structured_provenance | {"json_path": "x[9]"}})
+        ),
+    )
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+
+    assert replay[0]["status"] == "rejected"
+    assert report["seeds"][0]["verified_judgments"] == []
+
+
+@pytest.mark.parametrize("axis", ["Pain", "Commitment"])
+def test_structured_review_axes_stay_on_the_semantic_path(tmp_path, axis) -> None:
+    payload = {
+        "@type": "Product",
+        "name": "Acme X1",
+        "review": [{"@type": "Review", "reviewBody": "I bought the Acme X1 and it is loud."}],
+    }
+    run, contexts, entities, proposals = _structured_axis_fixture(tmp_path, payload, axis)
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+
+    assert replay[0]["status"] != "accepted"
 
 
 @pytest.mark.parametrize("brand,model,count", [

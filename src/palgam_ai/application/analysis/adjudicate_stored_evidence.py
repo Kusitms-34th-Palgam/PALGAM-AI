@@ -499,7 +499,7 @@ def _adjudicate_one(
         verified_claim_type=claim_type_for_axis(EvidenceAxis(context.axis)),
     )
     candidate = _candidate(entity, context.url)
-    structured_judgment, structured_invalid = _structured_attention_judgment(context, entity, text)
+    structured_judgment, structured_invalid = _structured_judgment(context, entity, text)
     if structured_judgment is not None:
         return _result_record(
             context,
@@ -507,12 +507,12 @@ def _adjudicate_one(
             error_category=None,
             model=model,
             judgments=[structured_judgment],
-        ) | {"model": "deterministic-structured-attention-v1"}
+        ) | {"model": "deterministic-structured-evidence-v2"}
     if structured_invalid:
         return _result_record(
             context,
             status="rejected",
-            error_category="invalid_structured_attention_provenance",
+            error_category="invalid_structured_provenance",
             model=model,
         )
     prompt = (
@@ -640,20 +640,23 @@ def _adjudicate_one(
     )
 
 
-def _structured_attention_judgment(
-    context: StoredEvidenceContext, entity: dict, text: str
-) -> tuple[dict | None, bool]:
-    """Accept only an extractor-replayable quantitative Attention context.
+DETERMINISTIC_STRUCTURED_AXES = ("Attention", "Product", "Technology")
+
+
+def _structured_judgment(context: StoredEvidenceContext, entity: dict, text: str) -> tuple[dict | None, bool]:
+    """Accept only an extractor-replayable structured fact the server can verify.
 
     A non-structured context remains on the existing semantic/model path.  Once a
     context claims structured provenance, however, it must replay exactly; a stale
-    or edited record must never fall through to a less strict path.
+    or edited record must never fall through to a less strict path.  Pain and
+    Commitment stay on the semantic path because they require meaning, not a field.
     """
 
-    if context.axis != "Attention" or not context.structured_provenance:
+    if not context.structured_provenance:
         return None, False
-    actual_hash = hashlib.sha256(text.encode()).hexdigest()
-    if context.document_sha256 != actual_hash:
+    if context.axis not in DETERMINISTIC_STRUCTURED_AXES:
+        return None, False
+    if context.document_sha256 != hashlib.sha256(text.encode()).hexdigest():
         return None, True
     extracted = extract_structured_evidence(
         text, entity, source_url=context.url, document_sha256=context.document_sha256
@@ -661,7 +664,7 @@ def _structured_attention_judgment(
     matching = [
         item
         for item in extracted
-        if item.axis == "Attention"
+        if item.axis == context.axis
         and item.excerpt == context.excerpt
         and item.provenance == context.structured_provenance
     ]
@@ -673,39 +676,70 @@ def _structured_attention_judgment(
         return None, True
     if not isinstance(fields, dict) or fields != context.structured_provenance.get("source_fields"):
         return None, True
-    count = fields.get("review_count")
     product = fields.get("product")
-    rating = fields.get("rating")
-    if not isinstance(product, str) or not product.strip() or isinstance(count, bool):
+    if not isinstance(product, str) or not product.strip():
         return None, True
-    try:
-        numeric_count = float(count)
-    except (TypeError, ValueError):
+    if not _structured_fact_is_valid(context.axis, fields):
         return None, True
-    if not math.isfinite(numeric_count) or numeric_count <= 0:
-        return None, True
-    if rating is not None:
-        if isinstance(rating, bool):
-            return None, True
-        try:
-            if not math.isfinite(float(rating)):
-                return None, True
-        except (TypeError, ValueError):
-            return None, True
     return (
         {
             "candidate_id": context.candidate_id,
-            "axis": "Attention",
+            "axis": context.axis,
             "stance": "support",
             "quote": context.excerpt,
             "document_sha256": context.document_sha256,
             "source_url": context.url,
-            "claim_type": claim_type_for_axis(EvidenceAxis.ATTENTION).value,
+            "claim_type": claim_type_for_axis(EvidenceAxis(context.axis)).value,
             "applicability": Applicability.PRODUCT_MODEL.value,
             "direct_experience": False,
         },
         False,
     )
+
+
+def _structured_fact_is_valid(axis: str, fields: dict) -> bool:
+    if axis == "Attention":
+        return _positive_number(fields.get("review_count")) and _optional_number(fields.get("rating"))
+    if axis == "Product":
+        return _has_concrete_value(fields.get("availability"))
+    return _has_concrete_value(fields.get("specifications"))
+
+
+def _positive_number(value: object) -> bool:
+    if isinstance(value, bool):
+        return False
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(number) and number > 0
+
+
+def _optional_number(value: object) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return False
+
+
+def _has_concrete_value(value: object) -> bool:
+    """A structured fact must carry a real value, not an empty or null placeholder."""
+
+    if isinstance(value, bool):
+        return True
+    if isinstance(value, int | float):
+        return math.isfinite(float(value))
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, dict):
+        return any(_has_concrete_value(nested) for key, nested in value.items() if not str(key).startswith("__"))
+    if isinstance(value, list | tuple):
+        return any(_has_concrete_value(item) for item in value)
+    return False
 
 
 def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> tuple[str, list[list[str]]]:
@@ -890,7 +924,7 @@ def _result_judgment_is_admissible(
     context = StoredEvidenceContext(
         **{key: result[key] for key in StoredEvidenceContext.__dataclass_fields__}
     )
-    structured, invalid = _structured_attention_judgment(context, entity, text)
+    structured, invalid = _structured_judgment(context, entity, text)
     return (
         not invalid
         and structured is not None
