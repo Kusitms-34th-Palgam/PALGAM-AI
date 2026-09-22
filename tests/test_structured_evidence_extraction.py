@@ -242,6 +242,22 @@ def test_review_under_wrong_product_is_not_attributed_and_duplicates_are_collaps
     assert all("wrong product" not in item.excerpt for item in contexts)
 
 
+def test_large_product_page_is_parsed_but_an_oversized_document_fails_closed() -> None:
+    entity = {"identity_groups": [["Acme"], ["X1"]]}
+    payload = json.dumps({"@type": "Product", "name": "Acme X1", "reviewCount": 219})
+    filler = "<div>" + ("x" * 3_000_000) + "</div>"
+    page = f'{filler}<script type="application/ld+json">{payload}</script>'
+    records = extract_structured_evidence(
+        page, entity, source_url="https://brand.test/p", document_sha256="a" * 64
+    )
+
+    assert [item.axis for item in records] == ["Attention"]
+    oversized = ("y" * 9_000_000) + page
+    assert extract_structured_evidence(
+        oversized, entity, source_url="https://brand.test/p", document_sha256="a" * 64
+    ) == ()
+
+
 def test_caps_and_generic_keys_fail_closed() -> None:
     deep: object = {"name": "Acme X1", "reviewCount": 7}
     for _ in range(30):

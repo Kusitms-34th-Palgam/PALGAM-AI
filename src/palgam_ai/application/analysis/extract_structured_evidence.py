@@ -14,6 +14,10 @@ from typing import Any
 
 EXTRACTION_VERSION = "structured-product-evidence-v2"
 MAX_INPUT_BYTES = 2_000_000
+# A retailer or brand product page routinely exceeds the single-payload bound, so the
+# document bound is separate.  Parsing stays bounded by the payload, depth, object, and
+# per-document context caps below.
+MAX_DOCUMENT_BYTES = 8_000_000
 MAX_JSON_DEPTH = 24
 MAX_OBJECTS = 2_000
 MAX_CONTEXTS_PER_DOCUMENT = 24
@@ -63,7 +67,7 @@ def extract_structured_evidence(
 ) -> tuple[StructuredEvidence, ...]:
     """Extract only records locally bound to the candidate's complete identity."""
     encoded = text.encode("utf-8")
-    if len(encoded) > MAX_INPUT_BYTES:
+    if len(encoded) > MAX_DOCUMENT_BYTES:
         return ()
     aliases = _identity_aliases(entity)
     if not aliases:
