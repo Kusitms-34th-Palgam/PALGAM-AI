@@ -70,22 +70,21 @@ def extract_structured_evidence(
         return ()
     records: list[StructuredEvidence] = []
     seen: set[tuple[str, str]] = set()
-    matches_by_identity: dict[str, tuple[int, str, dict[str, Any]]] = {}
+    matches: list[tuple[int, str, dict[str, Any]]] = []
     for payload_index, payload in enumerate(_json_payloads(text)):
         # Visit product-shaped branches before generic descendants.  A retailer
         # hydration payload may contain a large navigation tree ahead of its PDP.
         for path, obj in _prioritized_objects(payload, aliases):
             if not (_is_product(obj) and _matches_product(obj, aliases) and not _is_collection_item_path(path)):
                 continue
-            matches_by_identity.setdefault(_object_identity(obj), (payload_index, path, obj))
+            matches.append((payload_index, path, obj))
     for path, fields in _microdata_products(text, aliases):
         obj = {key: value for key, value in fields.items()}
-        matches_by_identity.setdefault(_object_identity(obj), (-1, path, obj))
-    # A structured Attention fact is attributable only when the document contains
-    # one exact candidate product object.  Multiple matching variants are ambiguous.
-    if len(matches_by_identity) != 1:
+        matches.append((-1, path, obj))
+    selected = _select_product_record(matches)
+    if selected is None:
         return ()
-    payload_index, path, obj = next(iter(matches_by_identity.values()))
+    payload_index, path, obj = selected
     base = _product_fields(obj)
     identity = _identity_text(base)
     if not identity:
@@ -101,6 +100,65 @@ def extract_structured_evidence(
     _append_product_contexts(records, seen, identity, obj, provenance)
     _append_reviews(records, seen, identity, obj, provenance)
     return tuple(sorted(records, key=lambda item: (item.axis, item.excerpt, _canonical(item.provenance))))
+
+
+def _select_product_record(
+    matches: list[tuple[int, str, dict[str, Any]]],
+) -> tuple[int, str, dict[str, Any]] | None:
+    """Choose one repeated PDP record, but reject conflicting product identities."""
+
+    if not matches:
+        return None
+    rated = [
+        match
+        for match in matches
+        if any(count is not None and count > 0 for _, _, count in _rating_facts(match[2]))
+    ]
+    if rated:
+        count_signatures = {
+            tuple(sorted(count for _, _, count in _rating_facts(match[2]) if count and count > 0)) for match in rated
+        }
+        ratings = {
+            rating for match in rated for _, rating, count in _rating_facts(match[2]) if count and count > 0 and rating
+        }
+        if len(count_signatures) != 1 or len(ratings) > 1:
+            return None
+        return max(
+            rated,
+            key=lambda match: (
+                any(rating is not None and rating > 0 for _, rating, _ in _rating_facts(match[2])),
+                len(_canonical(match[2])),
+                -match[0],
+                match[1],
+            ),
+        )
+    grouped: dict[str, list[tuple[int, str, dict[str, Any]]]] = {}
+    for match in matches:
+        identity = _identity_text(_product_fields(match[2])).casefold()
+        if identity:
+            grouped.setdefault(identity, []).append(match)
+    if len(grouped) != 1:
+        return None
+    candidates = next(iter(grouped.values()))
+    return max(
+        candidates,
+        key=lambda match: (
+            any(count is not None and count > 0 for _, _, count in _rating_facts(match[2])),
+            bool(_appendable_reviews(match[2])),
+            len(_canonical(match[2])),
+            -match[0],
+            match[1],
+        ),
+    )
+
+
+def _appendable_reviews(obj: dict[str, Any]) -> bool:
+    return any(
+        review is not obj
+        and bool({str(key).casefold() for key in review} & _REVIEW_MARKERS)
+        and isinstance(_first(review, _REVIEW_BODY_KEYS), str)
+        for _, review in _objects(obj)
+    )
 
 
 def _json_payloads(text: str) -> Iterator[Any]:
@@ -228,11 +286,19 @@ def _contains(text: str, alias: str) -> bool:
     value = alias.casefold().strip()
     if not value:
         return False
-    return bool(re.search(rf"(?<![0-9a-z]){re.escape(value)}(?![0-9a-z])", text)) if value.isascii() else value in text
+    if not value.isascii():
+        return value in text
+    tokens = re.findall(r"[0-9a-z]+", value)
+    return bool(tokens) and all(re.search(rf"(?<![0-9a-z]){re.escape(token)}(?![0-9a-z])", text) for token in tokens)
 
 
 def _is_product(obj: dict[str, Any]) -> bool:
     keys = {str(key).casefold() for key in obj}
+    type_value = str(obj.get("@type", "")).casefold()
+    if type_value and "product" not in type_value:
+        return False
+    if keys & {"reviewedproduct", "reviewbody", "reviewtext", "usernickname", "duration", "contenturl"}:
+        return False
     return bool(keys & _PRODUCT_KEYS) and (
         bool(keys & set(_COUNT_KEYS + _RATING_KEYS + _AVAILABILITY_KEYS))
         or "@type" in keys
@@ -330,10 +396,21 @@ def _product_fields(obj: dict[str, Any]) -> dict[str, Any]:
 
 def _identity_text(fields: dict[str, Any]) -> str:
     return " ".join(
-        str(fields[key])
+        _identity_value(fields[key])
         for key in sorted(fields)
         if key.casefold() in _PRODUCT_KEYS and str(fields[key]).strip()
     )
+
+
+def _identity_value(value: Any) -> str:
+    if isinstance(value, dict):
+        return " ".join(
+            str(nested)
+            for key, nested in value.items()
+            if str(key).casefold() in _PRODUCT_KEYS | {"short", "displayname"}
+            and isinstance(nested, str | int | float)
+        )
+    return str(value)
 
 
 def _append_product_contexts(

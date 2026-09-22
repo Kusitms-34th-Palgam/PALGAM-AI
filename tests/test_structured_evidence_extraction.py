@@ -174,6 +174,27 @@ def test_candidate_sku_binds_a_product_without_candidate_specific_logic() -> Non
     assert [item.axis for item in contexts] == ["Attention"]
 
 
+def test_repeated_hydration_records_with_one_count_are_one_product() -> None:
+    payload = [
+        {"name": {"short": "Acme X1"}, "skuId": "42", "reviewInfo": {"reviewCount": 8}},
+        {"name": {"short": "Acme X1"}, "skuId": "42", "reviewInfo": {"averageRating": 4.5, "reviewCount": 8}},
+    ]
+    contexts = _extract(payload)
+
+    assert [item.axis for item in contexts] == ["Attention"]
+    assert contexts[0].provenance["source_fields"]["review_count"] == 8
+    assert contexts[0].provenance["source_fields"]["rating"] == 4.5
+
+
+def test_repeated_hydration_records_with_conflicting_counts_are_rejected() -> None:
+    payload = [
+        {"name": {"short": "Acme X1"}, "skuId": "one", "reviewInfo": {"reviewCount": 4}},
+        {"name": {"short": "Acme X1"}, "skuId": "two", "reviewInfo": {"reviewCount": 5}},
+    ]
+
+    assert _extract(payload) == ()
+
+
 def test_review_under_wrong_product_is_not_attributed_and_duplicates_are_collapsed() -> None:
     payload = {
         "items": [

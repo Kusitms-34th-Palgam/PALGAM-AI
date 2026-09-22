@@ -201,9 +201,6 @@ def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[
             if not isinstance(text, str) or not text.strip() or page.get("relevance") != "relevant":
                 continue
             context_groups = _identity_groups(entity)
-            excerpt = bounded_identity_context(text, context_groups, max_chars=max_context_chars)
-            if not excerpt:
-                continue
             document_sha256 = hashlib.sha256(text.encode()).hexdigest()
             structured = extract_structured_evidence(
                 text, entity, source_url=original["url"], document_sha256=document_sha256
@@ -229,6 +226,9 @@ def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[
                         structured_provenance=evidence.provenance,
                     )
                 )
+            excerpt = bounded_identity_context(text, context_groups, max_chars=max_context_chars)
+            if not excerpt:
+                continue
             requested_axes = [(original["axis"], original["intent"])]
             if original["axis"] != "Pain":
                 requested_axes.append(("Pain", "support"))
