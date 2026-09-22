@@ -1181,9 +1181,16 @@ def _deterministic_fallback(
         else context.excerpt
     )
     lines = _source_sentences(source_text)
-    for index, line in enumerate(lines):
-        quote = line.strip()
-        identity_window = " ".join(lines[max(0, index - 1) : min(len(lines), index + 2)])
+    if context.axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}:
+        candidates = _attention_fallback_spans(source_text, entity)
+    else:
+        candidates = ((line.strip(), index) for index, line in enumerate(lines))
+    for quote, index in candidates:
+        identity_window = (
+            quote
+            if context.axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}
+            else " ".join(lines[max(0, index - 1) : min(len(lines), index + 2)])
+        )
         context_groups = _identity_groups(entity)
         if (
             not 40 <= len(quote) <= 400
@@ -1247,12 +1254,41 @@ def _deterministic_fallback(
                 ],
             ) | {
                 "model": "deterministic-fallback-v1",
-                "fallback_provenance": {"policy": policy, "reason": provider_error, "quote_selection": "full_sentence"},
+                "fallback_provenance": {
+                    "policy": policy,
+                    "reason": provider_error,
+                    "quote_selection": "attention_contiguous_span" if context.axis == "Attention" else "full_sentence",
+                },
                 "normalized_model_fields": normalized_model_fields or [],
                 "semantic_rejections": semantic_rejections or [],
                 "validation_rejections": validation_rejections or [],
             }
     return _result_record(context, status="failed", error_category=provider_error, model=model)
+
+
+def _attention_fallback_spans(source_text: str, entity: dict) -> tuple[tuple[str, int], ...]:
+    """Return ranked exact 1--3-member spans for quantitative Attention fallback."""
+
+    members = tuple(match for match in re.finditer(r"[^\n]+", source_text) if match.group(0).strip())
+    groups = _identity_groups(entity)
+    candidates = []
+    for start, member in enumerate(members):
+        for width in range(1, min(3, len(members) - start) + 1):
+            end = members[start + width - 1].end()
+            quote = source_text[member.start() : end]
+            span_members = tuple(item.group(0) for item in members[start : start + width])
+            identity_members = [index for index, value in enumerate(span_members) if _matches_groups(value, groups)]
+            fact_members = [
+                index for index, value in enumerate(span_members) if _attention_fact_bound_to_candidate(value)
+            ]
+            if not identity_members or not fact_members:
+                continue
+            same_member = bool(set(identity_members) & set(fact_members))
+            adjacent = any(abs(identity - fact) == 1 for identity in identity_members for fact in fact_members)
+            if not same_member and not adjacent:
+                continue
+            candidates.append((0 if same_member else 1, width, member.start(), quote, start))
+    return tuple((quote, index) for _, _, _, quote, index in sorted(candidates))
 
 
 def _source_sentences(text: str) -> tuple[str, ...]:
