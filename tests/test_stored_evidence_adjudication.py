@@ -10,6 +10,7 @@ import pytest
 from palgam_ai.application.analysis.adjudicate_evidence import validate_proposals
 from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     AXES,
+    _normalize_requested_proposals,
     _passes_axis_semantics,
     adjudicate_stored_contexts,
     bounded_identity_context,
@@ -317,6 +318,7 @@ def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) ->
     assert checkpoint_path.read_bytes() == checkpoint_before
     assert (pages / "z70.json").read_bytes() == original_before
     assert results[0]["status"] == "accepted"
+    assert json.loads(checkpoint_before)["normalized_model_fields"] == []
     assert report["summary"]["accepted_judgments"] == 1
     assert report["seeds"][0]["customer_evidence_score"]["coverage"] == 0.4
     assert report["seeds"][0]["customer_evidence_score"]["assessed_axes"] == 1
@@ -465,3 +467,38 @@ def test_commitment_signal_classes_exclude_price_and_search_volume(
     quote: str, expected: CommitmentSignal | None
 ) -> None:
     assert classify_commitment_signal(quote) is expected
+
+
+@pytest.mark.parametrize(
+    ("quote", "expected"),
+    [
+        ("I've used the Dyson V15 for two years.", CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE),
+        ("We own a Dyson V15.", CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE),
+        ("This is my second WandVac; I purchased it again.", CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE),
+        ("Saros 10R is available now.", None),
+        ("and now the Saros 10R", None),
+        ("가격은 $999입니다.", None),
+    ],
+)
+def test_commitment_explicit_grammar_remains_noninferential(quote: str, expected: CommitmentSignal | None) -> None:
+    assert classify_commitment_signal(quote) is expected
+
+
+def test_normalization_records_server_owned_changes_and_malformed_proposals_fail_closed() -> None:
+    from palgam_ai.application.analysis.adjudicate_stored_evidence import StoredEvidenceContext
+
+    context = StoredEvidenceContext(
+        "context", "dyson-v15-detect", "Dyson V15", "Pain", "support", "https://example.test",
+        "example.test", "third_party", "expected-hash", "pages/v15.json", "Dyson V15 is pretty heavy.",
+    )
+    raw = json.dumps({"judgments": [{
+        "candidate_id": "wrong", "axis": context.axis, "stance": "support", "quote": "valid quote",
+        "document_sha256": "wrong", "claim_type": "wrong", "applicability": "product_model", "direct_experience": False,
+    }]})
+    normalized, changes = _normalize_requested_proposals(raw, context)
+    item = json.loads(normalized)["judgments"][0]
+    assert {"candidate_id", "document_sha256", "claim_type", "applicability"} <= set(changes[0])
+    assert item["candidate_id"] == context.candidate_id
+    malformed, malformed_changes = _normalize_requested_proposals('{"judgments":[{"axis":"Pain"}]}', context)
+    assert malformed_changes == []
+    assert malformed == '{"judgments":[{"axis":"Pain"}]}'

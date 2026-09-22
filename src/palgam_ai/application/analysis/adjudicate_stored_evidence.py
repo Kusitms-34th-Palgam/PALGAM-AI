@@ -48,7 +48,8 @@ LIMITS_RE = re.compile(
 FIRST_HAND_RE = re.compile(
     r"(we tested|we've tested|in our testing|our testing|our review|i tested|i've tested|i used|"
     r"i've used|we used|after testing|hands[- ]on|our lab|직접 사용|직접 써|써보니|사용해보니|"
-    r"테스트해|테스트했)",
+    r"테스트해|테스트했|사용 중|사용하고|쓰고 있|구입했|구매해서|(?:i|we)(?:'ve| have) (?:used|had)|"
+    r"(?:i|we) own)",
     flags=re.IGNORECASE,
 )
 BOILERPLATE_PREFIXES = (
@@ -101,9 +102,11 @@ FALLBACK_CUES = {
     },
     "Commitment": {
         "support": re.compile(
-            r"(구매할 (?:생각|의향|예정)|사고 싶|구매했|직접 구매|샀|사용해보|써보|내돈내산|재구매|"
+            r"(구매할 (?:생각|의향|예정)|사고 싶|구매했|구매해서|구입했|직접 구매|샀|사용 중|사용하고|쓰고 있|"
+            r"사용해보|써보|내돈내산|재구매|"
             r"예약 주문|선주문|판매량|주문량|결제 완료|구매 인증|would buy|plan to buy|intend to buy|"
-            r"pre[- ]?order|i bought|i purchased|i used|verified purchase|order receipt|sales volume)",
+            r"pre[- ]?order|(?:i|we)(?:'ve| have) (?:used|had)|(?:i|we) own|"
+            r"(?:i|we) (?:bought|purchased|used|had)|verified purchase|order receipt|sales volume)",
             re.I,
         ),
         "counter": re.compile(r"(반품했|환불했|사용을 중단|구매를 취소|i returned|i refunded|stopped using)", re.I),
@@ -302,7 +305,10 @@ def _adjudicate_one(
     candidate = _candidate(entity, context.url)
     prompt = (
         "Judge only the requested evidence axis from the bounded excerpt below. "
-        "Return zero or one judgment. Use an exact contiguous quote from the excerpt. "
+        "Return zero or one judgment. Use a complete contiguous sentence, or the shortest contiguous span, "
+        "that includes both this candidate's identity and an explicit requested-axis signal. Do not clip away "
+        "an explicit use, purchase, or ownership phrase such as 'I used', 'I bought', or 'I own'; do not select "
+        "another product's problem. "
         "A judgment must describe customer pain, observed attention, product availability, "
         "technology capability/limitation, or purchase/use commitment—not merely repeat a title, tag, "
         "navigation item, price, search volume, or promotional claim. "
@@ -323,7 +329,8 @@ def _adjudicate_one(
             return _deterministic_fallback(context, entity, document, model, "model_call_failed")
         return _result_record(context, status="failed", error_category="model_call_failed", model=model)
 
-    validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
+    normalized_raw, normalized_model_fields = _normalize_requested_proposals(raw, context)
+    validation = validate_proposals(normalized_raw, candidate, document, identity_groups=_identity_groups(entity))
     try:
         proposed_items = json.loads(raw).get("judgments", [])
     except (AttributeError, json.JSONDecodeError):
@@ -345,6 +352,7 @@ def _adjudicate_one(
             item.quote,
             document_text=text,
         )
+        and (item.axis is not EvidenceAxis.COMMITMENT or _matches_groups(item.quote, _identity_groups(entity)))
     ]
     semantic_rejections = [
         {
@@ -380,6 +388,7 @@ def _adjudicate_one(
             rejected_count=rejected_count,
             semantic_rejections=semantic_rejections,
             validation_rejections=validation_rejections,
+            normalized_model_fields=normalized_model_fields,
         )
     return _result_record(
         context,
@@ -390,7 +399,50 @@ def _adjudicate_one(
         rejected_count=rejected_count,
         semantic_rejections=semantic_rejections,
         validation_rejections=validation_rejections,
+        normalized_model_fields=normalized_model_fields,
     )
+
+
+def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> tuple[str, list[list[str]]]:
+    """Replace only server-owned fields on structurally valid requested-axis proposals."""
+
+    try:
+        payload = json.loads(raw)
+    except (TypeError, json.JSONDecodeError):
+        return raw, []
+    if not isinstance(payload, dict) or set(payload) != {"judgments"} or not isinstance(payload["judgments"], list):
+        return raw, []
+    required = {
+        "candidate_id", "axis", "stance", "quote", "document_sha256", "claim_type", "applicability", "direct_experience"
+    }
+    changes: list[list[str]] = []
+    normalized_any = False
+    for item in payload["judgments"]:
+        if not isinstance(item, dict) or set(item) != required or item.get("axis") != context.axis:
+            continue
+        if (
+            not isinstance(item.get("stance"), str)
+            or not isinstance(item.get("quote"), str)
+            or not item["quote"].strip()
+        ):
+            continue
+        normalized_any = True
+        fields = {
+            "candidate_id": context.candidate_id,
+            "axis": context.axis,
+            "document_sha256": context.document_sha256,
+            "claim_type": claim_type_for_axis(EvidenceAxis(context.axis)).value,
+            "applicability": (
+                Applicability.CUSTOMER_TASK.value
+                if context.axis == "Pain"
+                else Applicability.PRODUCT_MODEL.value
+            ),
+        }
+        changed = [field for field, value in fields.items() if item[field] != value]
+        item.update(fields)
+        if changed:
+            changes.append(changed)
+    return (json.dumps(payload, ensure_ascii=False) if normalized_any else raw), changes
 
 
 def build_issue_31_report(
@@ -773,7 +825,7 @@ def _deterministic_fallback(
             ensure_ascii=False,
         )
         validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
-        if validation.accepted:
+        if validation.accepted and _passes_axis_semantics(context.axis, stance, quote, document_text=document.content):
             item = validation.accepted[0]
             return _result_record(
                 context,
@@ -807,6 +859,7 @@ def _result_record(
     rejected_count: int = 0,
     semantic_rejections: list[dict] | None = None,
     validation_rejections: list[dict] | None = None,
+    normalized_model_fields: list[list[str]] | None = None,
 ) -> dict:
     return {
         **asdict(context),
@@ -816,6 +869,7 @@ def _result_record(
         "rejected_count": rejected_count,
         "semantic_rejections": semantic_rejections or [],
         "validation_rejections": validation_rejections or [],
+        "normalized_model_fields": normalized_model_fields or [],
         "judgments": judgments or [],
     }
 

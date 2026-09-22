@@ -13,7 +13,11 @@ _SIGNAL_PATTERNS = (
     ),
     (
         CommitmentSignal.SELF_REPORTED_PURCHASE_OR_USE,
-        re.compile(r"(구매했|직접 구매|샀|사용해보|써보|내돈내산|재구매|i bought|i purchased|i used)", re.I),
+        re.compile(
+            r"(구매했|구매해서|구입했|직접 구매|샀|사용 중|사용하고|쓰고 있|사용해보|써보|내돈내산|재구매|"
+            r"(?:i|we)(?:'ve| have) (?:used|had)|(?:i|we) own|(?:i|we) (?:bought|purchased|used|had))",
+            re.I,
+        ),
     ),
     (
         CommitmentSignal.TRANSACTION_PROXY,

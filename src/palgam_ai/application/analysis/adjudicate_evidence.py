@@ -241,10 +241,22 @@ def _is_compatible(
     if document.verified_claim_type is not claim_type_for_axis(axis):
         return False
     if axis is EvidenceAxis.PAIN:
-        return applicability is Applicability.CUSTOMER_TASK and any(
-            _contains_alias(quote, task) for task in candidate.household_tasks
-        )
+        return applicability is Applicability.CUSTOMER_TASK and _is_concrete_customer_pain(quote)
     return applicability is Applicability.PRODUCT_MODEL and document.product_model_verified
+
+
+def _is_concrete_customer_pain(quote: str) -> bool:
+    """Recognize a customer problem, including a product-use limitation, without task aliases."""
+
+    return bool(
+        re.search(
+            r"(불편|번거|귀찮|힘들|어려|걱정|지끈|문제(?:는|가|였)|아쉬|단점|자극|무겁|"
+            r"irritat|heavy|tiring|painful|inconvenien|difficult|struggl|anxiety|intimidat|stress|"
+            r"drawback|hassle|worry|problem|risk|damage|limitation|does ?n.t work|fails?|falls? short)",
+            quote,
+            re.IGNORECASE,
+        )
+    )
 
 
 def _names_candidate(quote: str, candidate: CandidateEntity) -> bool:
