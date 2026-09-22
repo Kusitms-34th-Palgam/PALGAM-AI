@@ -43,6 +43,25 @@ manifest 선택 집합과 해결된 문맥 집합이 정확히 같으면 유효�
 판독 규칙이나 프롬프트가 바뀌면 새 `run-version`과 새 출력 namespace를 사용하며, 이전
 실행의 체크포인트·산출물은 수정하지 않는다.
 
+### E5 정책 비교의 paired 계약
+
+정책 A/B는 `paired-v1` proposal run에서 문맥마다 Luna를 정확히 한 번만 호출한다. 중립
+프롬프트는 후보별 정확한 인용·stance와 완전 연속 문장/span만 요구하며, 정책별 문맥 허용,
+fallback, counter-zero 또는 점수 수용 규칙을 포함하지 않는다. 각 checkpoint에는 원본 모델
+JSON 문자열(전송 실패면 `null`), provider/model, prompt SHA-256, context ID, source SHA-256을
+append-only로 보존한다. 원문 전문이나 credential은 proposal checkpoint에 쓰지 않는다.
+
+정책 출력은 각각 별도 append-only 디렉터리에 같은 raw proposal을 replay하며, shared proposal
+run hash/count와 context count를 metadata에 남긴다. replay checkpoint는 정규화, validation/
+semantic rejection, fallback 및 raw-response hash provenance를 보존한다. comparison은 strict-v2
+대비 accepted judgment·축·완성 E5 delta, precision fixture의 혼동 행렬과 hard guard
+ineligibility를 표시한다.
+
+`weak-signal-v1`과 `weak-signal-counter-zero-v1`은 동일한 수용 근거만 점수화하는 변형이다.
+interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null일 때 결정적 16.67점을
+부여하고 새 status는 만들지 않는다. 반증만 있는 축은 전자에서는 null, 후자에서는 0이며,
+두 정책 모두 다섯 축 모두 non-null일 때만 complete E5를 계산한다.
+
 ```text
 넓은 생활 주제 시드
   → Instagram 공개 주제 프론티어 너비 우선 확장

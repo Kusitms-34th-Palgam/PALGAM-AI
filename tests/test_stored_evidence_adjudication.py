@@ -10,13 +10,16 @@ import pytest
 from palgam_ai.application.analysis.adjudicate_evidence import validate_proposals
 from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     AXES,
+    StoredEvidenceContext,
     _normalize_requested_proposals,
     _passes_axis_semantics,
     adjudicate_stored_contexts,
     bounded_identity_context,
     build_issue_31_report,
+    capture_paired_proposals,
     evaluate_policy_fixture_cases,
     load_stored_contexts,
+    replay_paired_proposals,
     write_issue_31_artifacts,
 )
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
@@ -56,6 +59,64 @@ def test_strict_policy_does_not_admit_fallback_fixture() -> None:
     metrics = evaluate_policy_fixture_cases(payload["cases"], "strict-v2")
 
     assert metrics["fn"] >= 1
+
+
+def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> None:
+    context = StoredEvidenceContext(
+        context_id="paired",
+        candidate_id="aster",
+        title="Aster",
+        axis="Technology",
+        intent="support",
+        document_path="pages/aster.json",
+        url="https://example.test/aster",
+        source_group="example.test",
+        source_role="third_party",
+        document_sha256="a" * 64,
+        excerpt="Aster knob has automatic shutoff.",
+    )
+
+    class Model:
+        last_model = "luna"
+        calls = 0
+
+        def propose(self, *, prompt: str, schema: dict[str, object]) -> str:
+            self.calls += 1
+            assert "policy acceptance" in prompt
+            return '{"judgments":[]}'
+
+    model = Model()
+    proposals = capture_paired_proposals((context,), model, provider="opencodex", model_name="luna")
+    assert model.calls == 1 and proposals[0]["raw_model_json"] == '{"judgments":[]}'
+    page = tmp_path / "pages"
+    page.mkdir()
+    (page / "aster.json").write_text(json.dumps({"text": "Aster knob has automatic shutoff."}), encoding="utf-8")
+    entities = {"aster": {"id": "aster", "title": "Aster", "identity_groups": [["aster"]]}}
+    results = replay_paired_proposals(
+        tmp_path, (context,), entities, proposals, policy="strict-v2"
+    )
+    assert results[0]["proposal_provenance"]["raw_model_json_sha256"]
+    changed = ({**proposals[0], "source_sha256": "b" * 64},)
+    with pytest.raises(ValueError, match="source hash mismatch"):
+        replay_paired_proposals(
+            tmp_path, (context,), entities, changed, policy="strict-v2"
+        )
+
+
+def test_weak_signal_scoring_is_non_null_only_for_weak_support() -> None:
+    from palgam_ai.application.analysis.adjudicate_stored_evidence import _axis_report
+
+    weak = {
+        "axis": "Product",
+        "stance": "support",
+        "source_role": "interested",
+        "source_group": "seller.example",
+        "disclosure": "disclosed_sponsored",
+    }
+    counter = {**weak, "stance": "counter"}
+    assert _axis_report("Product", [weak], [], score_100=None, weak_signal=True)["score"] == 16.67
+    assert _axis_report("Product", [counter], [], score_100=None, weak_signal=True)["score"] is None
+    assert _axis_report("Product", [counter], [], score_100=None, counter_zero=True, weak_signal=True)["score"] == 0
 
 
 class FixtureModel:
