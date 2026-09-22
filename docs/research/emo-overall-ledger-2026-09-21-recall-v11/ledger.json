@@ -1,0 +1,1374 @@
+{
+  "schema": "palgam_ai.emo_overall_ledger.v1",
+  "formula": "mean(E5, M, publicOpportunityScore)",
+  "current_market_formula_version": "absolute-v1",
+  "seed_count": 51,
+  "summary": {
+    "scope_status": {
+      "INVALID_IDENTITY": 1,
+      "IN_SCOPE": 37,
+      "NOT_COMPARABLE": 3,
+      "OUT_OF_SCOPE": 10
+    },
+    "overall_status": {
+      "LEGACY_M_BRIDGE": 10,
+      "NOT_APPLICABLE": 14,
+      "READY_PROVISIONAL": 3,
+      "WAITING_E5": 5,
+      "WAITING_E5_M": 10,
+      "WAITING_E5_M_O": 2,
+      "WAITING_E5_O": 4,
+      "WAITING_O": 3
+    },
+    "ready_current_overall": 3,
+    "legacy_m_bridge_overall": 10
+  },
+  "rows": [
+    {
+      "candidate_id": "amazon echo show 8",
+      "title": "Amazon Echo Show 8",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "amazon echo show 8"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 50.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "anker prime 300w",
+      "title": "Anker Prime 300W",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "anker prime 300w"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "apple tv",
+      "title": "Apple TV",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "apple tv"
+      ],
+      "e5": null,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 86.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5"
+      ],
+      "overall_status": "WAITING_E5",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "apple vision air",
+      "title": "Apple Vision Air",
+      "scope_status": "INVALID_IDENTITY",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "apple vision air"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 71.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "apple watch series 11",
+      "title": "Apple Watch Series 11",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "apple watch series 11"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 92.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "title": "Breville Oracle 커피 자동화",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "breville-oracle"
+      ],
+      "e5": 20.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 32.14,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 50.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 34.05
+    },
+    {
+      "candidate_id": "dreame l20 ultra",
+      "title": "Dreame L20 Ultra",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dreame l20 ultra"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 86.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "dreame pocket neo",
+      "title": "Dreame Pocket Neo",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dreame pocket neo"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 53.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "dyson 360 vis nav",
+      "title": "Dyson 360 Vis Nav",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dyson 360 vis nav"
+      ],
+      "e5": 62.08,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 86.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "READY_PROVISIONAL",
+      "current_overall": 49.53,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "dyson spot+scrub",
+      "title": "Dyson Spot+Scrub",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dyson spot+scrub"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": 25.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "dyson v12s detect slim",
+      "title": "Dyson V12s Detect Slim",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dyson v12s detect slim"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 72.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "dyson v15 detect",
+      "title": "Dyson V15 Detect",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "dyson v15 detect"
+      ],
+      "e5": null,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 72.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5"
+      ],
+      "overall_status": "WAITING_E5",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ecovacs deebot n50 pro omni",
+      "title": "ECOVACS Deebot N50 PRO Omni",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ecovacs deebot n50 pro omni"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "title": "Haier/Leader 3드럼 세탁기",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "haier-leader-3drum"
+      ],
+      "e5": 6.67,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 71.43,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": null,
+      "opportunity_status": "UNKNOWN",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "O"
+      ],
+      "overall_status": "WAITING_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "title": "모자 전용 관리 기기",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "hat-care-device"
+      ],
+      "e5": 0.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 55.36,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 18.45
+    },
+    {
+      "candidate_id": "ikea besta",
+      "title": "IKEA BESTÅ",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ikea besta"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ikea billy",
+      "title": "IKEA Billy",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ikea billy"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ikea havsta",
+      "title": "IKEA Havsta",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ikea havsta"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ikea ivar",
+      "title": "IKEA IVAR",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ikea ivar"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ikea veddinge",
+      "title": "IKEA VEDDINGE",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ikea veddinge"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "inciardi-art-vending",
+      "title": "Inciardi 소액 아트 자판기",
+      "scope_status": "NOT_COMPARABLE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "inciardi-art-vending"
+      ],
+      "e5": null,
+      "e5_status": "MISSING",
+      "e5_version": null,
+      "market": null,
+      "market_status": "MISSING",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "instant pot duo",
+      "title": "Instant Pot Duo",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "instant pot duo"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 64.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "karcher sc 2 easyfix",
+      "title": "Kärcher SC 2 EasyFix",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "karcher sc 2 easyfix"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "unresolved",
+      "market_version": null,
+      "public_opportunity": 50.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "lg scalgo washing machine cleaner descaling",
+      "title": "LG ScaLGo Washing Machine Cleaner Descaling",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "lg scalgo washing machine cleaner descaling"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "luffu-link",
+      "title": "Luffu Link 돌봄 웨어러블",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "luffu-link"
+      ],
+      "e5": 33.33,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 75.0,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 50.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 52.78
+    },
+    {
+      "candidate_id": "media-wall-storage",
+      "title": "미디어월 숨김 수납",
+      "scope_status": "NOT_COMPARABLE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "media-wall-storage"
+      ],
+      "e5": null,
+      "e5_status": "MISSING",
+      "e5_version": null,
+      "market": null,
+      "market_status": "MISSING",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "title": "Neakasa 흡입 스티머",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "neakasa-vacuum-steamer"
+      ],
+      "e5": 38.33,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 48.21,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": null,
+      "opportunity_status": "UNKNOWN",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "O"
+      ],
+      "overall_status": "WAITING_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ninja foodi 6-in-1 indoor",
+      "title": "Ninja Foodi 6-in-1 Indoor",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "ninja foodi 6-in-1 indoor"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 25.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "title": "Ninja SLUSHi 계열 냉동 음료",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "ninja-slushi"
+      ],
+      "e5": 53.33,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 33.93,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 25.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 37.42
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "title": "Ome Kitchen 스마트 손잡이",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "ome-smart-knob"
+      ],
+      "e5": 20.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 76.79,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 25.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 40.6
+    },
+    {
+      "candidate_id": "oura ring 4",
+      "title": "Oura Ring 4",
+      "scope_status": "OUT_OF_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "oura ring 4"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 84.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "philips ac0920",
+      "title": "Philips AC0920",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "philips ac0920"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_M_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "philips hue",
+      "title": "Philips Hue",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "philips hue"
+      ],
+      "e5": 68.33,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 100.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 75.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "READY_PROVISIONAL",
+      "current_overall": 81.11,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "roborock q7b",
+      "title": "Roborock Q7B",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "roborock q7b"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 71.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "roborock saros 10r",
+      "title": "Roborock Saros 10R",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "roborock saros 10r"
+      ],
+      "e5": null,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 86.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5"
+      ],
+      "overall_status": "WAITING_E5",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "title": "Roborock Saros Z70 기계팔 청소기",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set",
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "roborock-saros-z70",
+        "roborock saros z70"
+      ],
+      "e5": 23.33,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 86.5,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "UNKNOWN",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "O"
+      ],
+      "overall_status": "WAITING_O",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark hv302 rocket pet",
+      "title": "Shark HV302 Rocket Pet",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark hv302 rocket pet"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark powerdetect cordless stick vacuum",
+      "title": "Shark PowerDetect Cordless Stick Vacuum",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark powerdetect cordless stick vacuum"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark powerpro pet",
+      "title": "Shark PowerPro Pet",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark powerpro pet"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark rocket pet corded stick vacuum",
+      "title": "Shark Rocket Pet Corded Stick Vacuum",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark rocket pet corded stick vacuum"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark rotator powered lift-away truepet nv752",
+      "title": "Shark Rotator Powered Lift-Away TruePet NV752",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark rotator powered lift-away truepet nv752"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5",
+        "M"
+      ],
+      "overall_status": "WAITING_E5_M",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "shark wandvac",
+      "title": "Shark Wandvac",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "shark wandvac"
+      ],
+      "e5": null,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 65.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5"
+      ],
+      "overall_status": "WAITING_E5",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "title": "상업용 운동화 세척 기기",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "sneaker-washer"
+      ],
+      "e5": 20.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 23.21,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 14.4
+    },
+    {
+      "candidate_id": "sunday-reset-routine",
+      "title": "Sunday reset 청소 루틴",
+      "scope_status": "NOT_COMPARABLE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "sunday-reset-routine"
+      ],
+      "e5": null,
+      "e5_status": "MISSING",
+      "e5_version": null,
+      "market": null,
+      "market_status": "MISSING",
+      "market_version": null,
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "NOT_APPLICABLE",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "title": "SwitchBot 기존 커튼 자동화",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set",
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "switchbot-curtain",
+        "switchbot curtain 3"
+      ],
+      "e5": 26.66,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 85.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 75.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "READY_PROVISIONAL",
+      "current_overall": 62.22,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "title": "TECH CYBOT 무한거울 키 보관대",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "tech-cybot-key-holder"
+      ],
+      "e5": 0.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 66.07,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 22.02
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "title": "Veilexor 양동이 세탁 장치",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "veilexor-bucket-washer"
+      ],
+      "e5": 20.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 41.07,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 20.36
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "title": "가상 창문용 침실 프로젝터",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "virtual-window-projector"
+      ],
+      "e5": 13.33,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 46.43,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 19.92
+    },
+    {
+      "candidate_id": "womp-3d",
+      "title": "Womp 3D 취향 물건 제작",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "comparison_set"
+      ],
+      "source_candidate_ids": [
+        "womp-3d"
+      ],
+      "e5": 20.0,
+      "e5_status": "AVAILABLE",
+      "e5_version": "comparison-detail-v1",
+      "market": 48.21,
+      "market_status": "LEGACY_AVAILABLE",
+      "market_version": "comparison-detail-v1",
+      "public_opportunity": 0.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [],
+      "overall_status": "LEGACY_M_BRIDGE",
+      "current_overall": null,
+      "bridge_overall": 22.74
+    },
+    {
+      "candidate_id": "xiaomi dust mite vacuum cleaner",
+      "title": "Xiaomi Dust Mite Vacuum Cleaner",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "xiaomi dust mite vacuum cleaner"
+      ],
+      "e5": null,
+      "e5_status": "ASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": 65.0,
+      "market_status": "provisional_automated",
+      "market_version": "absolute-v1",
+      "public_opportunity": 25.0,
+      "opportunity_status": "CONFIRMED",
+      "opportunity_version": "competitor-capability-coverage-v2",
+      "missing_components": [
+        "E5"
+      ],
+      "overall_status": "WAITING_E5",
+      "current_overall": null,
+      "bridge_overall": null
+    },
+    {
+      "candidate_id": "xiaomi mijia smart air purifier 6",
+      "title": "Xiaomi Mijia Smart Air Purifier 6",
+      "scope_status": "IN_SCOPE",
+      "origins": [
+        "frontier"
+      ],
+      "source_candidate_ids": [
+        "xiaomi mijia smart air purifier 6"
+      ],
+      "e5": null,
+      "e5_status": "UNASSESSED",
+      "e5_version": "detail-e5-mean-v1",
+      "market": null,
+      "market_status": "partial",
+      "market_version": "absolute-v1",
+      "public_opportunity": null,
+      "opportunity_status": "MISSING",
+      "opportunity_version": null,
+      "missing_components": [
+        "E5",
+        "M",
+        "O"
+      ],
+      "overall_status": "WAITING_E5_M_O",
+      "current_overall": null,
+      "bridge_overall": null
+    }
+  ]
+}
