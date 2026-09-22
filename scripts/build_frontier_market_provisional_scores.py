@@ -3,6 +3,11 @@
 The script never fetches a URL.  It reads only originals previously collected
 through the required engine, preserves the exact line that supplied each value,
 and leaves incomplete or incomparable observations unscored.
+
+``absolute-v2`` keeps only market-context components.  The former
+``product_signal_score`` counted independent documents that mention the model
+name; that measures attention, which the customer-evidence Attention axis
+already owns, so it is not a market-size input.
 """
 
 from __future__ import annotations
@@ -99,9 +104,6 @@ def normalize_row(row: dict) -> dict | None:
         "collection_status": row["status"],
         "review_status": "provisional_automated",
         "document_sha256": row["text_sha256"],
-        "product_signal_score": None,
-        "product_signal_source_count": 0,
-        "product_signal_quote": None,
         "limitations": (
             "Market-category observation; it does not establish product sales or product-specific TAM. "
             "The exact source definition is retained in definition_quote."
@@ -148,20 +150,6 @@ def _growth_score(value: float) -> float:
     return 0.0
 
 
-def product_signal_score(source_count: int) -> float | None:
-    """Score only preserved independent, model-specific source groups."""
-
-    if source_count >= 20:
-        return 100.0
-    if source_count >= 8:
-        return 75.0
-    if source_count >= 3:
-        return 50.0
-    if source_count >= 1:
-        return 25.0
-    return None
-
-
 def score_observations(observations: list[dict]) -> list[dict]:
     """Calculate each product's absolute M without a cohort or peer ranking."""
 
@@ -169,7 +157,6 @@ def score_observations(observations: list[dict]) -> list[dict]:
     results = []
     for candidate_id, item in sorted(candidates.items()):
         recent_growth = _recent_growth(item)
-        product_score = item["product_signal_score"]
         missing = []
         if item["source_tier"] != "B":
             missing.append("B-tier market source")
@@ -177,8 +164,6 @@ def score_observations(observations: list[dict]) -> list[dict]:
             missing.append("recent growth")
         if item["forecast_cagr"] is None:
             missing.append("forecast growth")
-        if product_score is None:
-            missing.append("product-level independent signal")
         if missing:
             results.append(
                 {
@@ -188,24 +173,22 @@ def score_observations(observations: list[dict]) -> list[dict]:
                     "market_score": None,
                     "score_status": "partial",
                     "review_status": "provisional_automated",
-                    "formula_version": "absolute-v1",
+                    "formula_version": "absolute-v2",
                     "source_url": item["source_url"],
                     "reason": f"Missing required absolute-M input: {', '.join(missing)}.",
                 }
             )
             continue
-        assert recent_growth is not None and item["forecast_cagr"] is not None and product_score is not None
+        assert recent_growth is not None and item["forecast_cagr"] is not None
         components = {
             "market_size_score": _market_size_score(item["market_size"]),
             "recent_growth_score": _growth_score(recent_growth),
             "forecast_growth_score": _growth_score(item["forecast_cagr"]),
-            "product_signal_score": product_score,
         }
         value = round(
-            0.30 * components["market_size_score"]
-            + 0.20 * components["recent_growth_score"]
-            + 0.20 * components["forecast_growth_score"]
-            + 0.30 * components["product_signal_score"],
+            0.50 * components["market_size_score"]
+            + 0.25 * components["recent_growth_score"]
+            + 0.25 * components["forecast_growth_score"],
             4,
         )
         results.append(
@@ -216,37 +199,20 @@ def score_observations(observations: list[dict]) -> list[dict]:
                 "market_score": value,
                 "score_status": "provisional_automated",
                 "review_status": "provisional_automated",
-                "formula_version": "absolute-v1",
+                "formula_version": "absolute-v2",
                 "components": components,
                 "source_url": item["source_url"],
-                "reason": "Fixed absolute rubric with market context and product-level independent signal.",
+                "reason": "Fixed absolute market-context rubric; product mention counts are not a market input.",
             }
         )
     return results
 
 
-def _product_signals(run: Path, ledger_name: str) -> dict[str, dict]:
-    ledger = run / ledger_name
-    if not ledger.is_file():
-        return {}
-    signals = {}
-    for seed in _read_json(ledger).get("seeds", []):
-        citations = seed.get("citations", [])
-        count = len({citation.get("source_group") for citation in citations if citation.get("source_group")})
-        signals[seed["candidate_id"]] = {
-            "product_signal_source_count": count,
-            "product_signal_score": product_signal_score(count),
-            "product_signal_quote": citations[0]["quote"] if citations else None,
-        }
-    return signals
-
-
-def build(run: Path, *, observations_name: str, output_name: str, ledger_name: str) -> tuple[Path, Path]:
+def build(run: Path, *, observations_name: str, output_name: str) -> tuple[Path, Path]:
     entities = _read_json(run / "entities.json")["entities"]
     raw_paths = sorted((run / "market-context-pages").glob("*.json"))
-    signals = _product_signals(run, ledger_name)
     observations = [
-        {**item, **signals.get(item["candidate_id"], {})}
+        item
         for path in raw_paths
         if (item := normalize_row(_read_json(path))) is not None
     ]
@@ -255,7 +221,7 @@ def build(run: Path, *, observations_name: str, output_name: str, ledger_name: s
         _write_json(
             observations_path,
             {
-                "schema": "palgam_ai.frontier_market_observations.v2",
+                "schema": "palgam_ai.frontier_market_observations.v3",
                 "source_run": str(run),
                 "observations": observations,
             },
@@ -279,11 +245,11 @@ def build(run: Path, *, observations_name: str, output_name: str, ledger_name: s
         _write_json(
             output,
             {
-                "schema": "palgam_ai.frontier_market_provisional_scores.v2",
+                "schema": "palgam_ai.frontier_market_provisional_scores.v3",
                 "source_run": str(run),
                 "review_required": False,
                 "review_status": "provisional_automated",
-                "formula_version": "absolute-v1",
+                "formula_version": "absolute-v2",
                 "scores": [results[candidate_id] for candidate_id in sorted(results)],
             },
         )
@@ -293,15 +259,13 @@ def build(run: Path, *, observations_name: str, output_name: str, ledger_name: s
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
-    parser.add_argument("--observations-name", default="frontier-market-observations-v2.json")
-    parser.add_argument("--output-name", default="frontier-market-provisional-scores-v2.json")
-    parser.add_argument("--ledger-name", default="seed-source-coverage-ledger-v2.json")
+    parser.add_argument("--observations-name", default="frontier-market-observations-v3.json")
+    parser.add_argument("--output-name", default="frontier-market-provisional-scores-v3.json")
     args = parser.parse_args()
     observations, scores = build(
         args.run,
         observations_name=args.observations_name,
         output_name=args.output_name,
-        ledger_name=args.ledger_name,
     )
     print(observations)
     print(scores)

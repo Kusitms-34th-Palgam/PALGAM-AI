@@ -43,7 +43,7 @@
 
 ```text
 E5 = mean(문제 경험, 관심 신호, 제품 등장, 해결 가능성, 구매·사용 행동)
-M  = `absolute-v1` 시장 근거 작업이 계산·보존한 시드별 절대 점수
+M  = `absolute-v2` 시장 근거 작업이 계산·보존한 시드별 절대 점수
 O  = 공개근거 기회도: LG 직접 일치면 0, 아니면 완결된 고정 경쟁사 기능 확인 비율(0·25·50·75·100), UNKNOWN=null
 상세 Overall = mean(E5, M, O)
 ```
@@ -79,14 +79,15 @@ null이다. `final_customer_evidence_score`는 화면용 공개 필드로, CONFI
 이 provisional/final 값은 `currentOverall`, BE 저장, SQL, 순위, `overall_goal_met`에 넣지 않는다.
 그 포함은 별도 BE·downstream 계약이 필요하다.
 
-상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v1` 결과만 표시한다. 같은
+상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v2` 결과만 표시한다. 같은
 카테고리 시장 원문을 여러 시드가 공유해도 시장 문맥만 공유할 뿐 M을 공유하지 않는다.
-제품별 외부 신호가 부족하면 M과 제품 종합 잠정평가는 `null`이다. 다른 시드의
-추가·삭제는 기존 시드의 절대 M을 바꾸지 않는다.
+시장 규모·최근 성장·전망 성장 중 하나가 비면 M과 제품 종합 잠정평가는 `null`이다.
+제품명 언급량은 관심도이며 M에 들어가지 않는다. 다른 시드의 추가·삭제는 기존 시드의
+절대 M을 바꾸지 않는다.
 
 서로 다른 M 산식 버전은 하나의 Overall 순위로 섞지 않는다. 이전 비교 세트 M으로
 E5·공개 O를 다시 평균낸 값은 이관 확인용 `bridge_overall`로만 남기며, 화면의
-`overall.score`와 제품 간 현재 순위에는 `absolute-v1` M을 가진 `current_overall`만 쓴다.
+`overall.score`와 제품 간 현재 순위에는 `absolute-v2` M을 가진 `current_overall`만 쓴다.
 전체 시드의 이관·결측 상태는 `emo_overall_ledger.v1`로 재현한다.
 
 시장성 M은 `provisional_automated` 상태로 사람 승인 없이 계산·표시할 수 있다. 화면은

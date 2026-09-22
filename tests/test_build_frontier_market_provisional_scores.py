@@ -47,7 +47,7 @@ def test_normalize_preserves_exact_global_value_quote_and_timeseries() -> None:
 
 
 def test_automated_score_uses_fixed_absolute_rubric_without_review_gate() -> None:
-    fixture = json.loads((Path(__file__).parent / "fixtures" / "frontier-market-absolute-v1.json").read_text())
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "frontier-market-absolute-v2.json").read_text())
 
     results = scores.score_observations(fixture["observations"])
 
@@ -61,8 +61,8 @@ def test_automated_score_leaves_incomplete_timeseries_null() -> None:
     observation = scores.normalize_row(
         _row(
             "only",
-            "The global robotic vacuum cleaner market size was USD 7.05 billion in 2026 and is "
-            "projected to reach USD 13.29 billion by 2031 at a CAGR of 13.52%.",
+            "The global robotic vacuum cleaner market size was USD 7.05 billion in 2026, and the "
+            "outlook remains positive at a CAGR of 13.52%.",
         )
     )
     assert observation
@@ -71,9 +71,12 @@ def test_automated_score_leaves_incomplete_timeseries_null() -> None:
 
     assert result["market_score"] is None
     assert result["score_status"] == "partial"
+    assert "recent growth" in result["reason"]
 
 
-def test_missing_product_signal_never_becomes_a_midpoint_score() -> None:
+def test_product_mention_counts_are_not_a_market_input() -> None:
+    """absolute-v2 scores market context only, so mention counts never enter M."""
+
     observation = scores.normalize_row(
         _row(
             "only",
@@ -82,9 +85,32 @@ def test_missing_product_signal_never_becomes_a_midpoint_score() -> None:
         )
     )
     assert observation
+    assert "product_signal_score" not in observation
 
     result = scores.score_observations([observation])[0]
 
-    assert result["market_score"] is None
-    assert result["score_status"] == "partial"
-    assert "product-level" in result["reason"]
+    assert result["market_score"] is not None
+    assert result["formula_version"] == "absolute-v2"
+    assert "product_signal_score" not in result["components"]
+    assert set(result["components"]) == {
+        "market_size_score",
+        "recent_growth_score",
+        "forecast_growth_score",
+    }
+
+
+def test_absolute_v2_weights_market_context_only() -> None:
+    observation = scores.normalize_row(
+        _row(
+            "weighted",
+            "The global robotic vacuum cleaner market size was USD 5.65 billion in 2022, up from "
+            "USD 4.48 billion in 2021, growing at a CAGR of 30.0% from 2022 to 2030.",
+        )
+    )
+    assert observation
+
+    result = scores.score_observations([observation])[0]
+
+    # 0.50*50 (size) + 0.25*100 (recent) + 0.25*100 (forecast)
+    assert result["components"]["market_size_score"] == 50.0
+    assert result["market_score"] == 75.0

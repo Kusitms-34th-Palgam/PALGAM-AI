@@ -32,7 +32,7 @@ def test_ledger_deduplicates_alias_and_never_uses_legacy_m_as_current_overall() 
                     "candidate_id": "switchbot curtain 3",
                     "market_score": 90,
                     "score_status": "provisional_automated",
-                    "formula_version": "absolute-v1",
+                    "formula_version": "absolute-v2",
                 }
             ]
         },
@@ -93,7 +93,7 @@ def test_ledger_consumes_e5_score_and_formula_version_from_customer_artifact() -
                     "candidate_id": "candidate",
                     "market_score": 60,
                     "score_status": "provisional_automated",
-                    "formula_version": "absolute-v1",
+                    "formula_version": "absolute-v2",
                 }
             ]
         },
@@ -181,7 +181,7 @@ def test_goal_requires_more_than_one_ready_current_overall(tmp_path) -> None:
         "e5_version": "fixture",
         "market": 90.0,
         "market_status": "READY",
-        "market_version": "absolute-v1",
+        "market_version": "absolute-v2",
         "public_opportunity": 90.0,
         "opportunity_status": "READY",
         "opportunity_version": "fixture",

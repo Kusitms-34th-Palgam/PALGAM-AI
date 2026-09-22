@@ -2,7 +2,7 @@
 
 The ledger deliberately does not turn a missing component into zero.  It also
 keeps the pre-absolute-M comparison output visible as a bridge calculation,
-but reserves ``current_overall`` for rows whose M uses ``absolute-v1``.
+but reserves ``current_overall`` for rows whose M uses ``absolute-v2``.
 """
 
 from __future__ import annotations
@@ -246,7 +246,7 @@ def _finalize(row: dict[str, Any]) -> None:
         row["overall_status"] = "WAITING_" + "_".join(missing)
         row["current_overall"] = None
         row["bridge_overall"] = None
-    elif row["market_version"] == "absolute-v1":
+    elif row["market_version"] == "absolute-v2":
         row["overall_status"] = "READY_PROVISIONAL"
         row["current_overall"] = value
         row["bridge_overall"] = None
@@ -262,7 +262,7 @@ def build_ledger(**inputs: Any) -> dict[str, Any]:
     return {
         "schema": "palgam_ai.emo_overall_ledger.v1",
         "formula": "mean(E5, M, publicOpportunityScore)",
-        "current_market_formula_version": "absolute-v1",
+        "current_market_formula_version": "absolute-v2",
         "seed_count": len(rows),
         "summary": {
             "scope_status": dict(sorted(Counter(row["scope_status"] for row in rows).items())),
@@ -369,7 +369,7 @@ def _markdown(ledger: dict[str, Any]) -> str:
         "## 결론",
         "",
         f"저장된 시드 **{ledger['seed_count']}개 전체**를 합쳤다. `current_overall`은 E5·"
-        "`absolute-v1` M·공개 O가 모두 있는 경우에만 계산한다. 현재 조건을 모두 충족한 "
+        "`absolute-v2` M·공개 O가 모두 있는 경우에만 계산한다. 현재 조건을 모두 충족한 "
         f"후보는 **{summary['ready_current_overall']}개**이며, 비교 세트의 이전 M을 사용한 "
         f"산술값은 **{summary['legacy_m_bridge_overall']}개**를 별도 `bridge_overall`로 보존했다.",
         "",
@@ -378,7 +378,7 @@ def _markdown(ledger: dict[str, Any]) -> str:
         "",
         "## 현재 버전 Overall",
         "",
-        "| 후보 | E5 | M (absolute-v1) | 공개 O | Overall |",
+        "| 후보 | E5 | M (absolute-v2) | 공개 O | Overall |",
         "|---|---:|---:|---:|---:|",
     ]
     lines.extend(
