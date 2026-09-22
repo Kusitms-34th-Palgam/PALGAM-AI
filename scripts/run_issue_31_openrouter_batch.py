@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -24,16 +25,8 @@ from palgam_ai.infrastructure.analysis.openrouter import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CANONICAL_CANDIDATE_IDS = (
-    "apple-tv",
-    "dyson-360-vis-nav",
-    "dyson-v15-detect",
-    "philips-hue",
-    "roborock-saros-10r",
-    "shark-wandvac",
-    "xiaomi-dust-mite-vacuum-cleaner",
-)
 METADATA_NAME = "immutable-run-metadata.json"
+_CANONICAL_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 
 
 def canonical_candidate_id(candidate_id: str) -> str:
@@ -56,17 +49,19 @@ def _canonical_json(value: Any) -> str:
 
 
 def load_candidate_manifest(path: Path) -> dict[str, Any]:
-    """Load the exact, versioned seven-candidate selection contract."""
+    """Load a deterministic, explicit non-empty candidate selection."""
 
     payload = json.loads(path.read_text(encoding="utf-8"))
     candidate_ids = payload.get("candidate_ids")
     if not isinstance(candidate_ids, list) or not all(isinstance(item, str) for item in candidate_ids):
         raise ValueError("candidate manifest candidate_ids must be a string list")
-    normalized = tuple(sorted(candidate_ids))
+    normalized = tuple(sorted(canonical_candidate_id(item) for item in candidate_ids))
+    if not normalized:
+        raise ValueError("candidate manifest must select at least one candidate ID")
+    if any(not _CANONICAL_SLUG.fullmatch(candidate_id) for candidate_id in normalized):
+        raise ValueError("candidate manifest IDs must be nonempty canonical slugs")
     if len(set(normalized)) != len(normalized):
         raise ValueError("candidate manifest contains duplicate candidate IDs")
-    if normalized != CANONICAL_CANDIDATE_IDS:
-        raise ValueError("candidate manifest must contain the exact canonical seven candidate IDs")
     return {
         "schema": payload.get("schema"),
         "candidate_ids": list(normalized),
@@ -122,17 +117,22 @@ def prepare_run(
     if not source_run.is_dir():
         raise ValueError("source run must exist")
     manifest = load_candidate_manifest(candidate_manifest)
-    contexts = load_stored_contexts(source_run)
     selected_ids = set(manifest["candidate_ids"])
-    context_ids = {canonical_candidate_id(context.candidate_id) for context in contexts}
-    unresolved = selected_ids - context_ids
-    if unresolved:
-        raise ValueError(f"manifest candidates have no resolved stored contexts: {sorted(unresolved)}")
+    entities_payload = json.loads((source_run / "entities.json").read_text(encoding="utf-8"))
+    entities_by_id: dict[str, list[dict[str, Any]]] = {}
+    for entity in entities_payload.get("entities", []):
+        if isinstance(entity, dict) and isinstance(entity.get("id"), str):
+            entities_by_id.setdefault(canonical_candidate_id(entity["id"]), []).append(entity)
+    for candidate_id in manifest["candidate_ids"]:
+        matches = entities_by_id.get(candidate_id, [])
+        if len(matches) != 1:
+            raise ValueError(f"manifest candidate must resolve to exactly one source entity: {candidate_id}")
+        if not matches[0].get("scoring_eligible"):
+            raise ValueError(f"manifest candidate is not scoring-eligible: {candidate_id}")
+    contexts = load_stored_contexts(source_run)
     selected_contexts = tuple(
         context for context in contexts if canonical_candidate_id(context.candidate_id) in selected_ids
     )
-    if {canonical_candidate_id(context.candidate_id) for context in selected_contexts} != selected_ids:
-        raise ValueError("selected contexts do not exactly equal candidate manifest")
     metadata = {
         **_metadata(source_run, manifest, provider, model, run_version, policy),
         **(metadata_enricher(selected_contexts) if metadata_enricher else {}),
@@ -165,7 +165,12 @@ def main() -> int:
     parser.add_argument("--mode", required=True, choices=("create", "resume"))
     parser.add_argument("--source-run", required=True, type=Path)
     parser.add_argument("--output-run", required=True, type=Path)
-    parser.add_argument("--candidate-manifest", required=True, type=Path)
+    parser.add_argument(
+        "--candidate-manifest",
+        required=True,
+        type=Path,
+        help="JSON with an explicit non-empty subset of scoring-eligible canonical candidate slugs",
+    )
     parser.add_argument("--env-file", type=Path, default=REPO_ROOT / ".env")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--timeout", type=float, default=30)
@@ -220,7 +225,13 @@ def main() -> int:
         output_run=args.output_run,
         policy=args.policy,
     )
-    report = build_issue_31_report(args.source_run, contexts, results, policy=args.policy)
+    report = build_issue_31_report(
+        args.source_run,
+        contexts,
+        results,
+        policy=args.policy,
+        candidate_ids=metadata["candidate_manifest"]["candidate_ids"],
+    )
     report["adjudicator"] = {
         "provider": args.provider,
         "model": model_name,

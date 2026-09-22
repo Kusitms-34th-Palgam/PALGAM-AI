@@ -641,6 +641,7 @@ def build_issue_31_report(
     results: tuple[dict, ...],
     *,
     policy: str = "strict-v2",
+    candidate_ids: list[str] | None = None,
 ) -> dict:
     """Build the Issue #31-only seed list and five-axis customer evidence artifact."""
 
@@ -655,8 +656,12 @@ def build_issue_31_report(
 
     seed_reports = []
     related_by_id = {item["candidate_id"]: item for item in related_payload["seeds"]}
+    selected_ids = set(candidate_ids) if candidate_ids is not None else None
     for entity in entities_payload["entities"]:
         candidate_id = entity["id"]
+        normalized_candidate_id = "-".join(candidate_id.strip().lower().split())
+        if selected_ids is not None and normalized_candidate_id not in selected_ids:
+            continue
         seed_results = results_by_seed[candidate_id]
         verified = [
             judgment | _judgment_provenance(result, source_run)

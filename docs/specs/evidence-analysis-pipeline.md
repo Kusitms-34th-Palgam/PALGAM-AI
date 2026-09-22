@@ -31,11 +31,12 @@ AI 모델은 후보 설명, 근거 판독 제안, 군집 설명을 구조화하�
 원본은 읽기 전용이며 문맥·엔티티·원문은 반드시 `source-run`에서만 읽고, 체크포인트와
 최종 고객 근거 산출물은 `output-run`에만 쓴다.
 
-E5 재판독 manifest는 정렬된 정확한 일곱 ID(`apple-tv`, `dyson-360-vis-nav`,
-`dyson-v15-detect`, `philips-hue`, `roborock-saros-10r`, `shark-wandvac`,
-`xiaomi-dust-mite-vacuum-cleaner`)만 포함한다. 원본이 이보다 많은 적격 후보를 포함해도
-manifest 선택 집합과 해결된 문맥 집합이 정확히 같으면 유효하다. 중복·미해결 ID 또는
-선택 밖 체크포인트/산출물은 호출 전에 거부한다.
+E5 재판독 manifest는 하나 이상의 정규화된 canonical slug ID를 명시한다. ID는 정렬해
+메타데이터 해시에 결합하며, 정규화 후 중복될 수 없다. 각 ID는 source run의 정확히 하나인
+`scoring_eligible` 엔티티로 해결되어야 한다. 일곱 대상 manifest는 일반적인 부분집합으로
+계속 유효하다. 선택한 적격 엔티티에 저장 문맥이 없어도 실행은 유효하며 해당 후보는 보고서에
+`UNASSESSED`로 남긴다. 빈 manifest, 미해결·비적격 ID 또는 선택 밖 체크포인트/산출물은
+provider/model 호출 전에 거부한다.
 
 `create`는 없는 출력 루트에 원본 파일 해시, manifest 해시, provider/model/run-version을
 먼저 원자적으로 기록한다. `resume`은 기존 출력의 이 메타데이터가 정확히 일치할 때만

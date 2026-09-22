@@ -30,12 +30,21 @@ from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMenti
 from palgam_ai.domain.analysis.scoring import CommitmentSignal
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
+from run_issue_31_openrouter_batch import METADATA_NAME, prepare_run  # noqa: E402
 from run_issue_31_policy_experiment import _seed_proposals, _validate_output_root  # noqa: E402
 
 from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score, provisional_detail_e5_score
 
 FIXTURES = Path(__file__).parent / "fixtures"
+SEVEN_CANDIDATE_IDS = (
+    "apple-tv",
+    "dyson-360-vis-nav",
+    "dyson-v15-detect",
+    "philips-hue",
+    "roborock-saros-10r",
+    "shark-wandvac",
+    "xiaomi-dust-mite-vacuum-cleaner",
+)
 
 
 def test_policy_precision_fixture_has_hard_guard_and_confusion_metrics() -> None:
@@ -681,13 +690,13 @@ def test_stored_contexts_derive_manifest_from_append_only_pages(tmp_path) -> Non
     }
 
 
-def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tmp_path) -> None:
+def test_immutable_rerun_selects_seven_subset_from_source_superset_and_resumes(tmp_path) -> None:
     source = tmp_path / "source"
     pages = source / "pages"
     pages.mkdir(parents=True)
     entities = []
     related_seeds = []
-    source_candidate_ids = tuple(candidate_id.replace("-", " ") for candidate_id in CANONICAL_CANDIDATE_IDS)
+    source_candidate_ids = tuple(candidate_id.replace("-", " ") for candidate_id in SEVEN_CANDIDATE_IDS)
     for candidate_id in (*source_candidate_ids, *(f"extra-{index}" for index in range(29))):
         entity = {
             "id": candidate_id,
@@ -739,7 +748,7 @@ def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tm
     )
     manifest = tmp_path / "manifest.json"
     manifest.write_text(
-        json.dumps({"schema": "fixture", "candidate_ids": list(CANONICAL_CANDIDATE_IDS)}), encoding="utf-8"
+        json.dumps({"schema": "fixture", "candidate_ids": list(SEVEN_CANDIDATE_IDS)}), encoding="utf-8"
     )
     output = tmp_path / "output"
     source_before = {path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()}
@@ -757,7 +766,7 @@ def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tm
     assert output.joinpath(METADATA_NAME).is_file()
     assert {context.candidate_id for context in contexts} == set(source_candidate_ids)
     assert len(entities) == 36
-    assert metadata["candidate_manifest"]["candidate_ids"] == list(CANONICAL_CANDIDATE_IDS)
+    assert metadata["candidate_manifest"]["candidate_ids"] == list(SEVEN_CANDIDATE_IDS)
     assert source_before == {
         path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()
     }
@@ -790,12 +799,113 @@ def test_immutable_rerun_selects_exact_seven_from_source_superset_and_resumes(tm
             model="other",
             run_version="v1",
         )
+    manifest.write_text(json.dumps({"candidate_ids": list(SEVEN_CANDIDATE_IDS[:-1])}), encoding="utf-8")
+    with pytest.raises(ValueError, match="resume metadata"):
+        prepare_run(
+            mode="resume",
+            source_run=source,
+            output_run=output,
+            candidate_manifest=manifest,
+            provider="opencodex",
+            model="fixture",
+            run_version="v1",
+        )
 
 
-def test_immutable_rerun_rejects_duplicate_unresolved_and_output_candidates(tmp_path) -> None:
+def test_full_source_manifest_accepts_zero_context_candidates_and_reports_unassessed(tmp_path) -> None:
+    source = tmp_path / "source"
+    pages = source / "pages"
+    pages.mkdir(parents=True)
+    entities = []
+    related_seeds = []
+    source_candidate_ids = [f"candidate-{index}" for index in range(36)]
+    for index, candidate_id in enumerate(source_candidate_ids):
+        entity = {
+            "id": candidate_id,
+            "title": candidate_id,
+            "identity_level": "product",
+            "scoring_eligible": True,
+            "exclusion_reason": None,
+            "identity_groups": [[candidate_id]],
+            "quote_groups": [[candidate_id]],
+        }
+        entities.append(entity)
+        originals = []
+        if index == 0:
+            related_seeds.append({"candidate_id": candidate_id, "title": candidate_id, "related_originals": originals})
+            continue
+        text = f"{candidate_id} is available."
+        (pages / f"{candidate_id}.json").write_text(
+            json.dumps({
+                "entity": candidate_id, "axis": "Product", "intent": "support", "kind": "original",
+                "url": f"https://example.test/{candidate_id}", "source_group": "example.test",
+                "status": "collected", "relevance": "relevant", "text": text,
+                "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            }),
+            encoding="utf-8",
+        )
+        originals.append({
+            "url": f"https://example.test/{candidate_id}", "source_group": "example.test",
+            "axis": "Product", "intent": "support", "source_role": "third_party", "judgment_eligible": True,
+        })
+        related_seeds.append({"candidate_id": candidate_id, "title": candidate_id, "related_originals": originals})
+    (source / "entities.json").write_text(json.dumps({"entities": entities}), encoding="utf-8")
+    (source / "related-original-urls-by-seed.json").write_text(
+        json.dumps({"total_related_originals": 0, "seeds": related_seeds}), encoding="utf-8"
+    )
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"candidate_ids": list(reversed(source_candidate_ids))}), encoding="utf-8")
+
+    metadata, contexts = prepare_run(
+        mode="create", source_run=source, output_run=tmp_path / "output", candidate_manifest=manifest,
+        provider="opencodex", model="fixture", run_version="v1",
+    )
+
+    assert metadata["candidate_manifest"]["candidate_ids"] == sorted(source_candidate_ids)
+    assert len(contexts) == 70
+    report = build_issue_31_report(source, contexts, (), candidate_ids=metadata["candidate_manifest"]["candidate_ids"])
+    zero_context = next(seed for seed in report["seeds"] if seed["candidate_id"] == "candidate-0")
+    assert len(report["seeds"]) == 36
+    assert zero_context["judgment_context_count"] == 0
+    assert zero_context["customer_evidence_score"]["status"] == "UNASSESSED"
+
+
+@pytest.mark.parametrize(
+    ("candidate_ids", "message"),
+    [([], "at least one"), (["bad_slug"], "canonical slugs"), (["Known", "known"], "duplicate")],
+)
+def test_manifest_rejects_empty_noncanonical_and_normalized_duplicate_ids(tmp_path, candidate_ids, message) -> None:
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"candidate_ids": candidate_ids}), encoding="utf-8")
+
+    from run_issue_31_openrouter_batch import load_candidate_manifest
+
+    with pytest.raises(ValueError, match=message):
+        load_candidate_manifest(manifest)
+
+
+def test_manifest_rejects_unknown_and_ineligible_before_creating_output(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "entities.json").write_text(json.dumps({"entities": [{
+        "id": "ineligible", "title": "Ineligible", "scoring_eligible": False,
+    }]}), encoding="utf-8")
+    for candidate_id, message in (("unknown", "exactly one"), ("ineligible", "scoring-eligible")):
+        manifest = tmp_path / f"{candidate_id}.json"
+        output = tmp_path / f"{candidate_id}-output"
+        manifest.write_text(json.dumps({"candidate_ids": [candidate_id]}), encoding="utf-8")
+        with pytest.raises(ValueError, match=message):
+            prepare_run(
+                mode="create", source_run=source, output_run=output, candidate_manifest=manifest,
+                provider="opencodex", model="fixture", run_version="v1",
+            )
+        assert not output.exists()
+
+
+def test_immutable_rerun_rejects_duplicate_manifest_ids(tmp_path) -> None:
     manifest = tmp_path / "manifest.json"
     manifest.write_text(
-        json.dumps({"candidate_ids": [*CANONICAL_CANDIDATE_IDS[:-1], CANONICAL_CANDIDATE_IDS[0]]}), encoding="utf-8"
+        json.dumps({"candidate_ids": [*SEVEN_CANDIDATE_IDS[:-1], SEVEN_CANDIDATE_IDS[0]]}), encoding="utf-8"
     )
     with pytest.raises(ValueError, match="duplicate"):
         from run_issue_31_openrouter_batch import load_candidate_manifest
@@ -954,7 +1064,7 @@ def test_policy_is_immutable_resume_identity(tmp_path) -> None:
     source.mkdir()
     (source / "entities.json").write_text(json.dumps({"entities": []}), encoding="utf-8")
     manifest = tmp_path / "manifest.json"
-    manifest.write_text(json.dumps({"candidate_ids": list(CANONICAL_CANDIDATE_IDS)}), encoding="utf-8")
+    manifest.write_text(json.dumps({"candidate_ids": list(SEVEN_CANDIDATE_IDS)}), encoding="utf-8")
     # Missing contexts is deliberately checked before metadata; use the established fixture above
     # for lifecycle coverage and verify policy appears directly in metadata construction.
     from run_issue_31_openrouter_batch import _metadata, load_candidate_manifest
