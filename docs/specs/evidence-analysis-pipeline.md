@@ -70,9 +70,28 @@ selector에 의존하지 않는 표준/의미 필드 어휘만 사용하며, 원
   정규화 excerpt와 원문 hash/path/object provenance가 모두 정확히 일치할 때만 support로 수용한다.
   이 경로는 Luna 제안에 의존하지 않으며 count를 점수나 rating 기반 수치로 바꾸지 않는다. provenance
   누락·변조, count 없음/0/음수/비유한, rating-only, candidate mismatch, 복수 객체와 carousel/recommendation
-  item은 거부하며 replay/report도 같은 검증을 다시 적용한다. 리뷰의 Pain/Commitment와 구조화 Product/
-  Technology는 계속 Luna 제안 및 기존 결정론 policy가 소유한다. strict E5, policy, runtime 기본값,
+  item은 거부하며 replay/report도 같은 검증을 다시 적용한다. strict E5, policy, runtime 기본값,
   BE/API/DB 계약은 변경하지 않는다.
+- 같은 재생 검증 계약을 Product와 Technology에도 적용한다. Product는 정확한 identity 레코드가
+  실제 판매/availability/offer 값을 가질 때, Technology는 같은 레코드가 비어 있지 않은 concrete
+  spec을 가질 때만 support로 수용한다. 빈 문자열·null·홍보 문구만 있는 값은 근거가 아니며,
+  rating을 점수로 변환하거나 적합성을 추론하지 않는다.
+- 한 제품 상세 페이지가 같은 레코드를 여러 hydration event에 반복해 내보내면, 동일 identity로
+  확인된 모든 복사본에서 fact를 읽는다. 서로 다른 review count가 공존하면 모호하므로 거절한다.
+- 교체부품·호환 액세서리 listing은 해당 제품이 아니므로 제품 레코드로 귀속하지 않는다.
+
+### 검증된 리뷰 신원 결속
+
+추출기가 한 후보 제품 레코드 아래의 리뷰 body를 정확히 재생 검증한 경우, 그 리뷰의 Pain·Commitment
+판독은 인용문 안에 모델명을 다시 포함하지 않아도 신원이 결속된 것으로 본다. 고객 문장은 보통
+제품명을 반복하지 않기 때문이다.
+
+- 의미 판정은 계속 Luna와 policy가 소유한다. 결정론 자동 수용은 없다.
+- 인용문은 해당 리뷰 body의 정확한 연속 구간이어야 하며, 가격·재고·추천 보일러플레이트·
+  구매 의향은 계속 거절된다.
+- Apple TV 서비스/하드웨어 분리, 모호한 모델, 인접 제품 전이 차단은 그대로 적용된다. 다른
+  명시적 모델명이 같은 창에 있으면 거절한다.
+- provenance 누락·변조·hash/path/excerpt 불일치는 fail-closed이며 report 재검증도 동일하다.
 
 누락 축을 보강할 때 `scripts/extend_e5_targeted_evidence.py`는
 `--source-run --output-run --manifest`를 받는다. `output-run`은 반드시 없어야 하며,
