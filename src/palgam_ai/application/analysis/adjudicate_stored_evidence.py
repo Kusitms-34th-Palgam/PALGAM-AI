@@ -34,6 +34,8 @@ from palgam_ai.domain.analysis.scoring import ScoringEvidence
 AXES = tuple(axis.value for axis in EvidenceAxis)
 DETAIL_E5_FORMULA_VERSION = "detail-e5-mean-v1"
 DETAIL_E5_FORMULA = "mean(Pain, Attention, Product, Technology, Commitment); all five axis scores required"
+PROVISIONAL_DETAIL_E5_FORMULA_VERSION = "detail-e5-non-null-mean-v2"
+PROVISIONAL_DETAIL_E5_FORMULA = "mean(non-null Pain, Attention, Product, Technology, Commitment)"
 POLICIES = frozenset(
     (
         "strict-v2",
@@ -702,6 +704,12 @@ def build_issue_31_report(
             "assessed_axes": assessed_axes,
             "status": "ASSESSED" if assessed_axes else "UNASSESSED",
         }
+        provisional_customer_evidence_score = provisional_detail_e5_score(axes)
+        final_customer_evidence_score = provisional_customer_evidence_score.copy()
+        if customer_evidence_score["score"] is not None:
+            final_customer_evidence_score["score"] = customer_evidence_score["score"]
+            final_customer_evidence_score["formula"] = customer_evidence_score["formula"]
+            final_customer_evidence_score["formula_version"] = customer_evidence_score["formula_version"]
         seed_reports.append(
             {
                 "candidate_id": candidate_id,
@@ -716,6 +724,8 @@ def build_issue_31_report(
                 "failed_context_count": sum(item["status"] == "failed" for item in seed_results),
                 "axes": axes,
                 "customer_evidence_score": customer_evidence_score,
+                "provisional_customer_evidence_score": provisional_customer_evidence_score,
+                "final_customer_evidence_score": final_customer_evidence_score,
                 "verified_judgments": verified,
                 "strict_validation_failures": _strict_validation_failures(seed_results),
             }
@@ -756,6 +766,25 @@ def detail_e5_score(axes: dict[str, dict]) -> float | None:
     if len(scores) != len(AXES) or any(not isinstance(score, int | float) for score in scores):
         return None
     return round(sum(float(score) for score in scores) / len(AXES), 2)
+
+
+def provisional_detail_e5_score(axes: dict[str, dict]) -> dict:
+    """Return the presentation aggregate without changing strict E5 semantics."""
+
+    missing_axes = [axis for axis in AXES if axes.get(axis, {}).get("score") is None]
+    scores = [float(axes[axis]["score"]) for axis in AXES if axis not in missing_axes]
+    assessed_axes = len(scores)
+    status = "CONFIRMED" if assessed_axes == len(AXES) else "UNCONFIRMED" if assessed_axes else "UNASSESSED"
+    return {
+        "score": round(sum(scores) / assessed_axes, 2) if assessed_axes else None,
+        "status": status,
+        "assessed_axes": assessed_axes,
+        "total_axes": len(AXES),
+        "coverage": round(assessed_axes / len(AXES), 2),
+        "missing_axes": missing_axes,
+        "formula": PROVISIONAL_DETAIL_E5_FORMULA,
+        "formula_version": PROVISIONAL_DETAIL_E5_FORMULA_VERSION,
+    }
 
 
 def write_issue_31_artifacts(output_run: Path, report: dict, *, suffix: str = "") -> tuple[Path, Path]:

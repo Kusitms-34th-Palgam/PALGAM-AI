@@ -110,7 +110,13 @@ interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null
 후보에 직접 귀속된 양수 추천 비율도 수용한다. `0 reviews`, `리뷰 0건`, 0% 및 0 판매순위/건수는 지지가
 아니며, 별도 안전한 반증 분류가 없으면 거부한다. `broad-evidence-v2`는 같은 수용 규칙에 약한 지지
 16.67과 반증 단독 0점을 적용한다.
-이들은 null을 새 상태로 분할하지 않으며 complete E5의 다섯 축 조건도 바꾸지 않는다. paired 재생은
+이들은 null을 새 상태로 분할하지 않으며 complete E5의 다섯 축 조건도 바꾸지 않는다. 보고서의
+`customer_evidence_score`는 계속 strict complete E5이고, 별도 `provisional_customer_evidence_score`는
+null 축을 제외한 평균으로 화면 커버리지를 표시한다. provisional의 status는 `CONFIRMED`(5/5),
+`UNCONFIRMED`(1–4/5), `UNASSESSED`(0/5)뿐이며, null을 여러 상태로 나누지 않는다. 비교 지표는
+strict `complete_e5_count`와 provisional score coverage를 함께 보고하며 정책 선택은 precision과
+이 커버리지 보고를 기준으로 한다. provisional/final 값은 기존 strict overall, BE 저장, 순위, SQL,
+`overall_goal_met`에 사용하지 않는다. paired 재생은
 기존 immutable raw proposal artifact를 `replay-existing`으로 읽을 수 있고, hash·source·context
 identity가 모두 일치할 때만 모델 호출 없이 새 출력 루트에 comparison-v4를 쓴다.
 

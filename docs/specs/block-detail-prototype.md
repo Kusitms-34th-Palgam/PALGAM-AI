@@ -68,6 +68,17 @@ E5·M·O는 차등 가중치의 성과 근거가 없으므로 각각 1/3이다. 
 0으로 대치해 평균내지 않는다. 보고서는 같은 객체에 `formula`와 `formula_version`을
 기록하고, `emo_overall_ledger.v1`은 그 버전을 E5 버전으로 보존한다.
 
+저장 고객근거 보고서는 strict E5를 바꾸지 않고 별도
+`provisional_customer_evidence_score`를 기록한다. 이는
+`mean(non-null Pain, Attention, Product, Technology, Commitment)` (`detail-e5-non-null-mean-v2`)이며,
+non-null 축만 분모에 넣고 같은 소수 둘째 자리 반올림을 적용한다. 객체에는
+`assessed_axes`, `total_axes=5`, `coverage`, 표준 축 순서의 `missing_axes`를 둔다.
+5/5는 `CONFIRMED`, 1–4/5는 `UNCONFIRMED`, 0/5는 `UNASSESSED`이고, 0/5의 score는
+null이다. `final_customer_evidence_score`는 화면용 공개 필드로, CONFIRMED일 때 strict E5,
+그 외에는 provisional non-null 평균을 사용하며 같은 status/coverage/missing_axes를 보존한다.
+이 provisional/final 값은 `currentOverall`, BE 저장, SQL, 순위, `overall_goal_met`에 넣지 않는다.
+그 포함은 별도 BE·downstream 계약이 필요하다.
+
 상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v1` 결과만 표시한다. 같은
 카테고리 시장 원문을 여러 시드가 공유해도 시장 문맥만 공유할 뿐 M을 공유하지 않는다.
 제품별 외부 신호가 부족하면 M과 제품 종합 잠정평가는 `null`이다. 다른 시드의

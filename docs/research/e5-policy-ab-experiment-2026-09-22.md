@@ -41,6 +41,16 @@ bdfbe3bf3887219f1d4223891e807f1c93386d5a5a5ff7254892673b21dc2dc9
 | Shark Wandvac | 25.00 | — | 50.00 | 95.83 | — | — | Attention, Commitment |
 | Xiaomi Dust Mite Vacuum Cleaner | — | — | 33.33 | 83.33 | — | — | Pain, Attention, Commitment |
 
+## Provisional presentation aggregate
+
+The replay contract now keeps the strict E5 column above unchanged and adds a separate provisional
+presentation aggregate: the mean of non-null axes only. It is `CONFIRMED` at 5/5, `UNCONFIRMED` at
+1–4/5, and `UNASSESSED` with a null score at 0/5. For the seven candidates above, the provisional/final
+presentation scores are Apple TV 96.35, Dyson 360 Vis Nav 58.75, Dyson V15 Detect 65.11, Philips Hue
+76.67, Roborock Saros 10R 69.45, Shark Wandvac 56.94, and Xiaomi Dust Mite Vacuum Cleaner 58.33.
+These values do not change strict complete-E5 counts, policy selection, `currentOverall`, BE persistence,
+ranking, SQL, or `overall_goal_met`; downstream inclusion requires its own contract.
+
 표적 원문 확장 후 assessed coverage가 실제로 바뀐 것은 Dyson 360 Vis Nav의 Attention뿐이다. Dyson 공식 rating page의 원문 hash는 `e5094...`이며, 이 후보 결속된 양적 신호가 Attention 16.67을 만들었다. 나머지 표적 원문은 다음과 같다.
 
 - Dyson V15 Reddit: `433d54...`

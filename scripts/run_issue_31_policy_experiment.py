@@ -151,12 +151,22 @@ def _metrics(report: dict, policy: str, fixture: Path, strict: dict | None) -> d
             for axis in ("Pain", "Attention", "Product", "Technology", "Commitment")
         },
         "complete_e5_count": sum(seed["customer_evidence_score"]["score"] is not None for seed in report["seeds"]),
+        "provisional_score_count": sum(
+            seed["provisional_customer_evidence_score"]["score"] is not None for seed in report["seeds"]
+        ),
         "candidate_missing_axes": {
             seed["candidate_id"]: [axis for axis, value in seed["axes"].items() if value["score"] is None]
             for seed in report["seeds"]
         },
         "candidate_e5_values": {
             seed["candidate_id"]: seed["customer_evidence_score"]["score"] for seed in report["seeds"]
+        },
+        "candidate_provisional_e5_values": {
+            seed["candidate_id"]: seed["provisional_customer_evidence_score"]["score"]
+            for seed in report["seeds"]
+        },
+        "candidate_final_e5_values": {
+            seed["candidate_id"]: seed["final_customer_evidence_score"]["score"] for seed in report["seeds"]
         },
         "precision_fixture": _precision(policy, fixture),
     }
@@ -165,6 +175,7 @@ def _metrics(report: dict, policy: str, fixture: Path, strict: dict | None) -> d
         current["deltas_vs_strict"] = {
             "accepted_judgments": current["accepted_judgments"] - strict["accepted_judgments"],
             "complete_e5_count": current["complete_e5_count"] - strict["complete_e5_count"],
+            "provisional_score_count": current["provisional_score_count"] - strict["provisional_score_count"],
             "per_axis_assessed_candidate_counts": {
                 axis: current["per_axis_assessed_candidate_counts"][axis]
                 - strict["per_axis_assessed_candidate_counts"][axis]

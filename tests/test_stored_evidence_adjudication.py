@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
 from run_issue_31_policy_experiment import _seed_proposals, _validate_output_root  # noqa: E402
 
-from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score
+from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score, provisional_detail_e5_score
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -889,6 +889,11 @@ def test_stored_run_adjudicates_scores_and_resumes_from_checkpoints(tmp_path) ->
     assert report["seeds"][0]["customer_evidence_score"]["assessed_axes"] == 1
     assert report["seeds"][0]["customer_evidence_score"]["score"] is None
     assert report["seeds"][0]["customer_evidence_score"]["formula_version"] == "detail-e5-mean-v1"
+    provisional = report["seeds"][0]["provisional_customer_evidence_score"]
+    assert provisional["score"] == report["seeds"][0]["axes"]["Pain"]["score"]
+    assert provisional["status"] == "UNCONFIRMED"
+    assert provisional["missing_axes"] == ["Attention", "Product", "Technology", "Commitment"]
+    assert report["seeds"][0]["final_customer_evidence_score"] == provisional
     assert report["seeds"][0]["axes"]["Pain"]["score"] is not None
     assert report["seeds"][0]["axes"]["Attention"]["score"] is None
     assert empty[0]["status"] == "rejected"
@@ -904,6 +909,44 @@ def test_detail_e5_requires_all_five_axis_scores_without_imputation() -> None:
     axes["Commitment"] = {"score": 100}
     axes["Pain"] = {"score": None, "status": "COUNTER_ONLY"}
     assert detail_e5_score(axes) is None
+
+
+@pytest.mark.parametrize(
+    ("scores", "expected_score", "status", "missing"),
+    [
+        ((0, 25, 50, 75, 100), 50.0, "CONFIRMED", []),
+        ((0, 25, 50, 75, None), 37.5, "UNCONFIRMED", ["Commitment"]),
+        ((0, 25, 50, None, None), 25.0, "UNCONFIRMED", ["Technology", "Commitment"]),
+        ((None, None, 50, None, None), 50.0, "UNCONFIRMED", ["Pain", "Attention", "Technology", "Commitment"]),
+        ((None, None, None, None, None), None, "UNASSESSED", list(AXES)),
+    ],
+)
+def test_provisional_detail_e5_excludes_null_axes(scores, expected_score, status, missing) -> None:
+    axes = {axis: {"score": score} for axis, score in zip(AXES, scores, strict=True)}
+
+    aggregate = provisional_detail_e5_score(axes)
+
+    assert aggregate["score"] == expected_score
+    assert aggregate["status"] == status
+    assert aggregate["assessed_axes"] == 5 - len(missing)
+    assert aggregate["total_axes"] == 5
+    assert aggregate["coverage"] == round((5 - len(missing)) / 5, 2)
+    assert aggregate["missing_axes"] == missing
+
+
+def test_provisional_detail_e5_actual_seven_candidate_values() -> None:
+    expected = {
+        "apple-tv": ((97.92, None, 95.83, 95.83, 95.83), 96.35),
+        "dyson-360-vis-nav": ((33.33, 16.67, 95.83, 97.92, 50.0), 58.75),
+        "dyson-v15-detect": ((None, 50.0, 97.92, 95.83, 16.67), 65.11),
+        "philips-hue": ((91.67, 50.0, 95.83, 95.83, 50.0), 76.67),
+        "roborock-saros-10r": ((25.0, None, 91.67, 91.67, None), 69.45),
+        "shark-wandvac": ((25.0, None, 50.0, 95.83, None), 56.94),
+        "xiaomi-dust-mite-vacuum-cleaner": ((None, None, 33.33, 83.33, None), 58.33),
+    }
+    for candidate_id, (scores, score) in expected.items():
+        axes = {axis: {"score": value} for axis, value in zip(AXES, scores, strict=True)}
+        assert provisional_detail_e5_score(axes)["score"] == score, candidate_id
 
 
 def test_policy_is_immutable_resume_identity(tmp_path) -> None:
