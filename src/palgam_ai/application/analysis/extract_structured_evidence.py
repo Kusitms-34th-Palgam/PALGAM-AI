@@ -326,7 +326,17 @@ def _contains(text: str, alias: str) -> bool:
     if not value.isascii():
         return value in text
     tokens = re.findall(r"[0-9a-z]+", value)
-    return bool(tokens) and all(re.search(rf"(?<![0-9a-z]){re.escape(token)}(?![0-9a-z])", text) for token in tokens)
+    if not tokens:
+        return False
+    # A catalog renders the same name with different separators ("TruePet" and
+    # "True Pet"), so a token may also match the separator-free rendering.  A short
+    # token is checked only on word boundaries to avoid accidental substrings.
+    collapsed = re.sub(r"[^0-9a-z]+", "", text)
+    return all(
+        re.search(rf"(?<![0-9a-z]){re.escape(token)}(?![0-9a-z])", text)
+        or (len(token) >= 5 and token in collapsed)
+        for token in tokens
+    )
 
 
 def _is_product(obj: dict[str, Any]) -> bool:

@@ -186,6 +186,22 @@ def test_accessory_listings_are_not_the_candidate_product(name: str) -> None:
     assert _extract({"@type": "Product", "name": name, "offers": {"availability": "InStock"}}) == ()
 
 
+def test_identity_tolerates_separator_rendering_but_not_a_different_model() -> None:
+    entity = {"identity_groups": [["Shark"], ["Rotator Powered Lift-Away TruePet NV752"]]}
+    text = json.dumps(
+        {"@type": "Product", "name": "Shark NV752 Rotator Powered Lift Away True Pet Vacuum", "reviewCount": 84}
+    )
+    records = extract_structured_evidence(
+        text, entity, source_url="https://retailer.test/p", document_sha256="a" * 64
+    )
+
+    assert [item.axis for item in records] == ["Attention"]
+    other = json.dumps({"@type": "Product", "name": "Shark NV751 Rotator Lift Away Vacuum", "reviewCount": 84})
+    assert extract_structured_evidence(
+        other, entity, source_url="https://retailer.test/p", document_sha256="a" * 64
+    ) == ()
+
+
 def test_repeated_hydration_records_with_one_count_are_one_product() -> None:
     payload = [
         {"name": {"short": "Acme X1"}, "skuId": "42", "reviewInfo": {"reviewCount": 8}},
