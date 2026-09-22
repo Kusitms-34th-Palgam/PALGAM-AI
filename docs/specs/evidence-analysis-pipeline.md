@@ -43,6 +43,29 @@ manifest 선택 집합과 해결된 문맥 집합이 정확히 같으면 유효�
 판독 규칙이나 프롬프트가 바뀌면 새 `run-version`과 새 출력 namespace를 사용하며, 이전
 실행의 체크포인트·산출물은 수정하지 않는다.
 
+### E5 표적 원문 확장 계약
+
+누락 축을 보강할 때 `scripts/extend_e5_targeted_evidence.py`는
+`--source-run --output-run --manifest`를 받는다. `output-run`은 반드시 없어야 하며,
+실행기는 source run 전체를 hard-link로 복제한 뒤 새 `targeted-pages/`에만 원문 record와
+extension metadata를 append한다. source run의 파일 해시와 manifest SHA-256은 metadata에
+남긴다. 같은 output path의 재실행·기존 파일 overwrite는 실패한다.
+
+검토 manifest(`palgam_ai.e5_targeted_evidence_manifest.v1`)의 document는 정확히
+`candidate_id`, `axis`, `url`, `expected_identity_alias_groups`, `rationale`를 가진다.
+후보는 E5의 정확한 ID여야 하고 axis는 현재 누락 표적 축만 가능하며 URL은 manifest 전체에서
+정확히 한 번만 나타난다. alias 그룹은 source entity의 정확한 모델 식별 그룹과 동일해야 한다.
+URL이나 페이지 host로 후보를 추론하지 않는다. 검색 결과·snippet URL은 거부하고, 수집 결과에서
+정확한 alias가 확인되지 않으면 실패 record로 보존한다. Apple TV+ 서비스는 Apple TV 하드웨어에,
+모호한 Xiaomi Dust Mite Vacuum Cleaner 명칭은 어느 축에도 연결하지 않는다. 변형 모델도 같은
+방식으로 거부한다.
+
+각 요청은 기존 insane-search collector의 공개 원문 fetch 경로, 25초 timeout과 요청 사이
+1.5초 대기를 사용한다. document record는 URL, `fetched_at`, 원문 `text`, SHA-256,
+`status`를 보존하고 manifest가 지정한 하나의 candidate+axis에만 연결한다. 실패·접근 제한도
+다른 요청을 중단하지 않고 빈 text hash와 오류 분류를 가진 `failed` record로 남긴다. runtime
+원문과 runtime manifest는 Git에 넣지 않는다.
+
 ### E5 정책 비교의 paired 계약
 
 정책 A/B 실행기는 `--mode create|resume`과 `--workers 1..12`(기본 6)를 받는다. `create`는

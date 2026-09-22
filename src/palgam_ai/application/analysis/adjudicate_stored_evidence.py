@@ -829,7 +829,7 @@ def write_issue_31_artifacts(output_run: Path, report: dict, *, suffix: str = ""
 
 def _page_index(run: Path) -> dict[tuple[str, str, str], tuple[dict, ...]]:
     indexed: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
-    for folder in ("pages", "fast-pages", "manual-pages"):
+    for folder in ("pages", "fast-pages", "manual-pages", "targeted-pages"):
         for path in sorted((run / folder).glob("*.json")):
             row = _load_json(path)
             row["_path"] = str(path.relative_to(run))

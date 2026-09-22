@@ -1,0 +1,12 @@
+{
+  "schema": "palgam_ai.e5_targeted_evidence_manifest.v1",
+  "documents": [
+    {
+      "candidate_id": "dyson-360-vis-nav",
+      "axis": "Attention",
+      "url": "https://www.dyson.com/vacuum-cleaners/robot/360-vis-nav/blue-nickel?bvstate=pg%3A14%2Fct%3Ar",
+      "expected_identity_alias_groups": [["Dyson", "dyson"], ["360 Vis Nav", "360 vis nav"]],
+      "rationale": "Official product page is reviewed for an exact model-bound rating/review-count attention signal."
+    }
+  ]
+}
