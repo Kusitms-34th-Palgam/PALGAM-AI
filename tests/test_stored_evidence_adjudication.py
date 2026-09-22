@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     write_issue_31_artifacts,
 )
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
+from palgam_ai.application.analysis.extract_structured_evidence import extract_structured_evidence
 from palgam_ai.domain.analysis.adjudication import EvidenceDocument, SourceRole, claim_type_for_axis
 from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMention, EvidenceAxis
 from palgam_ai.domain.analysis.scoring import CommitmentSignal
@@ -231,6 +233,106 @@ def _attention_replay_fixture(
         }]}),
     }
     return tmp_path, (context,), {candidate_id: entity}, (proposal,)
+
+
+def _structured_attention_fixture(tmp_path, payload: object, *, mutate_context=None):
+    """Build an immutable retailer-like page and its extractor-owned context."""
+    text = json.dumps(payload, ensure_ascii=False)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    entity = {
+        "id": "acme-x1", "title": "Acme X1", "identity_level": "product", "scoring_eligible": True,
+        "exclusion_reason": None, "identity_groups": [["acme"], ["x1"]],
+    }
+    (tmp_path / "pages").mkdir()
+    (tmp_path / "pages" / "product.json").write_text(json.dumps({"text": text}), encoding="utf-8")
+    (tmp_path / "entities.json").write_text(json.dumps({"entities": [entity]}), encoding="utf-8")
+    (tmp_path / "related-original-urls-by-seed.json").write_text(
+        json.dumps({"total_related_originals": 1, "seeds": [{"candidate_id": "acme-x1", "related_originals": []}]}),
+        encoding="utf-8",
+    )
+    evidence = extract_structured_evidence(
+        text, entity, source_url="https://retailer.test/product", document_sha256=digest
+    )
+    attention = next(item for item in evidence if item.axis == "Attention")
+    context = StoredEvidenceContext(
+        context_id="structured-attention", candidate_id="acme-x1", title="Acme X1", axis="Attention",
+        intent="support", url="https://retailer.test/product", source_group="retailer.test", source_role="third_party",
+        document_sha256=digest, document_path="pages/product.json", excerpt=attention.excerpt,
+        structured_provenance=attention.provenance,
+    )
+    if mutate_context:
+        context = mutate_context(context)
+    proposal = {
+        "context_id": context.context_id, "source_sha256": digest, "model": "luna", "prompt_sha256": "a" * 64,
+        "transport_error_category": None, "raw_model_json": "{\"judgments\":[]}",
+    }
+    return tmp_path, (context,), {"acme-x1": entity}, (proposal,)
+
+
+@pytest.mark.parametrize("payload", [
+    {"@type": "Product", "name": "Acme X1", "aggregateRating": {"ratingValue": 4, "reviewCount": 61}},
+    {"props": {"product": {"name": "Acme X1", "ratingCount": 61, "rating": 4}}},
+])
+def test_structured_attention_is_adjudicated_without_luna_and_replays_identically(tmp_path, payload) -> None:
+    run, contexts, entities, proposals = _structured_attention_fixture(tmp_path, payload)
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+
+    assert replay[0]["status"] == "accepted"
+    assert replay[0]["model"] == "deterministic-structured-attention-v1"
+    assert replay[0]["judgments"][0]["quote"] == contexts[0].excerpt
+    assert replay[0]["judgments"][0]["document_sha256"] == contexts[0].document_sha256
+    assert report["seeds"][0]["axes"]["Attention"]["score"] == 33.33
+
+
+@pytest.mark.parametrize("payload", [
+    {"name": "Acme X1", "reviewCount": 0},
+    {"name": "Acme X1", "reviewCount": "NaN"},
+    {"name": "Acme X1", "ratingValue": 4},
+    {"carousel": [{"name": "Acme X1", "reviewCount": 2}]},
+    {"recommendations": [{"name": "Acme X1", "reviewCount": 2}]},
+    {"name": "Other X1", "reviewCount": 2},
+    {"products": [{"name": "Acme X1", "reviewCount": 2}, {"name": "Acme X1", "reviewCount": 3}]},
+])
+def test_invalid_structured_objects_produce_no_attention_context(tmp_path, payload) -> None:
+    text = json.dumps(payload)
+    entity = {"identity_groups": [["acme"], ["x1"]]}
+    assert not extract_structured_evidence(text, entity, source_url="https://retailer.test/p", document_sha256="a" * 64)
+
+
+@pytest.mark.parametrize("mutation", [
+    lambda context: StoredEvidenceContext(
+        **(asdict(context) | {"excerpt": '{"product":"Acme X1","review_count":0}'})
+    ),
+    lambda context: StoredEvidenceContext(**(asdict(context) | {"document_sha256": "b" * 64})),
+    lambda context: StoredEvidenceContext(**(asdict(context) | {"structured_provenance": {}})),
+    lambda context: StoredEvidenceContext(
+        **(asdict(context) | {"structured_provenance": context.structured_provenance | {"json_path": "payload[99]"}})
+    ),
+])
+def test_structured_attention_tampering_fails_closed_in_replay_and_report(tmp_path, mutation) -> None:
+    run, contexts, entities, proposals = _structured_attention_fixture(
+        tmp_path, {"name": "Acme X1", "reviewCount": 61}, mutate_context=mutation
+    )
+    proposals = ({**proposals[0], "source_sha256": contexts[0].document_sha256},)
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+    assert replay[0]["status"] == "rejected"
+    assert report["seeds"][0]["verified_judgments"] == []
+
+
+@pytest.mark.parametrize("brand,model,count", [
+    ("Amazon Echo", "Show 8", 61), ("Dyson", "Spot+Scrub", 12), ("Roborock", "Saros Z70", 8),
+    ("Shark", "HV302 Rocket Pet", 3), ("Instant Pot", "Duo", 9),
+])
+def test_five_retailer_style_structured_records_are_general_candidate_bound(brand, model, count) -> None:
+    entity = {"identity_groups": [[brand], [model]]}
+    text = json.dumps({"name": f"{brand} {model}", "reviewCount": count, "ratingValue": 4.0})
+    records = extract_structured_evidence(
+        text, entity, source_url="https://example.test/product", document_sha256="a" * 64
+    )
+    attention = next(item for item in records if item.axis == "Attention")
+    assert json.loads(attention.excerpt)["review_count"] == float(count)
 
 
 @pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))

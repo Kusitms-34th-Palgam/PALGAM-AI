@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -498,6 +499,22 @@ def _adjudicate_one(
         verified_claim_type=claim_type_for_axis(EvidenceAxis(context.axis)),
     )
     candidate = _candidate(entity, context.url)
+    structured_judgment, structured_invalid = _structured_attention_judgment(context, entity, text)
+    if structured_judgment is not None:
+        return _result_record(
+            context,
+            status="accepted",
+            error_category=None,
+            model=model,
+            judgments=[structured_judgment],
+        ) | {"model": "deterministic-structured-attention-v1"}
+    if structured_invalid:
+        return _result_record(
+            context,
+            status="rejected",
+            error_category="invalid_structured_attention_provenance",
+            model=model,
+        )
     prompt = (
         "Judge only the requested evidence axis from the bounded excerpt below. "
         "Return zero or one judgment. Use a complete contiguous sentence, or the shortest contiguous span, "
@@ -623,6 +640,74 @@ def _adjudicate_one(
     )
 
 
+def _structured_attention_judgment(
+    context: StoredEvidenceContext, entity: dict, text: str
+) -> tuple[dict | None, bool]:
+    """Accept only an extractor-replayable quantitative Attention context.
+
+    A non-structured context remains on the existing semantic/model path.  Once a
+    context claims structured provenance, however, it must replay exactly; a stale
+    or edited record must never fall through to a less strict path.
+    """
+
+    if context.axis != "Attention" or not context.structured_provenance:
+        return None, False
+    actual_hash = hashlib.sha256(text.encode()).hexdigest()
+    if context.document_sha256 != actual_hash:
+        return None, True
+    extracted = extract_structured_evidence(
+        text, entity, source_url=context.url, document_sha256=context.document_sha256
+    )
+    matching = [
+        item
+        for item in extracted
+        if item.axis == "Attention"
+        and item.excerpt == context.excerpt
+        and item.provenance == context.structured_provenance
+    ]
+    if len(matching) != 1:
+        return None, True
+    try:
+        fields = json.loads(context.excerpt)
+    except (TypeError, json.JSONDecodeError):
+        return None, True
+    if not isinstance(fields, dict) or fields != context.structured_provenance.get("source_fields"):
+        return None, True
+    count = fields.get("review_count")
+    product = fields.get("product")
+    rating = fields.get("rating")
+    if not isinstance(product, str) or not product.strip() or isinstance(count, bool):
+        return None, True
+    try:
+        numeric_count = float(count)
+    except (TypeError, ValueError):
+        return None, True
+    if not math.isfinite(numeric_count) or numeric_count <= 0:
+        return None, True
+    if rating is not None:
+        if isinstance(rating, bool):
+            return None, True
+        try:
+            if not math.isfinite(float(rating)):
+                return None, True
+        except (TypeError, ValueError):
+            return None, True
+    return (
+        {
+            "candidate_id": context.candidate_id,
+            "axis": "Attention",
+            "stance": "support",
+            "quote": context.excerpt,
+            "document_sha256": context.document_sha256,
+            "source_url": context.url,
+            "claim_type": claim_type_for_axis(EvidenceAxis.ATTENTION).value,
+            "applicability": Applicability.PRODUCT_MODEL.value,
+            "direct_experience": False,
+        },
+        False,
+    )
+
+
 def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> tuple[str, list[list[str]]]:
     """Replace only server-owned fields on structurally valid requested-axis proposals."""
 
@@ -702,14 +787,7 @@ def build_issue_31_report(
             judgment | _judgment_provenance(result, source_run)
             for result in seed_results
             for judgment in result["judgments"]
-            if _judgment_is_admissible(
-                judgment["axis"],
-                judgment["stance"],
-                judgment["quote"],
-                _load_json(source_run / result["document_path"])["text"],
-                entity,
-                policy,
-            )
+            if _result_judgment_is_admissible(judgment, result, entity, source_run, policy)
         ]
         scoring_evidence = tuple(_scoring_evidence(item, source_run) for item in verified)
         score = score_candidate(scoring_evidence)
@@ -797,6 +875,27 @@ def build_issue_31_report(
         },
         "seeds": seed_reports,
     }
+
+
+def _result_judgment_is_admissible(
+    judgment: dict, result: dict, entity: dict, run: Path, policy: str
+) -> bool:
+    """Revalidate reports with the same structured guard as adjudication."""
+
+    text = _load_json(run / result["document_path"])["text"]
+    if not result.get("structured_provenance"):
+        return _judgment_is_admissible(
+            judgment["axis"], judgment["stance"], judgment["quote"], text, entity, policy
+        )
+    context = StoredEvidenceContext(
+        **{key: result[key] for key in StoredEvidenceContext.__dataclass_fields__}
+    )
+    structured, invalid = _structured_attention_judgment(context, entity, text)
+    return (
+        not invalid
+        and structured is not None
+        and judgment == structured
+    )
 
 
 def detail_e5_score(axes: dict[str, dict]) -> float | None:

@@ -65,9 +65,14 @@ selector에 의존하지 않는 표준/의미 필드 어휘만 사용하며, 원
   중복을 제거하고 ID와 출력 순서는 결정론적이다.
 - 입력 byte, JSON depth, object 수, 문서별 context 수와 excerpt 크기는 코드 상한을 강제한다.
   상한 초과·파싱 오류·모호한 귀속은 fail-closed로 context를 내지 않는다.
-- 이 단계는 일반 코드의 구조적 추출일 뿐 의미 판독이나 점수화가 아니다. 리뷰의 Pain/Commitment
-  의미와 모든 policy 수용은 계속 Luna 제안 및 기존 결정론 policy가 소유한다. strict E5, policy,
-  runtime 기본값, BE/API/DB 계약은 변경하지 않는다.
+- 일반 코드는 추출 provenance를 원문에서 정확히 재생해 검증할 수 있는 Attention context만
+  결정론적으로 판독한다. 정확히 하나의 candidate-bound 제품 객체, 양수·유한 review/rating count,
+  정규화 excerpt와 원문 hash/path/object provenance가 모두 정확히 일치할 때만 support로 수용한다.
+  이 경로는 Luna 제안에 의존하지 않으며 count를 점수나 rating 기반 수치로 바꾸지 않는다. provenance
+  누락·변조, count 없음/0/음수/비유한, rating-only, candidate mismatch, 복수 객체와 carousel/recommendation
+  item은 거부하며 replay/report도 같은 검증을 다시 적용한다. 리뷰의 Pain/Commitment와 구조화 Product/
+  Technology는 계속 Luna 제안 및 기존 결정론 policy가 소유한다. strict E5, policy, runtime 기본값,
+  BE/API/DB 계약은 변경하지 않는다.
 
 누락 축을 보강할 때 `scripts/extend_e5_targeted_evidence.py`는
 `--source-run --output-run --manifest`를 받는다. `output-run`은 반드시 없어야 하며,

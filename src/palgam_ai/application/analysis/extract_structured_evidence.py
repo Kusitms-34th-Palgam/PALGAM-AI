@@ -69,32 +69,37 @@ def extract_structured_evidence(
         return ()
     records: list[StructuredEvidence] = []
     seen: set[tuple[str, str]] = set()
+    matches_by_identity: dict[str, tuple[int, str, dict[str, Any]]] = {}
     for payload_index, payload in enumerate(_json_payloads(text)):
         objects = list(_objects(payload))
         if len(objects) > MAX_OBJECTS:
             continue
-        matches = [(path, obj) for path, obj in objects if _is_product(obj) and _matches_product(obj, aliases)]
-        if len({_identity_text(_product_fields(obj)) for _, obj in matches}) > 1:
-            continue
+        matches = [
+            (path, obj)
+            for path, obj in objects
+            if _is_product(obj) and _matches_product(obj, aliases) and not _is_collection_item_path(path)
+        ]
         for path, obj in matches:
-            base = _product_fields(obj)
-            identity = _identity_text(base)
-            if not identity:
-                continue
-            provenance = {
-                "original_url": source_url,
-                "original_document_sha256": document_sha256,
-                "json_path": f"payload[{payload_index}]{path}",
-                "object_identity": _object_identity(obj),
-                "extraction_version": EXTRACTION_VERSION,
-                "source_fields": base,
-            }
-            _append_product_contexts(records, seen, identity, obj, provenance)
-            _append_reviews(records, seen, identity, obj, provenance)
-            if len(records) >= MAX_CONTEXTS_PER_DOCUMENT:
-                break
-        if len(records) >= MAX_CONTEXTS_PER_DOCUMENT:
-            break
+            matches_by_identity.setdefault(_object_identity(obj), (payload_index, path, obj))
+    # A structured Attention fact is attributable only when the document contains
+    # one exact candidate product object.  Multiple matching variants are ambiguous.
+    if len(matches_by_identity) != 1:
+        return ()
+    payload_index, path, obj = next(iter(matches_by_identity.values()))
+    base = _product_fields(obj)
+    identity = _identity_text(base)
+    if not identity:
+        return ()
+    provenance = {
+        "original_url": source_url,
+        "original_document_sha256": document_sha256,
+        "json_path": f"payload[{payload_index}]{path}",
+        "object_identity": _object_identity(obj),
+        "extraction_version": EXTRACTION_VERSION,
+        "source_fields": base,
+    }
+    _append_product_contexts(records, seen, identity, obj, provenance)
+    _append_reviews(records, seen, identity, obj, provenance)
     return tuple(sorted(records, key=lambda item: (item.axis, item.excerpt, _canonical(item.provenance))))
 
 
@@ -205,6 +210,12 @@ def _is_product(obj: dict[str, Any]) -> bool:
     return bool(keys & _PRODUCT_KEYS) and (
         bool(keys & set(_COUNT_KEYS + _RATING_KEYS + _AVAILABILITY_KEYS)) or "@type" in keys
     )
+
+
+def _is_collection_item_path(path: str) -> bool:
+    """A product-card collection is not a product-detail object."""
+
+    return bool(re.search(r"\.(?:carousel|recommendations?|products?)\[", path, re.I))
 
 
 def _product_fields(obj: dict[str, Any]) -> dict[str, Any]:
