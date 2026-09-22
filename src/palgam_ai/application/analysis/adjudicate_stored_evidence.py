@@ -505,14 +505,14 @@ def _adjudicate_one(
     accepted = [
         item
         for item in axis_matches
-        if _policy_semantics(
+        if _judgment_is_admissible(
             item.axis.value,
             item.stance.value,
             item.quote,
-            document_text=text,
-            policy=policy,
+            text,
+            entity,
+            policy,
         )
-        and _candidate_identity_is_admissible(item.quote, text, entity, context.axis)
         and (item.axis is not EvidenceAxis.COMMITMENT or _matches_groups(item.quote, _identity_groups(entity)))
         and _policy_attribution_ok(item.quote, text, entity, context.axis, policy)
     ]
@@ -654,12 +654,13 @@ def build_issue_31_report(
             judgment | _judgment_provenance(result, source_run)
             for result in seed_results
             for judgment in result["judgments"]
-            if _policy_semantics(
+            if _judgment_is_admissible(
                 judgment["axis"],
                 judgment["stance"],
                 judgment["quote"],
-                document_text=_load_json(source_run / result["document_path"])["text"],
-                policy=policy,
+                _load_json(source_run / result["document_path"])["text"],
+                entity,
+                policy,
             )
         ]
         scoring_evidence = tuple(_scoring_evidence(item, source_run) for item in verified)
@@ -944,14 +945,67 @@ def _candidate_identity_is_admissible(quote: str, document_text: str, entity: di
     hardware_aliases = entity.get("customer_hardware_aliases") or ()
     if not confounders and not hardware_aliases:
         return True
-    window = next(iter(_adjacent_sentence_windows(document_text, quote)), quote)
-    has_hardware_identity = any(_contains_alias(window, alias) for alias in hardware_aliases)
-    if any(_contains_alias(quote, alias) for alias in confounders):
+    attribution_windows = _attribution_windows(document_text, quote, entity)
+    if any(
+        _contains_alias(window, alias)
+        for window in attribution_windows
+        for alias in confounders
+    ):
         return False
     if axis in {"Pain", "Commitment"} and hardware_aliases:
-        # A family name alone does not establish that a customer used this hardware.
-        return has_hardware_identity
+        # A family name alone does not establish customer experience of this hardware.
+        # The signal and exact hardware identity must share a sentence; an adjacent
+        # identity sentence may bind an identity-less quote, but cannot transfer a
+        # service, app, cable, or historical-family signal onto the device.
+        return any(
+            any(_contains_alias(sentence, alias) for alias in hardware_aliases)
+            and _axis_signal_applies_to_hardware(sentence, axis)
+            for sentence in _quote_and_attribution_sentences(document_text, quote, attribution_windows)
+        )
     return True
+
+
+def _attribution_windows(document_text: str, quote: str, entity: dict) -> tuple[str, ...]:
+    """Return the exact bounded windows that can bind an identity-less quote."""
+
+    windows = _adjacent_sentence_windows(document_text, quote)
+    if _matches_groups(quote, _identity_groups(entity)):
+        return (quote,)
+    return tuple(window for window in windows if _matches_groups(window, _identity_groups(entity)))
+
+
+def _quote_and_attribution_sentences(
+    document_text: str, quote: str, attribution_windows: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Keep hardware attribution local to the quote sentence or its binding window."""
+
+    sentences = [sentence for sentence in _source_sentences(document_text) if quote in sentence or sentence in quote]
+    for window in attribution_windows:
+        sentences.extend(_source_sentences(window))
+    return tuple(dict.fromkeys(sentences))
+
+
+def _axis_signal_applies_to_hardware(sentence: str, axis: str) -> bool:
+    """Require the requested customer signal in the same sentence as hardware."""
+
+    if axis == "Pain":
+        return bool(
+            FALLBACK_CUES["Pain"]["support"].search(sentence)
+            or FALLBACK_CUES["Pain"]["counter"].search(sentence)
+        )
+    return classify_commitment_signal(sentence) is not None
+
+
+def _judgment_is_admissible(
+    axis: str, stance: str, quote: str, document_text: str, entity: dict, policy: str
+) -> bool:
+    """Apply every replay and report-time judgment guard from the same source window."""
+
+    return (
+        _policy_semantics(axis, stance, quote, document_text=document_text, policy=policy)
+        and _candidate_identity_is_admissible(quote, document_text, entity, axis)
+        and _policy_attribution_ok(quote, document_text, entity, axis, policy)
+    )
 
 
 def _stored_source_role(url: str, text: str, entity: dict) -> str:
@@ -1066,11 +1120,9 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
     accepted = (
         (source == "model" or (source == "fallback" and fallback_allowed))
         and (quote_has_identity or (context_identity_allowed and context_has_identity))
-        and _policy_semantics(
-            case["axis"], case["stance"], case["quote"], document_text=case["document"], policy=policy
+        and _judgment_is_admissible(
+            case["axis"], case["stance"], case["quote"], case["document"], entity, policy
         )
-        and _candidate_identity_is_admissible(case["quote"], case["document"], entity, case["axis"])
-        and _policy_attribution_ok(case["quote"], case["document"], entity, case["axis"], policy)
     )
     return {
         "name": case["name"],
@@ -1168,8 +1220,7 @@ def _deterministic_fallback(
         validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
         if (
             validation.accepted
-            and _policy_semantics(context.axis, stance, quote, document_text=document.content, policy=policy)
-            and _policy_attribution_ok(quote, document.content, entity, context.axis, policy)
+            and _judgment_is_admissible(context.axis, stance, quote, document.content, entity, policy)
         ):
             item = validation.accepted[0]
             return _result_record(

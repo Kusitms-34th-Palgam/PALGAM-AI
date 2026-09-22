@@ -43,11 +43,11 @@ def test_policy_precision_fixture_has_hard_guard_and_confusion_metrics() -> None
     assert len(payload["cases"]) >= 20
 
     expected_matrices = {
-        "strict-v2": {"tp": 10, "fp": 0, "tn": 13, "fn": 3},
-        "context-v1": {"tp": 10, "fp": 0, "tn": 13, "fn": 3},
-        "fallback-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
-        "context-fallback-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
-        "counter-zero-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
+        "strict-v2": {"tp": 10, "fp": 0, "tn": 19, "fn": 3},
+        "context-v1": {"tp": 10, "fp": 0, "tn": 19, "fn": 3},
+        "fallback-v1": {"tp": 11, "fp": 0, "tn": 19, "fn": 2},
+        "context-fallback-v1": {"tp": 11, "fp": 0, "tn": 19, "fn": 2},
+        "counter-zero-v1": {"tp": 11, "fp": 0, "tn": 19, "fn": 2},
     }
     for policy, expected in expected_matrices.items():
         metrics = evaluate_policy_fixture_cases(payload["cases"], policy)
@@ -80,6 +80,58 @@ def test_apple_tv_hardware_identity_confounders_are_hard_guards_for_every_policy
         "apple_tv_4k_six_month_use",
         "apple_tv_siri_remote_pain",
     }
+
+
+@pytest.mark.parametrize("policy", sorted(POLICIES))
+def test_replay_v2_03_residual_apple_tv_quotes_are_hard_rejected(policy: str) -> None:
+    payload = json.loads((FIXTURES / "e5_policy_precision_cases.json").read_text(encoding="utf-8"))
+    residuals = [case for case in payload["cases"] if case["name"].startswith("replay_v2_03_")]
+
+    metrics = evaluate_policy_fixture_cases(residuals, policy)
+
+    assert len(residuals) == 6
+    assert metrics["hard_guard_failures"] == []
+    assert not any(item["accepted"] for item in metrics["cases"])
+
+
+def test_report_revalidation_cannot_resurrect_context_bound_apple_tv_service_pain(tmp_path) -> None:
+    quote = "또한, 일부 자막은 읽기 어려울 수 있습니다."
+    text = (
+        "Apple TV+에서 자막 설정을 조정할 수 있습니다. "
+        + quote
+        + " Apple TV 4K에서도 같은 서비스 자막을 표시합니다."
+    )
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    entity = {
+        "id": "apple-tv", "title": "Apple TV", "identity_level": "product", "scoring_eligible": True,
+        "exclusion_reason": None, "identity_groups": [["apple"], ["tv"]],
+        "identity_confounder_aliases": ["Apple TV+", "Apple TV 앱", "iPhone remote"],
+        "customer_hardware_aliases": ["Apple TV 4K", "Siri Remote"],
+    }
+    (tmp_path / "pages").mkdir()
+    (tmp_path / "pages" / "apple-tv.json").write_text(json.dumps({"text": text}), encoding="utf-8")
+    (tmp_path / "entities.json").write_text(json.dumps({"entities": [entity]}), encoding="utf-8")
+    (tmp_path / "related-original-urls-by-seed.json").write_text(
+        json.dumps({"total_related_originals": 1, "seeds": [{"candidate_id": "apple-tv", "related_originals": []}]}),
+        encoding="utf-8",
+    )
+    context = StoredEvidenceContext(
+        context_id="apple-service", candidate_id="apple-tv", title="Apple TV", axis="Pain", intent="support",
+        document_path="pages/apple-tv.json", url="https://example.test/apple-tv", source_group="example.test",
+        source_role="third_party", document_sha256=digest, excerpt=text,
+    )
+    forged_accepted = {
+        "candidate_id": "apple-tv", "axis": "Pain", "document_path": context.document_path, "status": "accepted",
+        "judgments": [{"candidate_id": "apple-tv", "axis": "Pain", "stance": "support", "quote": quote,
+                       "document_sha256": digest, "source_url": context.url, "claim_type": "pain",
+                       "applicability": "customer_task", "direct_experience": False}],
+        "semantic_rejections": [], "validation_rejections": [], "normalized_model_fields": [],
+    }
+
+    report = build_issue_31_report(tmp_path, (context,), (forged_accepted,), policy="broad-evidence-v2")
+
+    assert report["summary"]["accepted_judgments"] == 0
+    assert report["seeds"][0]["verified_judgments"] == []
 
 
 def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> None:

@@ -151,9 +151,11 @@ identity가 모두 일치할 때만 모델 호출 없이 새 출력 루트에 co
    제품 후보는 브랜드/모델 식별을 유지하고, 카테고리 후보만
    명시된 다국어 과업 alias로 귀속할 수 있다.
    엔티티별 identity-confounder alias는 모델 제안과 모든 결정론적 fallback 전에 동일하게
-   거부한다. Apple TV 하드웨어에서 Apple TV+, Apple TV 앱, iPhone remote는 별도 주체다.
-   Pain·Commitment는 Apple TV 4K 또는 Siri Remote 같은 구체적 하드웨어/직접 사용 식별이
-   없는 과거 제품군 일반론을 수용하지 않는다. Product·Technology의 공식 제품 사실은 기존
+   거부한다. 인용문이 식별을 생략해 제한 문맥으로 귀속되면, confounder도 바로 그 귀속
+   창에서 검사한다. Apple TV 하드웨어에서 Apple TV+, Apple TV 앱, iPhone remote는 별도
+   주체다. Pain·Commitment는 Apple TV 4K 또는 Siri Remote 같은 구체적 하드웨어/직접 사용
+   식별과 축 신호가 같은 인용문 또는 귀속 창 문장에 함께 있어야 하며, 과거 제품군 일반론,
+   추측, Mac 앱 재생, 서비스 자막, 액세서리·케이블 이력은 수용하지 않는다. Product·Technology의 공식 제품 사실은 기존
    정확한 제품 식별 규칙을 유지한다.
    하나의 원문이 원래 Product·Technology 탐색에서 발견됐더라도 같은 제한 문맥에
    Pain 근거가 있으면 Pain 축에 별도 판독할 수 있다. 검색 결과 자체는 점수에 쓰지
