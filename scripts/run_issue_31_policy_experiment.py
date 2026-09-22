@@ -88,26 +88,38 @@ def _metrics(report: dict, policy: str, fixture: Path, strict: dict | None) -> d
     return current
 
 
+def _validate_output_root(mode: str, output_root: Path) -> None:
+    if mode == "create":
+        if output_root.exists():
+            raise FileExistsError("create mode requires an absent paired output root")
+    elif mode == "resume":
+        if not output_root.is_dir():
+            raise FileNotFoundError("resume mode requires an existing paired output root")
+    else:
+        raise ValueError("mode must be create or resume")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-run", required=True, type=Path)
     parser.add_argument("--candidate-manifest", required=True, type=Path)
     parser.add_argument("--output-root", required=True, type=Path)
+    parser.add_argument("--mode", required=True, choices=("create", "resume"))
     parser.add_argument("--provider", choices=("openrouter", "opencodex"), default="openrouter")
     parser.add_argument("--model")
     parser.add_argument("--run-version", default="issue31-paired-v1")
     parser.add_argument("--env-file", type=Path, default=REPO_ROOT / ".env")
     parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--workers", type=int, choices=range(1, 13), default=6)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     args = parser.parse_args()
-    if args.output_root.exists():
-        raise FileExistsError("paired output root must be absent")
+    _validate_output_root(args.mode, args.output_root)
     model_name = args.model or (
         DEFAULT_OPENCODEX_MODEL if args.provider == "opencodex" else "openrouter-default-free-fallbacks"
     )
     proposal_run = args.output_root / "proposal-run"
     metadata, contexts = prepare_run(
-        mode="create",
+        mode=args.mode,
         source_run=args.source_run,
         output_run=proposal_run,
         candidate_manifest=args.candidate_manifest,
@@ -125,9 +137,14 @@ def main() -> int:
             **({"model": args.model, "fallback_models": ()} if args.model else {}),
         )
     )
-    proposals = capture_paired_proposals(contexts, model, provider=args.provider, model_name=model_name)
-    for proposal in proposals:
-        _append_only(proposal_run / "checkpoints" / f"{proposal['context_id']}.json", proposal)
+    proposals = capture_paired_proposals(
+        contexts,
+        model,
+        provider=args.provider,
+        model_name=model_name,
+        checkpoint_dir=proposal_run / "checkpoints",
+        workers=args.workers,
+    )
     proposal_hash = _proposal_hash(proposals)
     _append_only(
         proposal_run / PROPOSALS_NAME,
@@ -152,7 +169,7 @@ def main() -> int:
     strict_metrics = None
     for policy in POLICIES:
         output = args.output_root / policy
-        output.mkdir(parents=True)
+        output.mkdir(parents=True, exist_ok=True)
         _append_only(
             output / METADATA_NAME,
             {

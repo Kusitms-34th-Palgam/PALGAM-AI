@@ -29,6 +29,7 @@ from palgam_ai.domain.analysis.scoring import CommitmentSignal
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
+from run_issue_31_policy_experiment import _validate_output_root  # noqa: E402
 
 from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score
 
@@ -101,6 +102,84 @@ def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> N
         replay_paired_proposals(
             tmp_path, (context,), entities, changed, policy="strict-v2"
         )
+
+
+def test_paired_capture_parallel_resume_is_ordered_and_calls_only_missing_contexts(tmp_path) -> None:
+    contexts = tuple(
+        StoredEvidenceContext(
+            context_id=f"paired-{index}",
+            candidate_id="aster",
+            title="Aster",
+            axis="Technology",
+            intent="support",
+            document_path=f"pages/aster-{index}.json",
+            url=f"https://example.test/aster-{index}",
+            source_group="example.test",
+            source_role="third_party",
+            document_sha256=f"{index:064x}",
+            excerpt=f"Aster evidence {index}.",
+        )
+        for index in range(6)
+    )
+
+    class Model:
+        last_model = "luna"
+
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def propose(self, *, prompt: str, schema: dict[str, object]) -> str:
+            del schema
+            self.calls.append(prompt)
+            return '{"judgments":[]}'
+
+    checkpoints = tmp_path / "checkpoints"
+    model = Model()
+    proposals = capture_paired_proposals(
+        contexts, model, provider="opencodex", model_name="luna", checkpoint_dir=checkpoints, workers=3
+    )
+    assert len(model.calls) == len(contexts)
+    assert [proposal["context_id"] for proposal in proposals] == [context.context_id for context in contexts]
+    resumed_model = Model()
+    resumed = capture_paired_proposals(
+        contexts, resumed_model, provider="opencodex", model_name="luna", checkpoint_dir=checkpoints, workers=1
+    )
+    assert resumed_model.calls == []
+    assert resumed == proposals
+    (checkpoints / f"{contexts[2].context_id}.json").unlink()
+    partial_model = Model()
+    capture_paired_proposals(
+        contexts, partial_model, provider="opencodex", model_name="luna", checkpoint_dir=checkpoints, workers=2
+    )
+    assert len(partial_model.calls) == 1
+
+
+def test_paired_capture_rejects_checkpoint_identity_mismatch(tmp_path) -> None:
+    context = StoredEvidenceContext(
+        context_id="paired", candidate_id="aster", title="Aster", axis="Technology", intent="support",
+        document_path="pages/aster.json", url="https://example.test/aster", source_group="example.test",
+        source_role="third_party", document_sha256="a" * 64, excerpt="Aster evidence."
+    )
+    checkpoint = tmp_path / "checkpoints"
+    checkpoint.mkdir()
+    (checkpoint / "paired.json").write_text(
+        json.dumps({"context_id": "paired", "source_sha256": "wrong"}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="checkpoint identity mismatch"):
+        capture_paired_proposals(
+            (context,), EmptyModel(), provider="opencodex", model_name="luna", checkpoint_dir=checkpoint
+        )
+
+
+def test_paired_runner_create_resume_output_lifecycle_is_exclusive(tmp_path) -> None:
+    output = tmp_path / "paired"
+    _validate_output_root("create", output)
+    with pytest.raises(FileNotFoundError, match="resume mode"):
+        _validate_output_root("resume", output)
+    output.mkdir()
+    with pytest.raises(FileExistsError, match="create mode"):
+        _validate_output_root("create", output)
+    _validate_output_root("resume", output)
 
 
 def test_weak_signal_scoring_is_non_null_only_for_weak_support() -> None:

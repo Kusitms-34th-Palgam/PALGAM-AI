@@ -315,13 +315,40 @@ def neutral_proposal_prompt(context: StoredEvidenceContext) -> str:
 
 
 def capture_paired_proposals(
-    contexts: tuple[StoredEvidenceContext, ...], model: AnalysisModel, *, provider: str, model_name: str
+    contexts: tuple[StoredEvidenceContext, ...],
+    model: AnalysisModel,
+    *,
+    provider: str,
+    model_name: str,
+    checkpoint_dir: Path | None = None,
+    workers: int = 6,
 ) -> tuple[dict, ...]:
-    """Call a model exactly once per context and retain its unmodified JSON response."""
+    """Capture one immutable model response per context, resuming matching checkpoints."""
 
-    proposals = []
+    if not 1 <= workers <= 12:
+        raise ValueError("workers must be between 1 and 12")
+    completed: dict[str, dict] = {}
+    pending: list[tuple[StoredEvidenceContext, str, dict]] = []
     for context in contexts:
         prompt = neutral_proposal_prompt(context)
+        identity = {
+            "context_id": context.context_id,
+            "source_sha256": context.document_sha256,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+            "provider": provider,
+            "model": model_name,
+        }
+        checkpoint = checkpoint_dir / f"{context.context_id}.json" if checkpoint_dir else None
+        if checkpoint and checkpoint.exists():
+            proposal = _load_json(checkpoint)
+            if {key: proposal.get(key) for key in identity} != identity:
+                raise ValueError(f"proposal checkpoint identity mismatch: {context.context_id}")
+            completed[context.context_id] = proposal
+            continue
+        pending.append((context, prompt, identity))
+
+    def capture_one(item: tuple[StoredEvidenceContext, str, dict]) -> tuple[str, dict]:
+        context, prompt, identity = item
         try:
             raw = model.propose(prompt=prompt, schema=ADJUDICATION_JSON_SCHEMA)
             error_category = None
@@ -329,19 +356,20 @@ def capture_paired_proposals(
             raw, error_category = None, error.error_category
         except Exception:
             raw, error_category = None, "model_call_failed"
-        proposals.append(
-            {
-                **asdict(context),
-                "raw_model_json": raw,
-                "transport_error_category": error_category,
-                "provider": provider,
-                "model": model_name,
-                "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
-                "context_id": context.context_id,
-                "source_sha256": context.document_sha256,
-            }
-        )
-    return tuple(proposals)
+        proposal = {
+            **asdict(context),
+            "raw_model_json": raw,
+            "transport_error_category": error_category,
+            **identity,
+        }
+        if checkpoint_dir:
+            _write_json_append_only(checkpoint_dir / f"{context.context_id}.json", proposal)
+        return context.context_id, proposal
+
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        for context_id, proposal in executor.map(capture_one, pending):
+            completed[context_id] = proposal
+    return tuple(completed[context.context_id] for context in contexts)
 
 
 def replay_paired_proposals(
@@ -1254,4 +1282,11 @@ def _write_text_append_only(path: Path, content: str) -> None:
         if path.read_text(encoding="utf-8") != content:
             raise FileExistsError(f"append-only artifact already exists with different content: {path}")
         return
-    path.write_text(content, encoding="utf-8")
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(content, encoding="utf-8")
+    if path.exists():
+        temporary.unlink()
+        if path.read_text(encoding="utf-8") != content:
+            raise FileExistsError(f"append-only artifact already exists with different content: {path}")
+        return
+    temporary.replace(path)

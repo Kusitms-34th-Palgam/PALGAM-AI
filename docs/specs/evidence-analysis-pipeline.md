@@ -45,17 +45,25 @@ manifest 선택 집합과 해결된 문맥 집합이 정확히 같으면 유효�
 
 ### E5 정책 비교의 paired 계약
 
+정책 A/B 실행기는 `--mode create|resume`과 `--workers 1..12`(기본 6)를 받는다. `create`는
+없는 paired 출력 루트만 만들고, `resume`은 기존 proposal-run immutable metadata가 원본,
+manifest, provider, model, run-version, neutral policy와 정확히 같을 때만 계속한다. worker 수는
+운영상 metadata이며 shared input identity에 포함하지 않으므로 resume에서 바꿀 수 있다.
+
 정책 A/B는 `paired-v1` proposal run에서 문맥마다 Luna를 정확히 한 번만 호출한다. 중립
 프롬프트는 후보별 정확한 인용·stance와 완전 연속 문장/span만 요구하며, 정책별 문맥 허용,
 fallback, counter-zero 또는 점수 수용 규칙을 포함하지 않는다. 각 checkpoint에는 원본 모델
 JSON 문자열(전송 실패면 `null`), provider/model, prompt SHA-256, context ID, source SHA-256을
-append-only로 보존한다. 원문 전문이나 credential은 proposal checkpoint에 쓰지 않는다.
+append-only 원자 쓰기로 즉시 보존한다. resume은 이 다섯 identity가 정확히 일치하는 checkpoint만
+재사용하고 불일치는 실패하며, 누락된 문맥만 호출한다. 출력 순서는 입력 문맥 순서다. 원문 전문이나
+credential은 proposal checkpoint에 쓰지 않는다.
 
-정책 출력은 각각 별도 append-only 디렉터리에 같은 raw proposal을 replay하며, shared proposal
+정책 출력은 proposal context가 모두 완료된 뒤에만 각각 별도 append-only 디렉터리에 같은 raw proposal을 replay하며, shared proposal
 run hash/count와 context count를 metadata에 남긴다. replay checkpoint는 정규화, validation/
 semantic rejection, fallback 및 raw-response hash provenance를 보존한다. comparison은 strict-v2
 대비 accepted judgment·축·완성 E5 delta, precision fixture의 혼동 행렬과 hard guard
-ineligibility를 표시한다.
+ineligibility를 표시한다. resume은 없는 정책 디렉터리를 만들 수 있지만, 기존 artifact는 정확히
+같은 append-only 내용이어야 하며 divergence는 실패한다.
 
 `weak-signal-v1`과 `weak-signal-counter-zero-v1`은 동일한 수용 근거만 점수화하는 변형이다.
 interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null일 때 결정적 16.67점을
