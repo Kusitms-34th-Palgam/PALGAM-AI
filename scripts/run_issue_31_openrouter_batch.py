@@ -76,7 +76,7 @@ def load_candidate_manifest(path: Path) -> dict[str, Any]:
 
 
 def _metadata(
-    source_run: Path, manifest: dict[str, Any], provider: str, model: str, run_version: str
+    source_run: Path, manifest: dict[str, Any], provider: str, model: str, run_version: str, policy: str
 ) -> dict[str, Any]:
     return {
         "schema": "palgam_ai.issue_31_immutable_rerun.v1",
@@ -86,6 +86,7 @@ def _metadata(
         "provider": provider,
         "model": model,
         "run_version": run_version,
+        "policy": policy,
     }
 
 
@@ -112,6 +113,7 @@ def prepare_run(
     provider: str,
     model: str,
     run_version: str,
+    policy: str = "strict-v2",
 ) -> tuple[dict[str, Any], tuple]:
     """Validate lifecycle and provenance before a provider object can be constructed."""
 
@@ -129,7 +131,7 @@ def prepare_run(
     )
     if {canonical_candidate_id(context.candidate_id) for context in selected_contexts} != selected_ids:
         raise ValueError("selected contexts do not exactly equal candidate manifest")
-    metadata = _metadata(source_run, manifest, provider, model, run_version)
+    metadata = _metadata(source_run, manifest, provider, model, run_version, policy)
     if mode == "create":
         if output_run.exists():
             raise FileExistsError("create mode requires an absent output run")
@@ -146,7 +148,7 @@ def prepare_run(
         if not metadata_path.is_file():
             raise ValueError("resume output lacks immutable metadata")
         if json.loads(metadata_path.read_text(encoding="utf-8")) != metadata:
-            raise ValueError("resume metadata does not match source, manifest, provider, model, or run version")
+            raise ValueError("resume metadata does not match source, manifest, provider, model, run version, or policy")
         _validate_existing_artifacts(output_run, selected_ids)
     else:
         raise ValueError("mode must be create or resume")
@@ -167,6 +169,11 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--contexts-only", action="store_true")
     parser.add_argument("--run-version", default="issue31-v3")
+    parser.add_argument(
+        "--policy",
+        choices=("strict-v2", "context-v1", "fallback-v1", "context-fallback-v1", "counter-zero-v1"),
+        default="strict-v2",
+    )
     args = parser.parse_args()
 
     model_name = args.model or (
@@ -180,6 +187,7 @@ def main() -> int:
         provider=args.provider,
         model=model_name,
         run_version=args.run_version,
+        policy=args.policy,
     )
     if args.contexts_only:
         print(json.dumps(_context_summary(contexts), ensure_ascii=False))
@@ -194,7 +202,7 @@ def main() -> int:
             timeout_seconds=args.timeout,
             **({"model": args.model, "fallback_models": ()} if args.model else {}),
         )
-    namespace = f"{args.run_version}-{args.provider}-{model_name}"
+    namespace = f"{args.run_version}-{args.policy}-{args.provider}-{model_name}"
     results = adjudicate_stored_contexts(
         args.source_run,
         contexts,
@@ -205,12 +213,14 @@ def main() -> int:
         workers=args.workers,
         allow_deterministic_fallback=args.provider == "openrouter",
         output_run=args.output_run,
+        policy=args.policy,
     )
-    report = build_issue_31_report(args.source_run, contexts, results)
+    report = build_issue_31_report(args.source_run, contexts, results, policy=args.policy)
     report["adjudicator"] = {
         "provider": args.provider,
         "model": model_name,
         "run_version": args.run_version,
+        "policy": args.policy,
         "proxy_endpoint": OPENCODEX_CHAT_COMPLETIONS_URL if args.provider == "opencodex" else "openrouter",
         "deterministic_fallback": args.provider == "openrouter",
         "checkpoint_namespace": namespace,

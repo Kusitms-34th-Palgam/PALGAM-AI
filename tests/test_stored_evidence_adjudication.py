@@ -341,6 +341,34 @@ def test_detail_e5_requires_all_five_axis_scores_without_imputation() -> None:
     assert detail_e5_score(axes) is None
 
 
+def test_policy_is_immutable_resume_identity(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "entities.json").write_text(json.dumps({"entities": []}), encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"candidate_ids": list(CANONICAL_CANDIDATE_IDS)}), encoding="utf-8")
+    # Missing contexts is deliberately checked before metadata; use the established fixture above
+    # for lifecycle coverage and verify policy appears directly in metadata construction.
+    from run_issue_31_openrouter_batch import _metadata, load_candidate_manifest
+
+    metadata = _metadata(source, load_candidate_manifest(manifest), "opencodex", "fixture", "v1", "context-v1")
+    assert metadata["policy"] == "context-v1"
+
+
+def test_counter_only_is_zero_only_for_counter_zero() -> None:
+    from palgam_ai.application.analysis.adjudicate_stored_evidence import _axis_report
+
+    judgment = {
+        "axis": "Pain",
+        "stance": "counter",
+        "source_group": "x",
+        "source_role": "third_party",
+        "disclosure": "unknown",
+    }
+    assert _axis_report("Pain", [judgment], [], score_100=None)["score"] is None
+    assert _axis_report("Pain", [judgment], [], score_100=None, counter_zero=True)["score"] == 0
+
+
 def test_markdown_writes_the_complete_seed_table_before_details(tmp_path) -> None:
     def seed(title: str) -> dict:
         return {
@@ -488,13 +516,34 @@ def test_normalization_records_server_owned_changes_and_malformed_proposals_fail
     from palgam_ai.application.analysis.adjudicate_stored_evidence import StoredEvidenceContext
 
     context = StoredEvidenceContext(
-        "context", "dyson-v15-detect", "Dyson V15", "Pain", "support", "https://example.test",
-        "example.test", "third_party", "expected-hash", "pages/v15.json", "Dyson V15 is pretty heavy.",
+        "context",
+        "dyson-v15-detect",
+        "Dyson V15",
+        "Pain",
+        "support",
+        "https://example.test",
+        "example.test",
+        "third_party",
+        "expected-hash",
+        "pages/v15.json",
+        "Dyson V15 is pretty heavy.",
     )
-    raw = json.dumps({"judgments": [{
-        "candidate_id": "wrong", "axis": context.axis, "stance": "support", "quote": "valid quote",
-        "document_sha256": "wrong", "claim_type": "wrong", "applicability": "product_model", "direct_experience": False,
-    }]})
+    raw = json.dumps(
+        {
+            "judgments": [
+                {
+                    "candidate_id": "wrong",
+                    "axis": context.axis,
+                    "stance": "support",
+                    "quote": "valid quote",
+                    "document_sha256": "wrong",
+                    "claim_type": "wrong",
+                    "applicability": "product_model",
+                    "direct_experience": False,
+                }
+            ]
+        }
+    )
     normalized, changes = _normalize_requested_proposals(raw, context)
     item = json.loads(normalized)["judgments"][0]
     assert {"candidate_id", "document_sha256", "claim_type", "applicability"} <= set(changes[0])

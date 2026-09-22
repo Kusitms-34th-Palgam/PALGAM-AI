@@ -215,6 +215,25 @@ DB 스키마는 PALGAM-BE Flyway가 소유한다. 다음 의미는 구현 전 BE
   규칙이 정확한 원문 인용·후보 식별·해시 검증을 통과하지 못하면 `UNASSESSED`로 남긴다.
 - 저장 원문 배치는 문맥별 체크포인트를 사용한다. 재실행은 완료된 판독을 재사용하며 원문을
   덮어쓰거나 수집기를 다시 호출하지 않는다.
+
+  ### E5 저장근거 A/B 판독 정책
+
+  Issue #31의 `--policy`는 불변 실행 메타데이터, 체크포인트 namespace, 입력 identity와
+  보고서 adjudicator metadata에 기록된다. resume은 policy가 다르면 거부한다. 이는 A/B
+  정책이며 결과 비교 후 선택된 하나만 기본 정책이 될 수 있다.
+
+  - `strict-v2`(기본): 기존의 정확한 인용·해시·URL·후보 식별 검증이다.
+  - `context-v1`: 정확한 인용은 바꾸지 않고 앞뒤 한 문장 창에서 후보 식별·축 신호와
+  Commitment 문법, Pain을 확인한다.
+  - `fallback-v1`: strict-v2에서 모델이 빈 결과 또는 거절을 반환해도 제한 excerpt의 완전한
+  문장을 결정론적으로 재검사한다.
+  - `context-fallback-v1`: context-v1과 fallback-v1을 결합한다.
+  - `counter-zero-v1`: context-fallback-v1에 더해 반증만 검증된 축을 측정된 0으로 점수화한다.
+  지지·반증 모두 없으면 null이다.
+
+  모든 정책은 다른 명명 제품의 문제를 후보로 전이하지 않는다. 제한 창에 여러 알려진
+  제품이 있을 때 축 신호가 선택 후보에 명시적으로 연결되지 않으면 거절한다. null 상태를
+  새 상태로 나누지 않으며 E5의 다섯 축 모두 필수인 산식도 바꾸지 않는다.
 - Issue #31 실제 고객 근거 판독 기준 실행은 OpenCodex 로컬 OpenAI 호환 프록시
   `http://127.0.0.1:10100/v1/chat/completions`와 `gpt-5.6-luna`를 사용한다. 실행 버전과
   체크포인트 namespace는 결과에 남기며, 동일 입력·모델·실행 버전은 기존 체크포인트를

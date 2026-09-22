@@ -34,6 +34,7 @@ from palgam_ai.domain.analysis.scoring import ScoringEvidence
 AXES = tuple(axis.value for axis in EvidenceAxis)
 DETAIL_E5_FORMULA_VERSION = "detail-e5-mean-v1"
 DETAIL_E5_FORMULA = "mean(Pain, Attention, Product, Technology, Commitment); all five axis scores required"
+POLICIES = frozenset(("strict-v2", "context-v1", "fallback-v1", "context-fallback-v1", "counter-zero-v1"))
 SPONSORED_RE = re.compile(
     r"(affiliate (?:commission|link)|we may earn (?:a )?commission|commission (?:from|through)|"
     r"sponsored (?:content|post)|paid partnership|제품제공|협찬|체험단|파트너스 활동|수수료를 제공)",
@@ -241,9 +242,12 @@ def adjudicate_stored_contexts(
     workers: int = 1,
     allow_deterministic_fallback: bool = True,
     output_run: Path | None = None,
+    policy: str = "strict-v2",
 ) -> tuple[dict, ...]:
     """Read originals from ``source_run`` and write checkpoints only to ``output_run``."""
 
+    if policy not in POLICIES:
+        raise ValueError(f"unknown adjudication policy: {policy}")
     output_run = output_run or source_run
     checkpoint_dir = output_run / "issue-31-llm-checkpoints"
     if checkpoint_namespace:
@@ -270,6 +274,7 @@ def adjudicate_stored_contexts(
             entities[context.candidate_id],
             model,
             allow_deterministic_fallback=allow_deterministic_fallback,
+            policy=policy,
         )
         result["position"] = position
         result["total"] = len(pending)
@@ -289,6 +294,7 @@ def _adjudicate_one(
     model: AnalysisModel,
     *,
     allow_deterministic_fallback: bool = True,
+    policy: str = "strict-v2",
 ) -> dict:
     page = _load_json(run / context.document_path)
     text = page["text"]
@@ -346,13 +352,15 @@ def _adjudicate_one(
     accepted = [
         item
         for item in axis_matches
-        if _passes_axis_semantics(
+        if _policy_semantics(
             item.axis.value,
             item.stance.value,
             item.quote,
             document_text=text,
+            policy=policy,
         )
         and (item.axis is not EvidenceAxis.COMMITMENT or _matches_groups(item.quote, _identity_groups(entity)))
+        and _policy_attribution_ok(item.quote, text, entity, context.axis, policy)
     ]
     semantic_rejections = [
         {
@@ -379,6 +387,18 @@ def _adjudicate_one(
         for item in accepted
         if item.stance is not EvidenceStance.CONTEXT
     ]
+    if not judgments and policy in {"fallback-v1", "context-fallback-v1", "counter-zero-v1"}:
+        return _deterministic_fallback(
+            context,
+            entity,
+            document,
+            model,
+            "model_empty_or_rejected",
+            policy=policy,
+            normalized_model_fields=normalized_model_fields,
+            semantic_rejections=semantic_rejections,
+            validation_rejections=validation_rejections,
+        )
     if not judgments:
         return _result_record(
             context,
@@ -413,7 +433,14 @@ def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> 
     if not isinstance(payload, dict) or set(payload) != {"judgments"} or not isinstance(payload["judgments"], list):
         return raw, []
     required = {
-        "candidate_id", "axis", "stance", "quote", "document_sha256", "claim_type", "applicability", "direct_experience"
+        "candidate_id",
+        "axis",
+        "stance",
+        "quote",
+        "document_sha256",
+        "claim_type",
+        "applicability",
+        "direct_experience",
     }
     changes: list[list[str]] = []
     normalized_any = False
@@ -433,9 +460,7 @@ def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> 
             "document_sha256": context.document_sha256,
             "claim_type": claim_type_for_axis(EvidenceAxis(context.axis)).value,
             "applicability": (
-                Applicability.CUSTOMER_TASK.value
-                if context.axis == "Pain"
-                else Applicability.PRODUCT_MODEL.value
+                Applicability.CUSTOMER_TASK.value if context.axis == "Pain" else Applicability.PRODUCT_MODEL.value
             ),
         }
         changed = [field for field, value in fields.items() if item[field] != value]
@@ -446,7 +471,11 @@ def _normalize_requested_proposals(raw: str, context: StoredEvidenceContext) -> 
 
 
 def build_issue_31_report(
-    source_run: Path, contexts: tuple[StoredEvidenceContext, ...], results: tuple[dict, ...]
+    source_run: Path,
+    contexts: tuple[StoredEvidenceContext, ...],
+    results: tuple[dict, ...],
+    *,
+    policy: str = "strict-v2",
 ) -> dict:
     """Build the Issue #31-only seed list and five-axis customer evidence artifact."""
 
@@ -490,6 +519,7 @@ def build_issue_31_report(
                 verified,
                 seed_results,
                 score_100=normalized_axis_scores[axis],
+                counter_zero=policy == "counter-zero-v1",
             )
             for axis in AXES
         }
@@ -529,6 +559,7 @@ def build_issue_31_report(
     model_verified_proposals = sum(len(result["judgments"]) for result in results)
     return {
         "schema": "palgam_ai.issue_31_customer_evidence.v2",
+        "policy": policy,
         "source_run": str(source_run),
         "scope": "seed list and five customer-evidence axes only; no market, LG, overall score, or BE write",
         "summary": {
@@ -539,6 +570,12 @@ def build_issue_31_report(
             "adjudicated_contexts": len(results),
             "model_verified_proposals": model_verified_proposals,
             "semantic_rejected_judgments": model_verified_proposals - accepted_judgments,
+            "semantic_rejection_count": sum(len(result["semantic_rejections"]) for result in results),
+            "validation_rejection_count": sum(len(result["validation_rejections"]) for result in results),
+            "normalized_field_count": sum(
+                len(fields) for result in results for fields in result["normalized_model_fields"]
+            ),
+            "fallback_count": sum("fallback_provenance" in result for result in results),
             "accepted_judgments": accepted_judgments,
             "assessed_seeds": sum(item["customer_evidence_score"]["assessed_axes"] > 0 for item in seed_reports),
         },
@@ -777,12 +814,48 @@ def _passes_axis_semantics(
     return True
 
 
+def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str, policy: str) -> bool:
+    """Apply the immutable-quote policy without expanding the accepted quote."""
+
+    if not _passes_axis_semantics(axis, stance, quote, document_text=document_text):
+        if not (policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"} and axis == "Commitment"):
+            return False
+    if policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"} and axis == "Commitment":
+        windows = _adjacent_sentence_windows(document_text, quote)
+        return any(classify_commitment_signal(window) is not None for window in windows)
+    return True
+
+
+def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: str, policy: str) -> bool:
+    """Reject a nearby named competing product unless the signal belongs to this candidate."""
+
+    if policy == "strict-v2":
+        return True
+    groups = _identity_groups(entity)
+    for window in _adjacent_sentence_windows(document_text, quote):
+        # A product-like named model beside the candidate is ambiguous unless the quote itself
+        # carries candidate identity. This blocks Saros/Dreame problem transfer conservatively.
+        named_models = re.findall(r"\b[A-Z][A-Za-z]+\s+[A-Z]?[A-Za-z]*\d+[A-Za-z0-9-]*\b", window)
+        candidate_named = _matches_groups(window, groups)
+        if len(set(named_models)) > 1 and not _matches_groups(quote, groups):
+            return False
+        if candidate_named and axis == "Pain" and not _matches_groups(quote, groups):
+            # Pain may use context only where no competing named model is present.
+            return not named_models
+    return True
+
+
 def _deterministic_fallback(
     context: StoredEvidenceContext,
     entity: dict,
     document: EvidenceDocument,
     model: AnalysisModel,
     provider_error: str,
+    *,
+    policy: str = "fallback-v1",
+    normalized_model_fields: list[list[str]] | None = None,
+    semantic_rejections: list[dict] | None = None,
+    validation_rejections: list[dict] | None = None,
 ) -> dict:
     """Use conservative axis cues only when every provider failed."""
 
@@ -825,7 +898,11 @@ def _deterministic_fallback(
             ensure_ascii=False,
         )
         validation = validate_proposals(raw, candidate, document, identity_groups=_identity_groups(entity))
-        if validation.accepted and _passes_axis_semantics(context.axis, stance, quote, document_text=document.content):
+        if (
+            validation.accepted
+            and _passes_axis_semantics(context.axis, stance, quote, document_text=document.content)
+            and _policy_attribution_ok(quote, document.content, entity, context.axis, policy)
+        ):
             item = validation.accepted[0]
             return _result_record(
                 context,
@@ -845,7 +922,13 @@ def _deterministic_fallback(
                         "direct_experience": item.direct_experience,
                     }
                 ],
-            ) | {"model": "deterministic-fallback-v1"}
+            ) | {
+                "model": "deterministic-fallback-v1",
+                "fallback_provenance": {"policy": policy, "reason": provider_error, "quote_selection": "full_sentence"},
+                "normalized_model_fields": normalized_model_fields or [],
+                "semantic_rejections": semantic_rejections or [],
+                "validation_rejections": validation_rejections or [],
+            }
     return _result_record(context, status="failed", error_category=provider_error, model=model)
 
 
@@ -917,6 +1000,7 @@ def _axis_report(
     results: list[dict],
     *,
     score_100: float | None,
+    counter_zero: bool = False,
 ) -> dict:
     support = [item for item in judgments if item["axis"] == axis and item["stance"] == "support"]
     counter = [item for item in judgments if item["axis"] == axis and item["stance"] == "counter"]
@@ -932,7 +1016,7 @@ def _axis_report(
     else:
         status = "MIXED" if counter else "SUPPORTED"
     return {
-        "score": score_100,
+        "score": 0 if counter_zero and not support and counter else score_100,
         "status": status,
         "evidence_count": len(support) + len(counter),
         "coverage": 1.0 if score_100 is not None else 0.0,
