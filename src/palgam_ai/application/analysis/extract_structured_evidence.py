@@ -9,9 +9,10 @@ import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import Any
 
-EXTRACTION_VERSION = "structured-product-evidence-v1"
+EXTRACTION_VERSION = "structured-product-evidence-v2"
 MAX_INPUT_BYTES = 2_000_000
 MAX_JSON_DEPTH = 24
 MAX_OBJECTS = 2_000
@@ -71,16 +72,15 @@ def extract_structured_evidence(
     seen: set[tuple[str, str]] = set()
     matches_by_identity: dict[str, tuple[int, str, dict[str, Any]]] = {}
     for payload_index, payload in enumerate(_json_payloads(text)):
-        objects = list(_objects(payload))
-        if len(objects) > MAX_OBJECTS:
-            continue
-        matches = [
-            (path, obj)
-            for path, obj in objects
-            if _is_product(obj) and _matches_product(obj, aliases) and not _is_collection_item_path(path)
-        ]
-        for path, obj in matches:
+        # Visit product-shaped branches before generic descendants.  A retailer
+        # hydration payload may contain a large navigation tree ahead of its PDP.
+        for path, obj in _prioritized_objects(payload, aliases):
+            if not (_is_product(obj) and _matches_product(obj, aliases) and not _is_collection_item_path(path)):
+                continue
             matches_by_identity.setdefault(_object_identity(obj), (payload_index, path, obj))
+    for path, fields in _microdata_products(text, aliases):
+        obj = {key: value for key, value in fields.items()}
+        matches_by_identity.setdefault(_object_identity(obj), (-1, path, obj))
     # A structured Attention fact is attributable only when the document contains
     # one exact candidate product object.  Multiple matching variants are ambiguous.
     if len(matches_by_identity) != 1:
@@ -183,6 +183,32 @@ def _objects(value: Any, path: str = "", depth: int = 0) -> Iterator[tuple[str, 
             yield from _objects(child, f"{path}[{index}]", depth + 1)
 
 
+def _prioritized_objects(value: Any, aliases: list[list[str]]) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Bound traversal while visiting exact product-shaped objects first."""
+    visited = 0
+
+    def walk(current: Any, path: str = "", depth: int = 0) -> Iterator[tuple[str, dict[str, Any]]]:
+        nonlocal visited
+        if depth > MAX_JSON_DEPTH or visited >= MAX_OBJECTS:
+            return
+        if isinstance(current, dict):
+            visited += 1
+            yield path, current
+            children = list(current.items())
+            children.sort(
+                key=lambda item: not (
+                    isinstance(item[1], dict) and _is_product(item[1]) and _matches_product(item[1], aliases)
+                )
+            )
+            for key, child in children:
+                yield from walk(child, f"{path}.{key}", depth + 1)
+        elif isinstance(current, list):
+            for index, child in enumerate(current):
+                yield from walk(child, f"{path}[{index}]", depth + 1)
+
+    yield from walk(value)
+
+
 def _identity_aliases(entity: dict[str, Any]) -> list[list[str]]:
     groups = entity.get("identity_alias_groups") or entity.get("identity_groups") or []
     identifiers = [
@@ -208,7 +234,12 @@ def _contains(text: str, alias: str) -> bool:
 def _is_product(obj: dict[str, Any]) -> bool:
     keys = {str(key).casefold() for key in obj}
     return bool(keys & _PRODUCT_KEYS) and (
-        bool(keys & set(_COUNT_KEYS + _RATING_KEYS + _AVAILABILITY_KEYS)) or "@type" in keys
+        bool(keys & set(_COUNT_KEYS + _RATING_KEYS + _AVAILABILITY_KEYS))
+        or "@type" in keys
+        or any(
+            isinstance(value, dict) and _number(_first(value, _COUNT_KEYS)) is not None
+            for value in obj.values()
+        )
     )
 
 
@@ -216,6 +247,76 @@ def _is_collection_item_path(path: str) -> bool:
     """A product-card collection is not a product-detail object."""
 
     return bool(re.search(r"\.(?:carousel|recommendations?|products?)\[", path, re.I))
+
+
+@dataclass(slots=True)
+class _MicrodataScope:
+    path: str
+    product: bool
+    fields: dict[str, str]
+    tag: str
+
+
+class _MicrodataParser(HTMLParser):
+    """Read microdata only while inside an explicitly typed Product scope."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.scopes: list[_MicrodataScope] = []
+        self.products: list[_MicrodataScope] = []
+        self.index = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = {key.casefold(): value or "" for key, value in attrs}
+        itemtype = attributes.get("itemtype", "").casefold()
+        starts_scope = "itemscope" in attributes
+        if starts_scope:
+            self.index += 1
+            scope = _MicrodataScope(
+                path=f"microdata[{self.index}]", product="product" in itemtype.split("/"), fields={}, tag=tag,
+            )
+            self.scopes.append(scope)
+            if scope.product:
+                self.products.append(scope)
+        prop = attributes.get("itemprop", "").casefold()
+        product_scope = next((scope for scope in reversed(self.scopes) if scope.product), None)
+        if prop and product_scope:
+            value = attributes.get("content") or attributes.get("value") or attributes.get("href")
+            if value:
+                product_scope.fields[prop] = value
+
+    def handle_endtag(self, tag: str) -> None:
+        for index in range(len(self.scopes) - 1, -1, -1):
+            if self.scopes[index].tag == tag:
+                del self.scopes[index:]
+                return
+
+
+def _microdata_products(text: str, aliases: list[list[str]]) -> Iterator[tuple[str, dict[str, Any]]]:
+    if "itemprop" not in text.casefold() or "itemscope" not in text.casefold():
+        return
+    parser = _MicrodataParser()
+    try:
+        parser.feed(text)
+        parser.close()
+    except (AssertionError, ValueError):
+        return
+    for scope in parser.products:
+        fields = scope.fields
+        name = fields.get("name")
+        count = fields.get("ratingcount") or fields.get("reviewcount")
+        if not name or count is None:
+            continue
+        obj = {
+            "@type": "Product",
+            "name": name,
+            "aggregateRating": {
+                "ratingCount": count,
+                "ratingValue": fields.get("ratingvalue", ""),
+            },
+        }
+        if _matches_product(obj, aliases):
+            yield scope.path, obj
 
 
 def _product_fields(obj: dict[str, Any]) -> dict[str, Any]:
@@ -242,13 +343,13 @@ def _append_product_contexts(
     obj: dict[str, Any],
     provenance: dict[str, Any],
 ) -> None:
-    rating = _number(_first(obj, _RATING_KEYS) or _first_dict(obj.get("aggregateRating"), _RATING_KEYS))
-    count = _number(_first(obj, _COUNT_KEYS) or _first_dict(obj.get("aggregateRating"), _COUNT_KEYS))
-    if count is not None and count > 0:
+    for metric_path, rating, count in _rating_facts(obj):
+        if count is None or count <= 0:
+            continue
         fields = {"product": identity, "review_count": count}
         if rating is not None and rating > 0:
             fields["rating"] = rating
-        _append(out, seen, "Attention", fields, provenance)
+        _append(out, seen, "Attention", fields, {**provenance, "json_path": provenance["json_path"] + metric_path})
     if _first(obj, _AVAILABILITY_KEYS) is not None:
         _append(
             out, seen, "Product", {"product": identity, "availability": _first(obj, _AVAILABILITY_KEYS)}, provenance
@@ -260,6 +361,24 @@ def _append_product_contexts(
     }
     if specs:
         _append(out, seen, "Technology", {"product": identity, "specifications": specs}, provenance)
+
+
+def _rating_facts(obj: dict[str, Any]) -> Iterator[tuple[str, float | None, float | None]]:
+    """Yield locally paired count/rating values below one candidate Product object."""
+    for path, nested in _objects(obj):
+        terminal = path.rsplit(".", maxsplit=1)[-1].casefold()
+        ancestors = {segment.casefold() for segment in re.findall(r"\.([^.\[]+)", path)}
+        if (
+            (nested is not obj and _is_product(nested))
+            or _is_collection_item_path(path)
+            or (nested is not obj and terminal not in {"aggregaterating", "reviewinfo"})
+            or bool(ancestors & {"carousel", "recommendation", "recommendations", "products"})
+        ):
+            continue
+        count = _number(_first(nested, _COUNT_KEYS))
+        if count is None:
+            continue
+        yield path, _number(_first(nested, _RATING_KEYS)), count
 
 
 def _append_reviews(

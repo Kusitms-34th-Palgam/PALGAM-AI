@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+import pytest
+
 from palgam_ai.application.analysis.extract_structured_evidence import extract_structured_evidence
 
 ENTITY = {
@@ -51,6 +53,94 @@ def test_nested_and_escaped_hydration_payloads_are_parsed() -> None:
     text = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(escaped)}</script>'
     contexts = extract_structured_evidence(text, ENTITY, source_url="https://example.test/x1", document_sha256="a" * 64)
     assert {item.axis for item in contexts} == {"Attention", "Product"}
+
+
+def test_nested_review_info_is_extracted_from_the_one_exact_product_object() -> None:
+    payload = {
+        "page": {
+            "product": {
+                "@type": "Product",
+                "name": "Acme X1",
+                "reviewInfo": {"averageRating": "4.8", "reviewCount": "61"},
+            },
+            "recommendations": [{"name": "Acme X1", "reviewCount": 999}],
+        }
+    }
+    attention = next(item for item in _extract(payload) if item.axis == "Attention")
+    assert json.loads(attention.excerpt) == {"product": "Acme X1", "rating": 4.8, "review_count": 61.0}
+    assert attention.provenance["json_path"].endswith(".reviewInfo")
+
+
+def test_unrelated_nested_review_total_does_not_cross_product_or_object_boundaries() -> None:
+    payload = {
+        "@type": "Product",
+        "name": "Acme X1",
+        "recommendations": {"reviewInfo": {"reviewCount": 999}},
+    }
+    assert _extract(payload) == ()
+
+
+def test_microdata_rating_is_bound_to_its_exact_product_scope() -> None:
+    text = """
+    <section itemscope itemtype="https://schema.org/Product">
+      <meta itemprop="name" content="Acme X1">
+      <div itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating">
+        <meta itemprop="ratingValue" content="4.7"><meta itemprop="ratingCount" content="391">
+      </div>
+    </section>
+    <section itemscope itemtype="https://schema.org/Product">
+      <meta itemprop="name" content="Other X1"><meta itemprop="ratingCount" content="999">
+    </section>
+    """
+    contexts = extract_structured_evidence(text, ENTITY, source_url="https://example.test/x1", document_sha256="a" * 64)
+    attention = next(item for item in contexts if item.axis == "Attention")
+    assert json.loads(attention.excerpt)["review_count"] == 391.0
+    assert attention.provenance["json_path"] == "payload[-1]microdata[1].aggregateRating"
+
+
+@pytest.mark.parametrize(
+    ("entity", "payload", "count"),
+    [
+        (
+            {"identity_groups": [["Amazon Echo"], ["Show 8"]]},
+            {"name": "Amazon Echo Show 8", "reviewInfo": {"averageRating": 4.6, "reviewCount": 164}},
+            164,
+        ),
+        (
+            {"identity_groups": [["Dyson"], ["Spot+Scrub"]]},
+            {"name": "Dyson Spot+Scrub", "reviewInfo": {"averageRating": 4.5, "reviewCount": 61}},
+            61,
+        ),
+        (
+            {"identity_groups": [["Roborock"], ["Saros Z70"]]},
+            {"name": "Roborock Saros Z70", "aggregateRating": {"ratingValue": 4.7, "ratingCount": 15}},
+            15,
+        ),
+        (
+            {"identity_groups": [["Shark"], ["HV302"]]},
+            {"name": "Shark HV302 Rocket Pet", "aggregateRating": {"ratingValue": 4.4, "ratingCount": 391}},
+            391,
+        ),
+        (
+            {"identity_groups": [["Instant Pot"], ["Duo"]]},
+            {"name": "Instant Pot Duo", "reviewInfo": {"averageRating": 4.8, "reviewCount": 558}},
+            558,
+        ),
+    ],
+)
+def test_compact_retailer_product_shapes_preserve_positive_attention(entity, payload, count) -> None:
+    attention = next(
+        item
+        for item in extract_structured_evidence(
+            json.dumps({"page": {"product": payload}}),
+            entity,
+            source_url="https://retailer.test/product",
+            document_sha256="a" * 64,
+        )
+        if item.axis == "Attention"
+    )
+    assert json.loads(attention.excerpt)["review_count"] == float(count)
+    assert attention.provenance["source_fields"]["review_count"] == float(count)
 
 
 def test_invalid_counts_carousels_mismatch_and_ambiguity_are_rejected() -> None:
