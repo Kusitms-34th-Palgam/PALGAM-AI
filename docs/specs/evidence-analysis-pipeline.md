@@ -234,6 +234,11 @@ DB 스키마는 PALGAM-BE Flyway가 소유한다. 다음 의미는 구현 전 BE
   모든 정책은 다른 명명 제품의 문제를 후보로 전이하지 않는다. 제한 창에 여러 알려진
   제품이 있을 때 축 신호가 선택 후보에 명시적으로 연결되지 않으면 거절한다. null 상태를
   새 상태로 나누지 않으며 E5의 다섯 축 모두 필수인 산식도 바꾸지 않는다.
+  정책 선택 전에는 체크인된 정확도 fixture corpus를 각 정책의 attribution·semantic·fallback
+  gate에 네트워크 호출 없이 적용한다. 비교에는 `tp`, `fp`, `tn`, `fn`, precision, recall,
+  hard guard failures와 `eligible_for_selection`을 기록한다. cross-product·identity·availability
+  음성 fixture 하나라도 채택하면 해당 정책은 선택 부적격이다. 기존 실행 산출물은
+  `--evaluate-existing`으로 재평가해 새 `comparison-v2`만 쓰며, 원래 comparison은 변경하지 않는다.
 - Issue #31 실제 고객 근거 판독 기준 실행은 OpenCodex 로컬 OpenAI 호환 프록시
   `http://127.0.0.1:10100/v1/chat/completions`와 `gpt-5.6-luna`를 사용한다. 실행 버전과
   체크포인트 namespace는 결과에 남기며, 동일 입력·모델·실행 버전은 기존 체크포인트를

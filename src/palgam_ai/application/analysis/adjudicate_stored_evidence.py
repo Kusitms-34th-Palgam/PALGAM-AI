@@ -829,20 +829,83 @@ def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str,
 def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: str, policy: str) -> bool:
     """Reject a nearby named competing product unless the signal belongs to this candidate."""
 
-    if policy == "strict-v2":
-        return True
     groups = _identity_groups(entity)
     for window in _adjacent_sentence_windows(document_text, quote):
         # A product-like named model beside the candidate is ambiguous unless the quote itself
         # carries candidate identity. This blocks Saros/Dreame problem transfer conservatively.
         named_models = re.findall(r"\b[A-Z][A-Za-z]+\s+[A-Z]?[A-Za-z]*\d+[A-Za-z0-9-]*\b", window)
         candidate_named = _matches_groups(window, groups)
+        if named_models and candidate_named and not _matches_groups(quote, groups):
+            return False
         if len(set(named_models)) > 1 and not _matches_groups(quote, groups):
             return False
         if candidate_named and axis == "Pain" and not _matches_groups(quote, groups):
             # Pain may use context only where no competing named model is present.
             return not named_models
     return True
+
+
+def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
+    """Evaluate one checked-in precision case without a model or stored-run I/O.
+
+    Fixture proposals represent an otherwise schema-valid candidate judgment.  The
+    evaluator deliberately exercises only policy-owned gates: fallback admission,
+    axis semantics, and candidate attribution.
+    """
+
+    if policy not in POLICIES:
+        raise ValueError(f"unsupported policy: {policy}")
+    expected = case["expected"]
+    if expected not in {"accept", "reject"}:
+        raise ValueError(f"invalid fixture expected value: {expected}")
+    source = case["proposal_source"]
+    fallback_allowed = policy in {"fallback-v1", "context-fallback-v1", "counter-zero-v1"}
+    entity = {"identity_groups": case["identity_groups"]}
+    quote_has_identity = _matches_groups(case["quote"], _identity_groups(entity))
+    context_has_identity = any(
+        _matches_groups(window, _identity_groups(entity))
+        for window in _adjacent_sentence_windows(case["document"], case["quote"])
+    )
+    context_identity_allowed = policy in {"context-v1", "context-fallback-v1", "counter-zero-v1"}
+    accepted = (
+        (source == "model" or (source == "fallback" and fallback_allowed))
+        and (quote_has_identity or (context_identity_allowed and context_has_identity))
+        and _policy_semantics(
+            case["axis"], case["stance"], case["quote"], document_text=case["document"], policy=policy
+        )
+        and _policy_attribution_ok(case["quote"], case["document"], entity, case["axis"], policy)
+    )
+    return {
+        "name": case["name"],
+        "accepted": accepted,
+        "axis": case["axis"],
+        "stance": case["stance"],
+        "expected": expected,
+        "source_role": case["source_role"],
+        "hard_guard_negative": case.get("hard_guard_negative", False),
+    }
+
+
+def evaluate_policy_fixture_cases(cases: list[dict], policy: str) -> dict:
+    """Return deterministic precision metrics for one immutable policy corpus."""
+
+    results = [evaluate_policy_fixture_case(case, policy) for case in cases]
+    tp = sum(item["accepted"] and item["expected"] == "accept" for item in results)
+    fp = sum(item["accepted"] and item["expected"] == "reject" for item in results)
+    tn = sum(not item["accepted"] and item["expected"] == "reject" for item in results)
+    fn = sum(not item["accepted"] and item["expected"] == "accept" for item in results)
+    hard_guard_failures = [item["name"] for item in results if item["accepted"] and item["hard_guard_negative"]]
+    return {
+        "tp": tp,
+        "fp": fp,
+        "tn": tn,
+        "fn": fn,
+        "precision": round(tp / (tp + fp), 4) if tp + fp else None,
+        "recall": round(tp / (tp + fn), 4) if tp + fn else None,
+        "hard_guard_failures": hard_guard_failures,
+        "eligible_for_selection": not hard_guard_failures,
+        "cases": results,
+    }
 
 
 def _deterministic_fallback(

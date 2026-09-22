@@ -15,6 +15,7 @@ from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     adjudicate_stored_contexts,
     bounded_identity_context,
     build_issue_31_report,
+    evaluate_policy_fixture_cases,
     load_stored_contexts,
     write_issue_31_artifacts,
 )
@@ -29,6 +30,32 @@ from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME
 from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_policy_precision_fixture_has_hard_guard_and_confusion_metrics() -> None:
+    payload = json.loads((FIXTURES / "e5_policy_precision_cases.json").read_text(encoding="utf-8"))
+    assert len(payload["cases"]) >= 20
+
+    expected_matrices = {
+        "strict-v2": {"tp": 8, "fp": 0, "tn": 9, "fn": 3},
+        "context-v1": {"tp": 8, "fp": 0, "tn": 9, "fn": 3},
+        "fallback-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
+        "context-fallback-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
+        "counter-zero-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
+    }
+    for policy, expected in expected_matrices.items():
+        metrics = evaluate_policy_fixture_cases(payload["cases"], policy)
+        assert {key: metrics[key] for key in expected} == expected
+        assert metrics["tp"] + metrics["fp"] + metrics["tn"] + metrics["fn"] == len(payload["cases"])
+        assert metrics["hard_guard_failures"] == []
+        assert metrics["eligible_for_selection"] is True
+
+
+def test_strict_policy_does_not_admit_fallback_fixture() -> None:
+    payload = json.loads((FIXTURES / "e5_policy_precision_cases.json").read_text(encoding="utf-8"))
+    metrics = evaluate_policy_fixture_cases(payload["cases"], "strict-v2")
+
+    assert metrics["fn"] >= 1
 
 
 class FixtureModel:
