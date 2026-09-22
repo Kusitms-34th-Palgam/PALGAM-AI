@@ -47,6 +47,28 @@ provider/model 호출 전에 거부한다.
 
 ### E5 표적 원문 확장 계약
 
+### 저장 원문의 구조화 제품·리뷰 근거 추출
+
+E5 재판독의 일반 코드 단계는 모든 `scoring_eligible` 후보의 보존 원문에서 JSON-LD와
+내장 hydration/GraphQL JSON 객체를 제한적으로 읽을 수 있다. 이는 판매자·후보·URL·CSS
+selector에 의존하지 않는 표준/의미 필드 어휘만 사용하며, 원본 파일은 읽기 전용으로 유지한다.
+
+- 후보의 alias 그룹과 모델/SKU 식별자가 **같은 구조화 제품 객체**에서 모두 일치할 때만 제품
+  레코드로 귀속한다. 여러 제품·추천 carousel·다른 제품의 하위 리뷰는 귀속하지 않는다.
+- 일반 텍스트 창보다 먼저 결정론적 context를 낸다. 양수이고 유한한 review/rating count는
+  Attention, 정확한 제품 identity와 판매/availability는 Product, 정확한 identity와 concrete
+  spec은 Technology에만 낸다. rating은 양수 count가 있을 때만 포함한다. 0·음수·비유한·형식
+  오류 count 및 navigation 수치는 거절한다. 구조화 리뷰 body는 해당 제품 아래에 있을 때만
+  Pain와 Commitment context로 내며 review id/date/rating/verified-purchase 메타데이터를 보존한다.
+- 각 context에는 원 URL, 원문 SHA-256, JSON path/object identity, extraction version 및 정확한
+  정규화 source fields를 provenance로 보존한다. candidate/axis/document hash/정규화 excerpt 기준으로
+  중복을 제거하고 ID와 출력 순서는 결정론적이다.
+- 입력 byte, JSON depth, object 수, 문서별 context 수와 excerpt 크기는 코드 상한을 강제한다.
+  상한 초과·파싱 오류·모호한 귀속은 fail-closed로 context를 내지 않는다.
+- 이 단계는 일반 코드의 구조적 추출일 뿐 의미 판독이나 점수화가 아니다. 리뷰의 Pain/Commitment
+  의미와 모든 policy 수용은 계속 Luna 제안 및 기존 결정론 policy가 소유한다. strict E5, policy,
+  runtime 기본값, BE/API/DB 계약은 변경하지 않는다.
+
 누락 축을 보강할 때 `scripts/extend_e5_targeted_evidence.py`는
 `--source-run --output-run --manifest`를 받는다. `output-run`은 반드시 없어야 하며,
 실행기는 source run 전체를 hard-link로 복제한 뒤 새 `targeted-pages/`에만 원문 record와

@@ -7,8 +7,9 @@ import json
 import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any
 
 from palgam_ai.application.analysis.adjudicate_evidence import (
     ADJUDICATION_JSON_SCHEMA,
@@ -19,6 +20,10 @@ from palgam_ai.application.analysis.adjudicate_evidence import (
     validate_proposals,
 )
 from palgam_ai.application.analysis.classify_commitment import classify_commitment_signal
+from palgam_ai.application.analysis.extract_structured_evidence import (
+    EXTRACTION_VERSION,
+    extract_structured_evidence,
+)
 from palgam_ai.application.analysis.run_five_axis_evidence_batch import classify_source_role, source_group
 from palgam_ai.application.analysis.score_candidate import AXIS_WEIGHTS, score_candidate
 from palgam_ai.domain.analysis.adjudication import (
@@ -164,6 +169,7 @@ class StoredEvidenceContext:
     document_sha256: str
     document_path: str
     excerpt: str
+    structured_provenance: dict[str, Any] = field(default_factory=dict)
 
 
 def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[StoredEvidenceContext, ...]:
@@ -198,6 +204,30 @@ def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[
             if not excerpt:
                 continue
             document_sha256 = hashlib.sha256(text.encode()).hexdigest()
+            structured = extract_structured_evidence(
+                text, entity, source_url=original["url"], document_sha256=document_sha256
+            )
+            for evidence in structured:
+                context_id = hashlib.sha256(
+                    f"{EXTRACTION_VERSION}\0{candidate_id}\0{evidence.axis}\0{original['url']}\0"
+                    f"{document_sha256}\0{evidence.excerpt}".encode()
+                ).hexdigest()[:24]
+                selected.append(
+                    StoredEvidenceContext(
+                        context_id=context_id,
+                        candidate_id=candidate_id,
+                        title=seed["title"],
+                        axis=evidence.axis,
+                        intent="support",
+                        url=original["url"],
+                        source_group=original["source_group"],
+                        source_role=_stored_source_role(original["url"], text, entity),
+                        document_sha256=document_sha256,
+                        document_path=page["_path"],
+                        excerpt=evidence.excerpt,
+                        structured_provenance=evidence.provenance,
+                    )
+                )
             requested_axes = [(original["axis"], original["intent"])]
             if original["axis"] != "Pain":
                 requested_axes.append(("Pain", "support"))
@@ -230,7 +260,7 @@ def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[
                     )
                 )
                 seen.add(derived_identity)
-    return tuple(selected)
+    return tuple(sorted(selected, key=lambda item: (item.candidate_id, item.axis, item.url, item.context_id)))
 
 
 def bounded_identity_context(
@@ -550,8 +580,13 @@ def _adjudicate_one(
         if item.stance is not EvidenceStance.CONTEXT
     ]
     if not judgments and policy in {
-        "fallback-v1", "context-fallback-v1", "counter-zero-v1", "document-fallback-v2",
-        "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+        "fallback-v1",
+        "context-fallback-v1",
+        "counter-zero-v1",
+        "document-fallback-v2",
+        "span-document-fallback-v2",
+        "attention-signal-v2",
+        "broad-evidence-v2",
     }:
         return _deterministic_fallback(
             context,
@@ -986,11 +1021,7 @@ def _candidate_identity_is_admissible(quote: str, document_text: str, entity: di
     if not confounders and not hardware_aliases:
         return True
     attribution_windows = _attribution_windows(document_text, quote, entity)
-    if any(
-        _contains_alias(window, alias)
-        for window in attribution_windows
-        for alias in confounders
-    ):
+    if any(_contains_alias(window, alias) for window in attribution_windows for alias in confounders):
         return False
     if axis in {"Pain", "Commitment"} and hardware_aliases:
         # A family name alone does not establish customer experience of this hardware.
@@ -1030,15 +1061,12 @@ def _axis_signal_applies_to_hardware(sentence: str, axis: str) -> bool:
 
     if axis == "Pain":
         return bool(
-            FALLBACK_CUES["Pain"]["support"].search(sentence)
-            or FALLBACK_CUES["Pain"]["counter"].search(sentence)
+            FALLBACK_CUES["Pain"]["support"].search(sentence) or FALLBACK_CUES["Pain"]["counter"].search(sentence)
         )
     return classify_commitment_signal(sentence) is not None
 
 
-def _judgment_is_admissible(
-    axis: str, stance: str, quote: str, document_text: str, entity: dict, policy: str
-) -> bool:
+def _judgment_is_admissible(axis: str, stance: str, quote: str, document_text: str, entity: dict, policy: str) -> bool:
     """Apply every replay and report-time judgment guard from the same source window."""
 
     return (
@@ -1106,10 +1134,9 @@ def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str,
 def _attention_fact_bound_to_candidate(quote: str) -> bool:
     """Recognize positive measurable attention inside an exact candidate-bearing quote."""
 
-    return (
-        any(float(value.replace(",", "")) > 0 for value in _attention_quantity_values(quote))
-        and not BOILERPLATE_RE.search(quote)
-    )
+    return any(
+        float(value.replace(",", "")) > 0 for value in _attention_quantity_values(quote)
+    ) and not BOILERPLATE_RE.search(quote)
 
 
 def _attention_has_quantity(quote: str) -> bool:
@@ -1159,8 +1186,13 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
         raise ValueError(f"invalid fixture expected value: {expected}")
     source = case["proposal_source"]
     fallback_allowed = policy in {
-        "fallback-v1", "context-fallback-v1", "counter-zero-v1", "document-fallback-v2",
-        "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+        "fallback-v1",
+        "context-fallback-v1",
+        "counter-zero-v1",
+        "document-fallback-v2",
+        "span-document-fallback-v2",
+        "attention-signal-v2",
+        "broad-evidence-v2",
     }
     entity = {
         "identity_groups": case["identity_groups"],
@@ -1173,15 +1205,19 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
         for window in _adjacent_sentence_windows(case["document"], case["quote"])
     )
     context_identity_allowed = policy in {
-        "context-v1", "context-fallback-v1", "counter-zero-v1", "span-v2",
-        "document-fallback-v2", "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
+        "context-v1",
+        "context-fallback-v1",
+        "counter-zero-v1",
+        "span-v2",
+        "document-fallback-v2",
+        "span-document-fallback-v2",
+        "attention-signal-v2",
+        "broad-evidence-v2",
     }
     accepted = (
         (source == "model" or (source == "fallback" and fallback_allowed))
         and (quote_has_identity or (context_identity_allowed and context_has_identity))
-        and _judgment_is_admissible(
-            case["axis"], case["stance"], case["quote"], case["document"], entity, policy
-        )
+        and _judgment_is_admissible(case["axis"], case["stance"], case["quote"], case["document"], entity, policy)
     )
     return {
         "name": case["name"],
@@ -1286,9 +1322,8 @@ def _deterministic_fallback(
         validation = validate_proposals(
             raw, candidate, document, identity_groups=_identity_groups(entity), policy=policy
         )
-        if (
-            validation.accepted
-            and _judgment_is_admissible(context.axis, stance, quote, document.content, entity, policy)
+        if validation.accepted and _judgment_is_admissible(
+            context.axis, stance, quote, document.content, entity, policy
         ):
             item = validation.accepted[0]
             return _result_record(
