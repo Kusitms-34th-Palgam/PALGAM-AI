@@ -174,6 +174,18 @@ def test_candidate_sku_binds_a_product_without_candidate_specific_logic() -> Non
     assert [item.axis for item in contexts] == ["Attention"]
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Replacement brush for Acme X1",
+        "Acme X1 compatible with spare parts kit",
+        "적합 (Acme X1) 교체 예비 부품",
+    ],
+)
+def test_accessory_listings_are_not_the_candidate_product(name: str) -> None:
+    assert _extract({"@type": "Product", "name": name, "offers": {"availability": "InStock"}}) == ()
+
+
 def test_repeated_hydration_records_with_one_count_are_one_product() -> None:
     payload = [
         {"name": {"short": "Acme X1"}, "skuId": "42", "reviewInfo": {"reviewCount": 8}},

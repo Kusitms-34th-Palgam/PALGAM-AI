@@ -81,6 +81,7 @@ def extract_structured_evidence(
     for path, fields in _microdata_products(text, aliases):
         obj = {key: value for key, value in fields.items()}
         matches.append((-1, path, obj))
+    matches = [match for match in matches if not _is_accessory_identity(_identity_text(_product_fields(match[2])))]
     selected = _select_product_record(matches)
     if selected is None:
         return ()
@@ -307,6 +308,29 @@ def _is_product(obj: dict[str, Any]) -> bool:
             for value in obj.values()
         )
     )
+
+
+# A listing that sells parts *for* a product is not that product.  These markers are
+# generic commerce vocabulary, never a site or candidate name.
+_ACCESSORY_MARKERS = (
+    "replacement",
+    "spare part",
+    "spare parts",
+    "accessory",
+    "accessories",
+    "compatible with",
+    "compatible for",
+    "fits ",
+    "부품",
+    "액세서리",
+    "호환",
+    "적합",
+)
+
+
+def _is_accessory_identity(identity: str) -> bool:
+    folded = identity.casefold()
+    return any(marker in folded for marker in _ACCESSORY_MARKERS)
 
 
 def _is_collection_item_path(path: str) -> bool:
