@@ -43,11 +43,11 @@ def test_policy_precision_fixture_has_hard_guard_and_confusion_metrics() -> None
     assert len(payload["cases"]) >= 20
 
     expected_matrices = {
-        "strict-v2": {"tp": 8, "fp": 0, "tn": 9, "fn": 3},
-        "context-v1": {"tp": 8, "fp": 0, "tn": 9, "fn": 3},
-        "fallback-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
-        "context-fallback-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
-        "counter-zero-v1": {"tp": 9, "fp": 0, "tn": 9, "fn": 2},
+        "strict-v2": {"tp": 10, "fp": 0, "tn": 13, "fn": 3},
+        "context-v1": {"tp": 10, "fp": 0, "tn": 13, "fn": 3},
+        "fallback-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
+        "context-fallback-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
+        "counter-zero-v1": {"tp": 11, "fp": 0, "tn": 13, "fn": 2},
     }
     for policy, expected in expected_matrices.items():
         metrics = evaluate_policy_fixture_cases(payload["cases"], policy)
@@ -62,6 +62,24 @@ def test_strict_policy_does_not_admit_fallback_fixture() -> None:
     metrics = evaluate_policy_fixture_cases(payload["cases"], "strict-v2")
 
     assert metrics["fn"] >= 1
+
+
+@pytest.mark.parametrize("policy", sorted(POLICIES))
+def test_apple_tv_hardware_identity_confounders_are_hard_guards_for_every_policy(policy: str) -> None:
+    payload = json.loads((FIXTURES / "e5_policy_precision_cases.json").read_text(encoding="utf-8"))
+    cases = [
+        case
+        for case in payload["cases"]
+        if case["name"].startswith("apple_tv_") or case["name"] == "iphone_remote_usage_commitment"
+    ]
+
+    metrics = evaluate_policy_fixture_cases(cases, policy)
+
+    assert metrics["hard_guard_failures"] == []
+    assert {item["name"] for item in metrics["cases"] if item["accepted"]} == {
+        "apple_tv_4k_six_month_use",
+        "apple_tv_siri_remote_pain",
+    }
 
 
 def test_paired_capture_calls_once_and_replays_exact_raw_response(tmp_path) -> None:

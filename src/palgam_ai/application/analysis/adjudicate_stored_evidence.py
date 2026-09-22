@@ -512,6 +512,7 @@ def _adjudicate_one(
             document_text=text,
             policy=policy,
         )
+        and _candidate_identity_is_admissible(item.quote, text, entity, context.axis)
         and (item.axis is not EvidenceAxis.COMMITMENT or _matches_groups(item.quote, _identity_groups(entity)))
         and _policy_attribution_ok(item.quote, text, entity, context.axis, policy)
     ]
@@ -936,6 +937,23 @@ def _identity_groups(entity: dict) -> list[list[str]]:
     return [list(group) for group in groups or () if group]
 
 
+def _candidate_identity_is_admissible(quote: str, document_text: str, entity: dict, axis: str) -> bool:
+    """Reject entity-specific confounders before any policy can score them."""
+
+    confounders = entity.get("identity_confounder_aliases") or ()
+    hardware_aliases = entity.get("customer_hardware_aliases") or ()
+    if not confounders and not hardware_aliases:
+        return True
+    window = next(iter(_adjacent_sentence_windows(document_text, quote)), quote)
+    has_hardware_identity = any(_contains_alias(window, alias) for alias in hardware_aliases)
+    if any(_contains_alias(quote, alias) for alias in confounders):
+        return False
+    if axis in {"Pain", "Commitment"} and hardware_aliases:
+        # A family name alone does not establish that a customer used this hardware.
+        return has_hardware_identity
+    return True
+
+
 def _stored_source_role(url: str, text: str, entity: dict) -> str:
     role = classify_source_role(url, _candidate(entity, url))
     if role is SourceRole.THIRD_PARTY and re.search(
@@ -1031,7 +1049,11 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
         "fallback-v1", "context-fallback-v1", "counter-zero-v1", "document-fallback-v2",
         "span-document-fallback-v2", "attention-signal-v2", "broad-evidence-v2",
     }
-    entity = {"identity_groups": case["identity_groups"]}
+    entity = {
+        "identity_groups": case["identity_groups"],
+        "identity_confounder_aliases": case.get("identity_confounder_aliases", ()),
+        "customer_hardware_aliases": case.get("customer_hardware_aliases", ()),
+    }
     quote_has_identity = _matches_groups(case["quote"], _identity_groups(entity))
     context_has_identity = any(
         _matches_groups(window, _identity_groups(entity))
@@ -1047,6 +1069,7 @@ def evaluate_policy_fixture_case(case: dict, policy: str) -> dict:
         and _policy_semantics(
             case["axis"], case["stance"], case["quote"], document_text=case["document"], policy=policy
         )
+        and _candidate_identity_is_admissible(case["quote"], case["document"], entity, case["axis"])
         and _policy_attribution_ok(case["quote"], case["document"], entity, case["axis"], policy)
     )
     return {
@@ -1113,6 +1136,7 @@ def _deterministic_fallback(
             or quote.startswith(("#", "*", "[", "!"))
             or any(marker in quote for marker in ("http", "](", "|", "할인가", "가격대", "판매처", "문의주세요"))
             or not _matches_groups(identity_window, context_groups)
+            or not _candidate_identity_is_admissible(quote, document.content, entity, context.axis)
         ):
             continue
         stance = next((name for name in ("counter", "support") if patterns[name].search(quote)), None)
