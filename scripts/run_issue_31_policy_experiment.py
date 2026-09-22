@@ -15,6 +15,7 @@ from palgam_ai.application.analysis.adjudicate_stored_evidence import (
     build_issue_31_report,
     capture_paired_proposals,
     evaluate_policy_fixture_cases,
+    neutral_proposal_prompt,
     replay_paired_proposals,
     write_issue_31_artifacts,
 )
@@ -42,6 +43,7 @@ POLICIES = (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = REPO_ROOT / "tests/fixtures/e5_policy_precision_cases.json"
 PROPOSALS_NAME = "paired-raw-proposals.json"
+PROPOSALS_SCHEMA = "palgam_ai.issue_31_paired_proposals.v1"
 
 
 def _canonical(value: Any) -> str:
@@ -61,6 +63,78 @@ def _append_only(path: Path, payload: dict) -> None:
 
 def _proposal_hash(proposals: tuple[dict, ...]) -> str:
     return hashlib.sha256(_canonical(proposals).encode()).hexdigest()
+
+
+def _seed_proposals(
+    artifact_path: Path,
+    contexts: tuple,
+    *,
+    provider: str,
+    model_name: str,
+    checkpoint_dir: Path | None = None,
+) -> tuple[str, int]:
+    """Validate an immutable capture and checkpoint only exactly reusable proposals."""
+
+    artifact_bytes = artifact_path.read_bytes()
+    try:
+        artifact = json.loads(artifact_bytes)
+    except json.JSONDecodeError as error:
+        raise ValueError("seed proposal artifact is not valid JSON") from error
+    if not isinstance(artifact, dict) or artifact.get("schema") != PROPOSALS_SCHEMA:
+        raise ValueError("seed proposal artifact schema mismatch")
+    proposals = artifact.get("proposals")
+    if not isinstance(proposals, list) or artifact.get("proposal_count") != len(proposals):
+        raise ValueError("seed proposal artifact count mismatch")
+    if artifact.get("proposal_run_sha256") != _proposal_hash(tuple(proposals)):
+        raise ValueError("seed proposal artifact hash mismatch")
+
+    by_context: dict[str, dict] = {}
+    required = {
+        "context_id",
+        "source_sha256",
+        "prompt_sha256",
+        "provider",
+        "model",
+        "raw_model_json",
+        "transport_error_category",
+    }
+    for proposal in proposals:
+        if not isinstance(proposal, dict) or not required <= set(proposal):
+            raise ValueError("seed proposal record is malformed")
+        if not all(
+            isinstance(proposal[key], str) for key in required - {"raw_model_json", "transport_error_category"}
+        ):
+            raise ValueError("seed proposal record is malformed")
+        if proposal["raw_model_json"] is not None and not isinstance(proposal["raw_model_json"], str):
+            raise ValueError("seed proposal record is malformed")
+        if proposal["transport_error_category"] is not None and not isinstance(
+            proposal["transport_error_category"], str
+        ):
+            raise ValueError("seed proposal record is malformed")
+        context_id = proposal["context_id"]
+        if context_id in by_context:
+            raise ValueError(f"seed proposal artifact has duplicate context ID: {context_id}")
+        by_context[context_id] = proposal
+
+    reused = 0
+    for context in contexts:
+        proposal = by_context.get(context.context_id)
+        if proposal is None:
+            continue
+        prompt_sha256 = hashlib.sha256(neutral_proposal_prompt(context).encode()).hexdigest()
+        identity = {
+            "context_id": context.context_id,
+            "source_sha256": context.document_sha256,
+            "prompt_sha256": prompt_sha256,
+            "provider": provider,
+            "model": model_name,
+        }
+        if {key: proposal[key] for key in identity} != identity:
+            continue
+        if checkpoint_dir is not None:
+            _append_only(checkpoint_dir / f"{context.context_id}.json", proposal)
+        reused += 1
+    return hashlib.sha256(artifact_bytes).hexdigest(), reused
 
 
 def _precision(policy: str, fixture: Path) -> dict:
@@ -118,6 +192,7 @@ def main() -> int:
     parser.add_argument("--output-root", required=True, type=Path)
     parser.add_argument("--mode", required=True, choices=("create", "resume", "replay-existing"))
     parser.add_argument("--proposal-artifact", type=Path)
+    parser.add_argument("--seed-proposal-artifact", type=Path)
     parser.add_argument("--provider", choices=("openrouter", "opencodex"), default="openrouter")
     parser.add_argument("--model")
     parser.add_argument("--run-version", default="issue31-paired-v1")
@@ -131,6 +206,10 @@ def main() -> int:
             raise FileExistsError("replay-existing requires an absent paired output root")
         if args.proposal_artifact is None:
             raise ValueError("replay-existing requires --proposal-artifact")
+        if args.seed_proposal_artifact is not None:
+            raise ValueError("replay-existing cannot seed proposals")
+    elif args.mode == "resume" and args.seed_proposal_artifact is not None:
+        raise ValueError("resume cannot seed proposals")
     else:
         _validate_output_root(args.mode, args.output_root)
     model_name = args.model or (
@@ -138,6 +217,28 @@ def main() -> int:
     )
     proposal_run = args.output_root / "proposal-run"
     prepare_mode = "create" if args.mode == "replay-existing" else args.mode
+    def seed_metadata(contexts: tuple) -> dict[str, Any]:
+        if args.mode == "resume":
+            existing = json.loads((proposal_run / METADATA_NAME).read_text(encoding="utf-8"))
+            return {
+                key: existing.get(key)
+                for key in ("seed_proposal_artifact_sha256", "reused_proposal_count", "newly_called_proposal_count")
+            }
+        if args.mode != "create" or args.seed_proposal_artifact is None:
+            return {
+                "seed_proposal_artifact_sha256": None,
+                "reused_proposal_count": 0,
+                "newly_called_proposal_count": len(contexts),
+            }
+        seed_sha256, reused = _seed_proposals(
+            args.seed_proposal_artifact, contexts, provider=args.provider, model_name=model_name
+        )
+        return {
+            "seed_proposal_artifact_sha256": seed_sha256,
+            "reused_proposal_count": reused,
+            "newly_called_proposal_count": len(contexts) - reused,
+        }
+
     metadata, contexts = prepare_run(
         mode=prepare_mode,
         source_run=args.source_run,
@@ -147,6 +248,7 @@ def main() -> int:
         model=model_name,
         run_version=args.run_version,
         policy="paired-neutral-v1",
+        metadata_enricher=seed_metadata,
     )
     if args.mode == "replay-existing":
         artifact = json.loads(args.proposal_artifact.read_text(encoding="utf-8"))
@@ -162,6 +264,14 @@ def main() -> int:
             ):
                 raise ValueError("proposal artifact source/context identity mismatch")
     else:
+        if args.mode == "create" and args.seed_proposal_artifact is not None:
+            _seed_proposals(
+                args.seed_proposal_artifact,
+                contexts,
+                provider=args.provider,
+                model_name=model_name,
+                checkpoint_dir=proposal_run / "checkpoints",
+            )
         model = (
             configured_opencodex_model(model=model_name, timeout_seconds=args.timeout)
             if args.provider == "opencodex"
@@ -178,7 +288,7 @@ def main() -> int:
     _append_only(
         proposal_run / PROPOSALS_NAME,
         {
-            "schema": "palgam_ai.issue_31_paired_proposals.v1",
+            "schema": PROPOSALS_SCHEMA,
             "proposal_run_sha256": proposal_hash,
             "proposal_count": len(proposals),
             "proposals": proposals,

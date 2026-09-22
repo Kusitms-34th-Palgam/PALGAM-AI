@@ -81,6 +81,15 @@ append-only 원자 쓰기로 즉시 보존한다. resume은 이 다섯 identity�
 재사용하고 불일치는 실패하며, 누락된 문맥만 호출한다. 출력 순서는 입력 문맥 순서다. 원문 전문이나
 credential은 proposal checkpoint에 쓰지 않는다.
 
+`create`는 선택적으로 `--seed-proposal-artifact`를 받을 수 있다. seed artifact는 정확한
+paired proposal schema, count, canonical proposal-run SHA-256을 가져야 하며 duplicate context ID나
+필수 identity/raw-response 필드가 없는 record는 전체 실행을 실패시킨다. 새 source에 없는 seed
+context는 무시한다. 현재 문맥의 context ID, source SHA-256, 현재 중립 prompt SHA-256, provider와
+model이 모두 같은 record만 새 proposal-run checkpoint로 append-only 복사한다. source·prompt가
+변했거나 provider/model이 다른 record는 재사용하지 않고 Luna를 새로 호출한다. proposal-run metadata는
+seed artifact SHA-256, 재사용 count와 새 호출 count를 기록하고, 최종 proposal hash는 입력 문맥의
+결정적 순서로 모든 proposal을 포함한다.
+
 정책 출력은 proposal context가 모두 완료된 뒤에만 각각 별도 append-only 디렉터리에 같은 raw proposal을 replay하며, shared proposal
 run hash/count와 context count를 metadata에 남긴다. replay checkpoint는 정규화, validation/
 semantic rejection, fallback 및 raw-response hash provenance를 보존한다. comparison은 strict-v2

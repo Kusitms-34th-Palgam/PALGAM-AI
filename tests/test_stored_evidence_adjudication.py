@@ -31,7 +31,7 @@ from palgam_ai.domain.analysis.scoring import CommitmentSignal
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from run_issue_31_openrouter_batch import CANONICAL_CANDIDATE_IDS, METADATA_NAME, prepare_run  # noqa: E402
-from run_issue_31_policy_experiment import _validate_output_root  # noqa: E402
+from run_issue_31_policy_experiment import _seed_proposals, _validate_output_root  # noqa: E402
 
 from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score
 
@@ -308,6 +308,93 @@ def test_paired_capture_parallel_resume_is_ordered_and_calls_only_missing_contex
         contexts, partial_model, provider="opencodex", model_name="luna", checkpoint_dir=checkpoints, workers=2
     )
     assert len(partial_model.calls) == 1
+
+
+def test_paired_capture_seeds_unchanged_contexts_and_calls_only_new_contexts(tmp_path) -> None:
+    contexts = tuple(
+        StoredEvidenceContext(
+            context_id=f"paired-{index}", candidate_id="aster", title="Aster", axis="Technology",
+            intent="support", document_path=f"pages/{index}.json", url=f"https://example.test/{index}",
+            source_group="example.test", source_role="third_party", document_sha256=f"{index:064x}",
+            excerpt=f"Aster evidence {index}.",
+        )
+        for index in range(1116)
+    )
+    seed_contexts = contexts[:1110]
+
+    class Model:
+        last_model = "luna"
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def propose(self, *, prompt: str, schema: dict[str, object]) -> str:
+            del prompt, schema
+            self.calls += 1
+            return '{"judgments":[]}'
+
+    seed = capture_paired_proposals(seed_contexts, Model(), provider="opencodex", model_name="luna")
+    artifact = {
+        "schema": "palgam_ai.issue_31_paired_proposals.v1",
+        "proposal_count": len(seed),
+        "proposal_run_sha256": hashlib.sha256(
+            json.dumps(seed, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+        "proposals": seed,
+    }
+    path = tmp_path / "seed.json"
+    path.write_text(json.dumps(artifact), encoding="utf-8")
+    _, reused = _seed_proposals(
+        path, contexts, provider="opencodex", model_name="luna", checkpoint_dir=tmp_path / "checkpoints"
+    )
+    model = Model()
+    proposals = capture_paired_proposals(
+        contexts, model, provider="opencodex", model_name="luna", checkpoint_dir=tmp_path / "checkpoints"
+    )
+    assert reused == 1110
+    assert model.calls == 6
+    assert [proposal["context_id"] for proposal in proposals] == [context.context_id for context in contexts]
+
+
+@pytest.mark.parametrize("change", ("source", "prompt", "provider", "model"))
+def test_seeded_capture_does_not_reuse_changed_identity(tmp_path, change: str) -> None:
+    context = StoredEvidenceContext(
+        context_id="paired", candidate_id="aster", title="Aster", axis="Technology", intent="support",
+        document_path="pages/aster.json", url="https://example.test/aster", source_group="example.test",
+        source_role="third_party", document_sha256="a" * 64, excerpt="Aster evidence.",
+    )
+    proposal = capture_paired_proposals((context,), EmptyModel(), provider="opencodex", model_name="luna")[0]
+    if change == "source":
+        proposal["source_sha256"] = "b" * 64
+    elif change == "prompt":
+        proposal["prompt_sha256"] = "b" * 64
+    elif change == "provider":
+        proposal["provider"] = "openrouter"
+    else:
+        proposal["model"] = "other"
+    artifact = {"schema": "palgam_ai.issue_31_paired_proposals.v1", "proposal_count": 1, "proposals": [proposal]}
+    artifact["proposal_run_sha256"] = hashlib.sha256(
+        json.dumps(artifact["proposals"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    path = tmp_path / "seed.json"
+    path.write_text(json.dumps(artifact), encoding="utf-8")
+    _, reused = _seed_proposals(
+        path, (context,), provider="opencodex", model_name="luna", checkpoint_dir=tmp_path / "checkpoints"
+    )
+    assert reused == 0
+
+
+def test_seeded_capture_rejects_malformed_artifact(tmp_path) -> None:
+    path = tmp_path / "seed.json"
+    proposals = [{}]
+    path.write_text(json.dumps({
+        "schema": "palgam_ai.issue_31_paired_proposals.v1", "proposal_count": 1, "proposals": proposals,
+        "proposal_run_sha256": hashlib.sha256(
+            json.dumps(proposals, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="malformed"):
+        _seed_proposals(path, (), provider="opencodex", model_name="luna", checkpoint_dir=tmp_path / "checkpoints")
 
 
 def test_paired_capture_rejects_checkpoint_identity_mismatch(tmp_path) -> None:

@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -114,6 +115,7 @@ def prepare_run(
     model: str,
     run_version: str,
     policy: str = "strict-v2",
+    metadata_enricher: Callable[[tuple], dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], tuple]:
     """Validate lifecycle and provenance before a provider object can be constructed."""
 
@@ -131,7 +133,10 @@ def prepare_run(
     )
     if {canonical_candidate_id(context.candidate_id) for context in selected_contexts} != selected_ids:
         raise ValueError("selected contexts do not exactly equal candidate manifest")
-    metadata = _metadata(source_run, manifest, provider, model, run_version, policy)
+    metadata = {
+        **_metadata(source_run, manifest, provider, model, run_version, policy),
+        **(metadata_enricher(selected_contexts) if metadata_enricher else {}),
+    }
     if mode == "create":
         if output_run.exists():
             raise FileExistsError("create mode requires an absent output run")
