@@ -36,6 +36,7 @@ AXIS_LABELS = {
     "Technology": "\ud574\uacb0 \uac00\ub2a5\uc131",
     "Commitment": "\uad6c\ub9e4\u00b7\uc0ac\uc6a9 \ud589\ub3d9",
 }
+DATASET_VERSION = "frontier-2026-09-22-absolute-v2-provisional-e5-partial-overall-v1"
 COMPANY_NAMES = {
     "lg": "LG",
     "samsung-electronics": "Samsung Electronics",
@@ -167,17 +168,17 @@ def main() -> int:
         market = score_row.get("market_score")
         opportunity_score = v2.get("publicOpportunityScore")
         gap_status = opportunity.get("gapStatus")
-        # BE assert_block_detail_snapshot_complete() requires a READY snapshot to have
-        # exactly five customer-evidence axes. A provisional E5 from a partial axis set
-        # therefore loads as PARTIAL with its score visible and no Overall.
-        five_axes = all(value is not None for value in axis_values)
-        ready = (
-            five_axes
-            and market is not None
-            and opportunity_score is not None
-            and gap_status is not None
+        # Overall is the mean of measured E5, M, and O components. Missing
+        # components are excluded, never replaced with zero.
+        measured_components = [
+            value for value in (e5, market, opportunity_score) if value is not None
+        ]
+        ready = len(measured_components) == 3 and gap_status is not None
+        overall = (
+            _round2(sum(measured_components) / len(measured_components))
+            if measured_components
+            else None
         )
-        overall = _round2((e5 + market + opportunity_score) / 3) if ready else None
         components = score_row.get("components") or {}
 
         lines.append("-- candidate " + candidate_id)
@@ -205,17 +206,21 @@ def main() -> int:
         # Re-running the generated SQL must not append a second snapshot version.
         lines.append(
             "  SELECT id INTO v_existing FROM block_detail_snapshot WHERE block_id = v_block_id "
-            "AND dataset_version = " + _q("frontier-2026-09-22-absolute-v2") + " LIMIT 1;"
+            "AND dataset_version = " + _q(DATASET_VERSION) + " LIMIT 1;"
         )
         lines.append("  IF v_existing IS NOT NULL THEN RETURN; END IF;")
 
         parent = {
             "formula_version": "v11",
-            "dataset_version": "frontier-2026-09-22-absolute-v2",
-            "status": "READY" if ready else "PARTIAL",
+            "dataset_version": DATASET_VERSION,
+            "status": "READY" if ready else ("PARTIAL" if overall is not None else "NOT_COMPARABLE"),
             "status_reason": None
             if ready
-            else "\uc644\uacb0\ub418\uc9c0 \uc54a\uc740 \ucd95\uc774 \uc5b4 Overall\uc744 \uc0b0\ucd9c\ud558\uc9c0 \uc54a\uc558\ub2e4.",
+            else (
+                "\uce21\uc815\ub41c E5, \uc2dc\uc7a5\uc131 M, LG \uae30\ud68c\ub3c4 O\ub9cc \ud3c9\uade0\ud55c \uc7a0\uc815 Overall\uc774\ub2e4."
+                if overall is not None
+                else "E5, \uc2dc\uc7a5\uc131 M, LG \uae30\ud68c\ub3c4 O\uac00 \ubaa8\ub450 \uc5c6\uc5b4 Overall\uc744 \uc0b0\ucd9c\ud558\uc9c0 \uc54a\uc558\ub2e4."
+            ),
             "overall_score": overall,
             "overall_summary": None,
             "customer_evidence_score": e5,
@@ -339,8 +344,6 @@ def main() -> int:
 
         for order, axis in enumerate(AXES, 1):
             detail = (evidence_row.get("axes") or {}).get(axis) or {}
-            if detail.get("score") is None:
-                continue
             groups = len(detail.get("independent_source_groups") or [])
             count = detail.get("evidence_count") or 0
             if count == 0:
@@ -357,7 +360,7 @@ def main() -> int:
                 + ", "
                 + _q(AXIS_LABELS[axis])
                 + ", "
-                + _q(detail["score"])
+                + _q(detail.get("score"))
                 + ", "
                 + _q(reason)
                 + ", "

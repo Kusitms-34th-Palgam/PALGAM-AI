@@ -76,8 +76,10 @@ non-null 축만 분모에 넣고 같은 소수 둘째 자리 반올림을 적용
 5/5는 `CONFIRMED`, 1–4/5는 `UNCONFIRMED`, 0/5는 `UNASSESSED`이고, 0/5의 score는
 null이다. `final_customer_evidence_score`는 화면용 공개 필드로, CONFIRMED일 때 strict E5,
 그 외에는 provisional non-null 평균을 사용하며 같은 status/coverage/missing_axes를 보존한다.
-이 provisional/final 값은 `currentOverall`, BE 저장, SQL, 순위, `overall_goal_met`에 넣지 않는다.
-그 포함은 별도 BE·downstream 계약이 필요하다.
+`final_customer_evidence_score`는 화면·BE 적재용 E5다. E5·M·O 중 확인된 값만 평균내
+잠정 Overall을 저장·표시한다. 누락된 구성요소는 0으로 대치하지 않으며, 세 값 모두
+없을 때만 Overall은 null이다. 세 구성요소가 모두 있으면 `READY`, 하나 이상만 있으면
+`PARTIAL` 상태로 구분한다.
 
 상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v2` 결과만 표시한다. 같은
 카테고리 시장 원문을 여러 시드가 공유해도 시장 문맥만 공유할 뿐 M을 공유하지 않는다.
@@ -101,7 +103,8 @@ E5·공개 O를 다시 평균낸 값은 이관 확인용 `bridge_overall`로만 
 - 직접 경쟁 비교군 또는 LG 동일기능 관측이 완결되지 않으면 경쟁 공백과 O는 null이다.
   이때 `lgOpportunity.gapStatus = UNKNOWN`이다. LG 공개 사업 영역 밖 또는 제품 식별 불성립
   시드도 각각 `OUT_OF_SCOPE`, `INVALID_IDENTITY`로 O를 null로 남긴다. 둘은 누락이 아니다.
-- O가 null이면 상세 Overall도 null이며 화면은 `평가 중`으로 표시한다.
+- O가 null이어도 E5 또는 M이 있으면 측정된 구성요소만으로 PARTIAL Overall을 표시한다.
+  E5·M·O가 모두 null일 때만 Overall은 null이며 화면은 `평가 중`으로 표시한다.
 - `lgAdjacency`와 `technologyFit`은 O의 가점이 아니다. 각각 LG 공개 범위 및 동일 기능의
   확인 문맥이며, 공개 O는 완결된 비교군의 동일 기능 확인 비율을 100점 척도로 표시한다.
 - 시장이 시드의 정확한 기능보다 넓으면 `scope = 인접 시장`을 항상 표시한다.
