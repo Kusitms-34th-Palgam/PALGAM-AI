@@ -105,8 +105,11 @@ interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null
 `span-v2`는 정확한 후보 식별과 축 신호가 인접한 최대 세 문장에 분리되어 있을 때만 원문 순서의
 완전 연속 span을 인용한다. `document-fallback-v2`는 제안이 없을 때 저장된 전체 원문에서 정확한
 문장/span을 결정적으로 재탐색하며, `span-document-fallback-v2`는 둘을 결합한다.
-`attention-signal-v2`는 후보에 직접 귀속된 조회·댓글·리뷰·평점·판매순위 또는 명시적 인기 사실을
-수용하고, `broad-evidence-v2`는 같은 수용 규칙에 약한 지지 16.67과 반증 단독 0점을 적용한다.
+`attention-signal-v2`는 후보에 직접 귀속된 양수 조회·댓글·리뷰·평점·판매순위 또는 명시적 인기 사실을
+수용한다. 정량 Attention 지지는 양수 count 또는 rating이어야 하며, 평점은 count 없이도 양수이면 된다.
+후보에 직접 귀속된 양수 추천 비율도 수용한다. `0 reviews`, `리뷰 0건`, 0% 및 0 판매순위/건수는 지지가
+아니며, 별도 안전한 반증 분류가 없으면 거부한다. `broad-evidence-v2`는 같은 수용 규칙에 약한 지지
+16.67과 반증 단독 0점을 적용한다.
 이들은 null을 새 상태로 분할하지 않으며 complete E5의 다섯 축 조건도 바꾸지 않는다. paired 재생은
 기존 immutable raw proposal artifact를 `replay-existing`으로 읽을 수 있고, hash·source·context
 identity가 모두 일치할 때만 모델 호출 없이 새 출력 루트에 comparison-v4를 쓴다.

@@ -54,10 +54,13 @@ ADJUDICATION_JSON_SCHEMA = {
 }
 
 _ATTENTION_POLICY_NAMES = frozenset({"attention-signal-v2", "broad-evidence-v2"})
+_ATTENTION_NUMBER = r"(?<![\d,])(?:0(?:\.0+)?|[1-9]\d*(?:,\d{3})*(?:\.\d+)?)(?![\d,])"
 _ATTENTION_MEASURABLE_RE = re.compile(
-    r"(?:\b\d[\d,.]*\s*(?:views?|comments?|reviews?|ratings?)\b|"
-    r"\b\d(?:[\d,.]*)?\s*stars?\s+out\s+of\s+\d(?:[\d,.]*)?\b|"
-    r"(?:조회수|댓글|리뷰|평점)\s*\d[\d,.]*)",
+    rf"(?:\b(?P<english>{_ATTENTION_NUMBER})\s*(?:views?|comments?|reviews?|ratings?|sales\s*(?:rank|count))\b|"
+    rf"(?:조회수|댓글|리뷰|평점|판매\s*(?:순위|량|건수))\s*(?P<korean>{_ATTENTION_NUMBER})(?:\s*건)?|"
+    rf"\b(?P<stars>{_ATTENTION_NUMBER})\s*stars?\s+out\s+of\s+{_ATTENTION_NUMBER}\b|"
+    rf"(?:(?:추천|recommend(?:ed|ation)?)\s*(?P<leading_percent>{_ATTENTION_NUMBER})\s*%|"
+    rf"(?P<trailing_percent>{_ATTENTION_NUMBER})\s*%\s*(?:추천|recommend(?:ed|ation)?)))",
     re.IGNORECASE,
 )
 _NAVIGATION_RE = re.compile(
@@ -258,8 +261,17 @@ def _is_policy_attention_fact(
         and axis is EvidenceAxis.ATTENTION
         and stance is EvidenceStance.SUPPORT
         and _names_candidate(quote, candidate)
-        and bool(_ATTENTION_MEASURABLE_RE.search(quote))
+        and _has_positive_attention_quantity(quote)
         and not _NAVIGATION_RE.search(quote)
+    )
+
+
+def _has_positive_attention_quantity(quote: str) -> bool:
+    return any(
+        float(value.replace(",", "")) > 0
+        for match in _ATTENTION_MEASURABLE_RE.finditer(quote)
+        for value in match.groupdict().values()
+        if value is not None
     )
 
 

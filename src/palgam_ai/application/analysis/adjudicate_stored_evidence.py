@@ -133,9 +133,13 @@ ATTENTION_CUES = {
     "counter": re.compile(r"(관심.{0,8}없|반응.{0,8}낮|조회.{0,8}적|감소|declin|low interest)", re.I),
 }
 VAGUE_GROUP_ATTRIBUTION_RE = re.compile(r"등\s*(?:몇몇|여러|일부)\s*(?:브랜드|제품|업체)", re.I)
-ATTENTION_FACT_RE = re.compile(
-    r"(?:\b\d[\d,.]*\s*(?:views?|comments?|reviews?|ratings?)\b|\b(?:trending|popular|viral)\b|"
-    r"(?:조회수|댓글|리뷰|평점|판매\s*순위)\s*\d[\d,.]*)",
+_ATTENTION_NUMBER = r"(?<![\d,])(?:0(?:\.0+)?|[1-9]\d*(?:,\d{3})*(?:\.\d+)?)(?![\d,])"
+_ATTENTION_QUANTITY_RE = re.compile(
+    rf"(?:\b(?P<english>{_ATTENTION_NUMBER})\s*(?:views?|comments?|reviews?|ratings?|sales\s*(?:rank|count))\b|"
+    rf"(?:조회수|댓글|리뷰|평점|판매\s*(?:순위|량|건수))\s*(?P<korean>{_ATTENTION_NUMBER})(?:\s*건)?|"
+    rf"\b(?P<stars>{_ATTENTION_NUMBER})\s*stars?\s+out\s+of\s+{_ATTENTION_NUMBER}\b|"
+    rf"(?:(?:추천|recommend(?:ed|ation)?)\s*(?P<leading_percent>{_ATTENTION_NUMBER})\s*%|"
+    rf"(?P<trailing_percent>{_ATTENTION_NUMBER})\s*%\s*(?:추천|recommend(?:ed|ation)?)))",
     re.I,
 )
 BOILERPLATE_RE = re.compile(
@@ -1049,6 +1053,9 @@ def _passes_axis_semantics(
 def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str, policy: str) -> bool:
     """Apply the immutable-quote policy without expanding the accepted quote."""
 
+    if axis == "Attention" and stance == "support" and _attention_has_quantity(quote):
+        if not _attention_fact_bound_to_candidate(quote):
+            return False
     if axis == "Attention" and policy in {"attention-signal-v2", "broad-evidence-v2"}:
         return _passes_axis_semantics(axis, stance, quote, document_text=document_text) or (
             stance == "support" and _attention_fact_bound_to_candidate(quote)
@@ -1063,9 +1070,25 @@ def _policy_semantics(axis: str, stance: str, quote: str, *, document_text: str,
 
 
 def _attention_fact_bound_to_candidate(quote: str) -> bool:
-    """Recognize measurable attention only inside a candidate-bearing exact quote."""
+    """Recognize positive measurable attention inside an exact candidate-bearing quote."""
 
-    return bool(ATTENTION_FACT_RE.search(quote)) and not BOILERPLATE_RE.search(quote)
+    return (
+        any(float(value.replace(",", "")) > 0 for value in _attention_quantity_values(quote))
+        and not BOILERPLATE_RE.search(quote)
+    )
+
+
+def _attention_has_quantity(quote: str) -> bool:
+    return bool(_ATTENTION_QUANTITY_RE.search(quote))
+
+
+def _attention_quantity_values(quote: str) -> tuple[str, ...]:
+    return tuple(
+        value
+        for match in _ATTENTION_QUANTITY_RE.finditer(quote)
+        for value in match.groupdict().values()
+        if value is not None
+    )
 
 
 def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: str, policy: str) -> bool:

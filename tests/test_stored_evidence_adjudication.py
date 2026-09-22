@@ -248,6 +248,62 @@ def test_additive_attention_policies_preserve_legacy_and_admit_only_candidate_bo
 
 
 @pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))
+@pytest.mark.parametrize(
+    ("quote", "accepted"),
+    [
+        ("Philips Hue has 0 reviews.", False),
+        ("Philips Hue has 0.0 comments.", False),
+        ("Philips Hue has 1 review.", True),
+        ("Philips Hue has 1,234 views.", True),
+        ("Philips Hue 리뷰 0건", False),
+        ("Philips Hue 리뷰 1건", True),
+        ("Philips Hue has 0% recommendation.", False),
+        ("Philips Hue has 82% recommendation.", True),
+        ("Philips Hue has 1,2 reviews.", False),
+        ("Philips Hue navigation menu has 1,234 reviews.", False),
+        ("Navigation has 1,234 reviews.", False),
+    ],
+)
+def test_additive_attention_policies_require_positive_candidate_bound_quantities(
+    tmp_path, policy: str, quote: str, accepted: bool
+) -> None:
+    run, contexts, entities, proposals = _attention_replay_fixture(
+        tmp_path,
+        quote,
+        candidate_id="philips-hue",
+        title="Philips Hue",
+        identity_groups=[["philips"], ["hue"]],
+    )
+
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy=policy)
+
+    assert _policy_semantics("Attention", "support", quote, document_text=quote, policy=policy) is accepted
+    assert (replay[0]["status"] == "accepted") is accepted
+
+
+@pytest.mark.parametrize("policy", sorted(POLICIES))
+def test_policy_fixture_rejects_zero_attention_as_hard_guard(policy: str) -> None:
+    case = {
+        "name": "zero_reviews_never_support_attention",
+        "document": "Philips Hue 리뷰 0건",
+        "identity_groups": [["philips"], ["hue"]],
+        "axis": "Attention",
+        "stance": "support",
+        "quote": "Philips Hue 리뷰 0건",
+        "proposal_source": "model",
+        "source_role": "third_party",
+        "expected": "reject",
+        "hard_guard_negative": True,
+    }
+
+    metrics = evaluate_policy_fixture_cases([case], policy)
+
+    assert metrics["fp"] == 0
+    assert metrics["hard_guard_failures"] == []
+    assert metrics["eligible_for_selection"] is True
+
+
+@pytest.mark.parametrize("policy", ("attention-signal-v2", "broad-evidence-v2"))
 def test_additive_attention_policies_accept_exact_dyson_rating_quote_from_targeted_run(tmp_path, policy: str) -> None:
     quote = "Dyson 360 Vis Nav™\n\n1090 Ratings\n\n3.4 stars out of 5 from 1090 Ratings"
     run, contexts, entities, proposals = _attention_replay_fixture(
