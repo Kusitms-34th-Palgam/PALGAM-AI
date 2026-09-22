@@ -30,7 +30,7 @@ from palgam_ai.domain.analysis.candidates import CandidateEntity, CandidateMenti
 from palgam_ai.domain.analysis.scoring import CommitmentSignal
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-from run_issue_31_openrouter_batch import METADATA_NAME, prepare_run  # noqa: E402
+from run_issue_31_openrouter_batch import METADATA_NAME, load_candidate_manifest, prepare_run  # noqa: E402
 from run_issue_31_policy_experiment import _seed_proposals, _validate_output_root  # noqa: E402
 
 from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score, provisional_detail_e5_score
@@ -878,10 +878,15 @@ def test_manifest_rejects_empty_noncanonical_and_normalized_duplicate_ids(tmp_pa
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps({"candidate_ids": candidate_ids}), encoding="utf-8")
 
-    from run_issue_31_openrouter_batch import load_candidate_manifest
-
     with pytest.raises(ValueError, match=message):
         load_candidate_manifest(manifest)
+
+
+def test_manifest_accepts_meaningful_plus_in_canonical_product_id(tmp_path) -> None:
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"candidate_ids": ["dyson-spot+scrub"]}), encoding="utf-8")
+
+    assert load_candidate_manifest(manifest)["candidate_ids"] == ["dyson-spot+scrub"]
 
 
 def test_manifest_rejects_unknown_and_ineligible_before_creating_output(tmp_path) -> None:

@@ -26,7 +26,7 @@ from palgam_ai.infrastructure.analysis.openrouter import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 METADATA_NAME = "immutable-run-metadata.json"
-_CANONICAL_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+_CANONICAL_SLUG = re.compile(r"[a-z0-9+]+(?:-[a-z0-9+]+)*\Z")
 
 
 def canonical_candidate_id(candidate_id: str) -> str:
