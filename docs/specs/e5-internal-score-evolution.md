@@ -84,10 +84,21 @@ coverage-adjusted 값은 이를 확인된 77.08 E5로 주장하지 않는다.
 - 기본 policy는 계속 `strict-v2`다. `attention-signal-v2`는 precision fixture에서 동률 정책 중
   더 좁은 의미 변화를 가진 다음 기본값 **후보**일 뿐이다.
 
+## 구현 상태
+
+`coverageAdjustedE5`는 2026-09-22 기준 AI 보고서에 **추가 필드로 구현됐다**.
+
+- 보고서 필드: `coverage_adjusted_customer_evidence_score`
+- formula version: `detail-e5-coverage-adjusted-v1`
+- `customer_evidence_score`(strict), `provisional_customer_evidence_score`,
+  `final_customer_evidence_score`의 의미와 값은 바뀌지 않았다.
+- `currentOverall`, BE persistence, canonical ranking, SQL, 런타임 기본 policy는 그대로다.
+- 정책 비교에는 `candidate_coverage_adjusted_e5_values`와 `measured_axis_total`이 함께 기록된다.
+
 ## 버전·이행 원칙
 
 1. 현재 엄격 점수는 `detail-e5-mean-v1`, 현재 non-null 표시 평균은
-   `detail-e5-non-null-mean-v2`로 유지한다.
+   `detail-e5-non-null-mean-v2`, coverage 가중 보조 점수는 `detail-e5-coverage-adjusted-v1`이다.
 2. 계획 점수가 구현되면 새 formula/version과 별도 필드로 append한다. 기존 strict 필드를
    덮어쓰거나 `final`이라는 이름으로 coverage-adjusted 값을 대체하지 않는다.
 3. 정책·프롬프트·축 의미·formula가 바뀌면 새 `run-version`과 append-only output namespace를

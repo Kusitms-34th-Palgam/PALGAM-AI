@@ -168,6 +168,13 @@ def _metrics(report: dict, policy: str, fixture: Path, strict: dict | None) -> d
         "candidate_final_e5_values": {
             seed["candidate_id"]: seed["final_customer_evidence_score"]["score"] for seed in report["seeds"]
         },
+        "candidate_coverage_adjusted_e5_values": {
+            seed["candidate_id"]: seed["coverage_adjusted_customer_evidence_score"]["score"]
+            for seed in report["seeds"]
+        },
+        "measured_axis_total": sum(
+            seed["provisional_customer_evidence_score"]["assessed_axes"] for seed in report["seeds"]
+        ),
         "precision_fixture": _precision(policy, fixture),
     }
     current["eligible_for_selection"] = current["precision_fixture"]["eligible_for_selection"]

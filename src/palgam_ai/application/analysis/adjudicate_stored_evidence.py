@@ -42,6 +42,10 @@ DETAIL_E5_FORMULA_VERSION = "detail-e5-mean-v1"
 DETAIL_E5_FORMULA = "mean(Pain, Attention, Product, Technology, Commitment); all five axis scores required"
 PROVISIONAL_DETAIL_E5_FORMULA_VERSION = "detail-e5-non-null-mean-v2"
 PROVISIONAL_DETAIL_E5_FORMULA = "mean(non-null Pain, Attention, Product, Technology, Commitment)"
+COVERAGE_ADJUSTED_DETAIL_E5_FORMULA_VERSION = "detail-e5-coverage-adjusted-v1"
+COVERAGE_ADJUSTED_DETAIL_E5_FORMULA = (
+    "sum(non-null axis scores) / 5; conservative evidence-coverage score, never a confirmed E5"
+)
 POLICIES = frozenset(
     (
         "strict-v2",
@@ -910,6 +914,7 @@ def build_issue_31_report(
             "status": "ASSESSED" if assessed_axes else "UNASSESSED",
         }
         provisional_customer_evidence_score = provisional_detail_e5_score(axes)
+        coverage_adjusted_customer_evidence_score = coverage_adjusted_detail_e5_score(axes)
         final_customer_evidence_score = provisional_customer_evidence_score.copy()
         if customer_evidence_score["score"] is not None:
             final_customer_evidence_score["score"] = customer_evidence_score["score"]
@@ -930,6 +935,7 @@ def build_issue_31_report(
                 "axes": axes,
                 "customer_evidence_score": customer_evidence_score,
                 "provisional_customer_evidence_score": provisional_customer_evidence_score,
+                "coverage_adjusted_customer_evidence_score": coverage_adjusted_customer_evidence_score,
                 "final_customer_evidence_score": final_customer_evidence_score,
                 "verified_judgments": verified,
                 "strict_validation_failures": _strict_validation_failures(seed_results),
@@ -1015,6 +1021,31 @@ def provisional_detail_e5_score(axes: dict[str, dict]) -> dict:
         "missing_axes": missing_axes,
         "formula": PROVISIONAL_DETAIL_E5_FORMULA,
         "formula_version": PROVISIONAL_DETAIL_E5_FORMULA_VERSION,
+    }
+
+
+def coverage_adjusted_detail_e5_score(axes: dict[str, dict]) -> dict:
+    """Return the conservative coverage-weighted aggregate for cross-seed comparison.
+
+    Missing axes contribute nothing, so this equals observed E5 times coverage.  It is
+    a comparison aid, never a confirmed E5, and an unassessed seed stays null rather
+    than collapsing to zero.
+    """
+
+    observed = provisional_detail_e5_score(axes)
+    assessed_axes = observed["assessed_axes"]
+    score = None
+    if assessed_axes:
+        score = round(float(observed["score"]) * assessed_axes / len(AXES), 2)
+    return {
+        "score": score,
+        "status": observed["status"],
+        "assessed_axes": assessed_axes,
+        "total_axes": len(AXES),
+        "coverage": observed["coverage"],
+        "missing_axes": observed["missing_axes"],
+        "formula": COVERAGE_ADJUSTED_DETAIL_E5_FORMULA,
+        "formula_version": COVERAGE_ADJUSTED_DETAIL_E5_FORMULA_VERSION,
     }
 
 

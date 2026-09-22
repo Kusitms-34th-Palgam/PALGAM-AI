@@ -35,7 +35,11 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from run_issue_31_openrouter_batch import METADATA_NAME, load_candidate_manifest, prepare_run  # noqa: E402
 from run_issue_31_policy_experiment import _seed_proposals, _validate_output_root  # noqa: E402
 
-from palgam_ai.application.analysis.adjudicate_stored_evidence import detail_e5_score, provisional_detail_e5_score
+from palgam_ai.application.analysis.adjudicate_stored_evidence import (
+    coverage_adjusted_detail_e5_score,
+    detail_e5_score,
+    provisional_detail_e5_score,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEVEN_CANDIDATE_IDS = (
@@ -1279,6 +1283,40 @@ def test_provisional_detail_e5_actual_seven_candidate_values() -> None:
     for candidate_id, (scores, score) in expected.items():
         axes = {axis: {"score": value} for axis, value in zip(AXES, scores, strict=True)}
         assert provisional_detail_e5_score(axes)["score"] == score, candidate_id
+
+
+@pytest.mark.parametrize(
+    ("scores", "expected", "status"),
+    [
+        ((0, 25, 50, 75, 100), 50.0, "CONFIRMED"),
+        ((97.92, None, 95.83, 95.83, 95.83), 77.08, "UNCONFIRMED"),
+        ((25.0, None, 91.67, 91.67, None), 41.67, "UNCONFIRMED"),
+        ((None, None, 33.33, None, None), 6.67, "UNCONFIRMED"),
+        ((None, None, None, None, None), None, "UNASSESSED"),
+    ],
+)
+def test_coverage_adjusted_detail_e5_weights_missing_axes_without_imputing(scores, expected, status) -> None:
+    axes = {axis: {"score": score} for axis, score in zip(AXES, scores, strict=True)}
+
+    aggregate = coverage_adjusted_detail_e5_score(axes)
+
+    assert aggregate["score"] == expected
+    assert aggregate["status"] == status
+    assert aggregate["formula_version"] == "detail-e5-coverage-adjusted-v1"
+    assert aggregate["assessed_axes"] == sum(score is not None for score in scores)
+
+
+def test_coverage_adjusted_score_is_additive_and_never_redefines_strict_e5(tmp_path) -> None:
+    run, contexts, entities, proposals = _structured_axis_fixture(
+        tmp_path, {"@type": "Product", "name": "Acme X1", "aggregateRating": {"reviewCount": 61}}, "Attention"
+    )
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    seed = build_issue_31_report(run, contexts, replay, policy="strict-v2")["seeds"][0]
+
+    assert seed["customer_evidence_score"]["score"] is None
+    assert seed["provisional_customer_evidence_score"]["score"] == 33.33
+    assert seed["coverage_adjusted_customer_evidence_score"]["score"] == 6.67
+    assert seed["final_customer_evidence_score"]["score"] == 33.33
 
 
 def test_policy_is_immutable_resume_identity(tmp_path) -> None:
