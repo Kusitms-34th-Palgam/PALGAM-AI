@@ -235,11 +235,15 @@ def _attention_replay_fixture(
     return tmp_path, (context,), {candidate_id: entity}, (proposal,)
 
 
-def _structured_axis_fixture(tmp_path, payload: object, axis: str, *, mutate_context=None):
-    return _structured_attention_fixture(tmp_path, payload, axis=axis, mutate_context=mutate_context)
+def _structured_axis_fixture(tmp_path, payload: object, axis: str, *, quote: str | None = None, mutate_context=None):
+    return _structured_attention_fixture(
+        tmp_path, payload, axis=axis, quote=quote, mutate_context=mutate_context
+    )
 
 
-def _structured_attention_fixture(tmp_path, payload: object, *, axis: str = "Attention", mutate_context=None):
+def _structured_attention_fixture(
+    tmp_path, payload: object, *, axis: str = "Attention", quote: str | None = None, mutate_context=None
+):
     """Build an immutable retailer-like page and its extractor-owned context."""
     text = json.dumps(payload, ensure_ascii=False)
     digest = hashlib.sha256(text.encode()).hexdigest()
@@ -266,9 +270,18 @@ def _structured_attention_fixture(tmp_path, payload: object, *, axis: str = "Att
     )
     if mutate_context:
         context = mutate_context(context)
+    raw_model_json = "{\"judgments\":[]}"
+    if quote is not None:
+        raw_model_json = json.dumps({"judgments": [{
+            "candidate_id": "acme-x1", "axis": axis, "stance": "support", "quote": quote,
+            "document_sha256": digest,
+            "claim_type": "customer_pain" if axis == "Pain" else "purchase_or_adoption",
+            "applicability": "customer_task" if axis == "Pain" else "product_model",
+            "direct_experience": True,
+        }]})
     proposal = {
         "context_id": context.context_id, "source_sha256": digest, "model": "luna", "prompt_sha256": "a" * 64,
-        "transport_error_category": None, "raw_model_json": "{\"judgments\":[]}",
+        "transport_error_category": None, "raw_model_json": raw_model_json,
     }
     return tmp_path, (context,), {"acme-x1": entity}, (proposal,)
 
@@ -372,17 +385,55 @@ def test_structured_product_and_technology_tampering_fails_closed(tmp_path, axis
     assert report["seeds"][0]["verified_judgments"] == []
 
 
-@pytest.mark.parametrize("axis", ["Pain", "Commitment"])
-def test_structured_review_axes_stay_on_the_semantic_path(tmp_path, axis) -> None:
-    payload = {
-        "@type": "Product",
-        "name": "Acme X1",
-        "review": [{"@type": "Review", "reviewBody": "I bought the Acme X1 and it is loud."}],
-    }
-    run, contexts, entities, proposals = _structured_axis_fixture(tmp_path, payload, axis)
+@pytest.mark.parametrize(("axis", "quote"), [
+    ("Pain", "However, the only real drawbacks are its height and a very noisy cleaning cycle."),
+    ("Commitment", "For the last month, I have been using it every single day in my apartment."),
+])
+def test_verified_review_binding_admits_identity_less_customer_quotes(tmp_path, axis, quote) -> None:
+    body = (
+        "For the last month, I have been using it every single day in my apartment. "
+        "However, the only real drawbacks are its height and a very noisy cleaning cycle."
+    )
+    payload = {"@type": "Product", "name": "Acme X1", "review": [{"@type": "Review", "reviewBody": body}]}
+    run, contexts, entities, proposals = _structured_axis_fixture(tmp_path, payload, axis, quote=quote)
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+
+    assert replay[0]["status"] == "accepted"
+    assert replay[0]["model"] != "deterministic-structured-evidence-v2"
+    assert report["seeds"][0]["axes"][axis]["score"] is not None
+
+
+@pytest.mark.parametrize("quote", [
+    "The Acme X1 costs 1199.99 dollars and ships free.",
+    "This sentence never appears inside the verified review body at all.",
+])
+def test_review_binding_rejects_nonreview_and_price_quotes(tmp_path, quote) -> None:
+    body = "I bought it last spring and still use it weekly."
+    payload = {"@type": "Product", "name": "Acme X1", "review": [{"@type": "Review", "reviewBody": body}]}
+    run, contexts, entities, proposals = _structured_axis_fixture(tmp_path, payload, "Commitment", quote=quote)
     replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
 
     assert replay[0]["status"] != "accepted"
+
+
+def test_tampered_review_provenance_is_not_identity_bound(tmp_path) -> None:
+    body = "For the last month, I have been using it every single day in my apartment."
+    payload = {"@type": "Product", "name": "Acme X1", "review": [{"@type": "Review", "reviewBody": body}]}
+    run, contexts, entities, proposals = _structured_axis_fixture(
+        tmp_path,
+        payload,
+        "Commitment",
+        quote=body,
+        mutate_context=lambda context: StoredEvidenceContext(
+            **(asdict(context) | {"structured_provenance": context.structured_provenance | {"json_path": "x[9]"}})
+        ),
+    )
+    replay = replay_paired_proposals(run, contexts, entities, proposals, policy="strict-v2")
+    report = build_issue_31_report(run, contexts, replay, policy="strict-v2")
+
+    assert replay[0]["status"] != "accepted"
+    assert report["seeds"][0]["verified_judgments"] == []
 
 
 @pytest.mark.parametrize("brand,model,count", [

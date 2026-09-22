@@ -130,7 +130,9 @@ FALLBACK_CUES = {
             r"사용해보|써보|내돈내산|재구매|"
             r"예약 주문|선주문|판매량|주문량|결제 완료|구매 인증|would buy|plan to buy|intend to buy|"
             r"pre[- ]?order|(?:i|we)(?:'ve| have) (?:used|had)|(?:i|we) own|"
-            r"(?:i|we) (?:bought|purchased|used|had)|verified purchase|order receipt|sales volume)",
+            r"(?:i|we) (?:bought|purchased|used|had)|(?:i|we) (?:still |also |now )?use[sd]? |"
+            r"(?:i|we) (?:am|'m|are|'re|have been|'ve been|had been) (?:been )?using|"
+            r"verified purchase|order receipt|sales volume)",
             re.I,
         ),
         "counter": re.compile(r"(반품했|환불했|사용을 중단|구매를 취소|i returned|i refunded|stopped using)", re.I),
@@ -488,6 +490,8 @@ def _adjudicate_one(
 ) -> dict:
     page = _load_json(run / context.document_path)
     text = page["text"]
+    review_binding = _structured_review_binding(context, entity, text)
+    semantic_text = review_binding if review_binding is not None else text
     document = EvidenceDocument(
         document_id=context.context_id,
         source_url=context.url,
@@ -564,12 +568,19 @@ def _adjudicate_one(
             item.axis.value,
             item.stance.value,
             item.quote,
-            text,
+            semantic_text,
             entity,
             policy,
+            identity_verified=review_binding is not None,
         )
-        and (item.axis is not EvidenceAxis.COMMITMENT or _matches_groups(item.quote, _identity_groups(entity)))
-        and _policy_attribution_ok(item.quote, text, entity, context.axis, policy)
+        and (
+            item.axis is not EvidenceAxis.COMMITMENT
+            or review_binding is not None
+            or _matches_groups(item.quote, _identity_groups(entity))
+        )
+        and _policy_attribution_ok(
+            item.quote, semantic_text, entity, context.axis, policy, identity_verified=review_binding is not None
+        )
     ]
     semantic_rejections = [
         {
@@ -641,6 +652,48 @@ def _adjudicate_one(
 
 
 DETERMINISTIC_STRUCTURED_AXES = ("Attention", "Product", "Technology")
+STRUCTURED_REVIEW_AXES = ("Pain", "Commitment")
+
+
+def _structured_review_binding(context: StoredEvidenceContext, entity: dict, text: str) -> str | None:
+    """Return the identity-bound review window for a replayable review context.
+
+    The extractor already proved that this exact review record belongs to one
+    candidate product object, so identity is established by that binding rather
+    than by repeating the model name inside a customer sentence.  Every semantic,
+    confounder, and attribution guard still runs against this bounded window.
+    """
+
+    if context.axis not in STRUCTURED_REVIEW_AXES or not context.structured_provenance:
+        return None
+    if context.document_sha256 != hashlib.sha256(text.encode()).hexdigest():
+        return None
+    replayed = [
+        item
+        for item in extract_structured_evidence(
+            text, entity, source_url=context.url, document_sha256=context.document_sha256
+        )
+        if item.axis == context.axis
+        and item.excerpt == context.excerpt
+        and item.provenance == context.structured_provenance
+    ]
+    if len(replayed) != 1:
+        return None
+    fields = context.structured_provenance.get("source_fields")
+    if not isinstance(fields, dict):
+        return None
+    product = fields.get("product")
+    body = fields.get("review_body")
+    if not isinstance(product, str) or not product.strip() or not isinstance(body, str) or not body.strip():
+        return None
+    if not _matches_groups(product, _identity_groups(entity)):
+        return None
+    # Bind the verified product identity next to every sentence of the same review so
+    # an identity-less customer sentence keeps a local attribution window.  Sentences
+    # are reproduced verbatim, so an accepted quote is still an exact review span.
+    sentences = _source_sentences(body.strip()) or (body.strip(),)
+    identity = product.strip().rstrip(".")
+    return "\n\n".join(f"{identity}. {sentence}" for sentence in sentences)
 
 
 def _structured_judgment(context: StoredEvidenceContext, entity: dict, text: str) -> tuple[dict | None, bool]:
@@ -924,6 +977,11 @@ def _result_judgment_is_admissible(
     context = StoredEvidenceContext(
         **{key: result[key] for key in StoredEvidenceContext.__dataclass_fields__}
     )
+    if context.axis in STRUCTURED_REVIEW_AXES:
+        binding = _structured_review_binding(context, entity, text)
+        return binding is not None and _judgment_is_admissible(
+            judgment["axis"], judgment["stance"], judgment["quote"], binding, entity, policy, identity_verified=True
+        )
     structured, invalid = _structured_judgment(context, entity, text)
     return (
         not invalid
@@ -1199,13 +1257,22 @@ def _axis_signal_applies_to_hardware(sentence: str, axis: str) -> bool:
     return classify_commitment_signal(sentence) is not None
 
 
-def _judgment_is_admissible(axis: str, stance: str, quote: str, document_text: str, entity: dict, policy: str) -> bool:
+def _judgment_is_admissible(
+    axis: str,
+    stance: str,
+    quote: str,
+    document_text: str,
+    entity: dict,
+    policy: str,
+    *,
+    identity_verified: bool = False,
+) -> bool:
     """Apply every replay and report-time judgment guard from the same source window."""
 
     return (
         _policy_semantics(axis, stance, quote, document_text=document_text, policy=policy)
         and _candidate_identity_is_admissible(quote, document_text, entity, axis)
-        and _policy_attribution_ok(quote, document_text, entity, axis, policy)
+        and _policy_attribution_ok(quote, document_text, entity, axis, policy, identity_verified=identity_verified)
     )
 
 
@@ -1285,7 +1352,9 @@ def _attention_quantity_values(quote: str) -> tuple[str, ...]:
     )
 
 
-def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: str, policy: str) -> bool:
+def _policy_attribution_ok(
+    quote: str, document_text: str, entity: dict, axis: str, policy: str, *, identity_verified: bool = False
+) -> bool:
     """Reject a nearby named competing product unless the signal belongs to this candidate."""
 
     groups = _identity_groups(entity)
@@ -1293,6 +1362,13 @@ def _policy_attribution_ok(quote: str, document_text: str, entity: dict, axis: s
         # A product-like named model beside the candidate is ambiguous unless the quote itself
         # carries candidate identity. This blocks Saros/Dreame problem transfer conservatively.
         named_models = re.findall(r"\b[A-Z][A-Za-z]+\s+[A-Z]?[A-Za-z]*\d+[A-Za-z0-9-]*\b", window)
+        if identity_verified:
+            # The record binding already proved the candidate owns this review, so the
+            # candidate's own name is not a competing product; any other model still is.
+            named_models = [name for name in named_models if not _matches_groups(name, groups)]
+            if named_models:
+                return False
+            continue
         candidate_named = _matches_groups(window, groups)
         if named_models and candidate_named and not _matches_groups(quote, groups):
             return False
