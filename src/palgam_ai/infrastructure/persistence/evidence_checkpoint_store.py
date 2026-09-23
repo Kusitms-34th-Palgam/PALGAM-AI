@@ -25,11 +25,18 @@ class FileEvidenceCheckpointStore:
 
     def save_if_absent(self, kind: str, fetch: EvidenceFetch, *, context: dict[str, str]) -> Path:
         directory = self._layout.evidence_kind_directory(kind)
-        digest = hashlib.sha256(fetch.requested_url.encode()).hexdigest()[:24]
+        identity = json.dumps(
+            {"url": fetch.requested_url, "context": context if kind == "original" else {}},
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        digest = hashlib.sha256(identity.encode()).hexdigest()[:24]
         metadata_path = directory / f"{digest}.json"
         if metadata_path.exists():
             return metadata_path
-        raw_path = directory / f"{digest}.txt"
+        raw_hash = hashlib.sha256(fetch.text.encode()).hexdigest()[:24] if fetch.text is not None else digest
+        raw_path = directory / f"{digest}-{raw_hash}.txt"
         if fetch.text is not None:
             publish_text_exclusive(raw_path, fetch.text)
         fetch_metadata = asdict(fetch)
