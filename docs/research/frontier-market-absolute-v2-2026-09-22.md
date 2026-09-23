@@ -105,4 +105,3 @@ legacy 6건은 원문에 전역 정의·기준연도·금액이 인쇄돼 있는
 - v1과 v2는 한 순위로 섞지 않는다. v2에서는 `current_overall`만 쓴다.
 
 출처: `docs/specs/market-evidence-scoring.md`, `docs/research/scoring-method-bakeoff-2026-09-18/findings.md`
-
