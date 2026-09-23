@@ -31,6 +31,34 @@ uv run pytest
 필수 CI는 실제 외부 API 호출이나 유료 AI 호출 없이 통과해야 한다.
 실제 연동 확인과 모델 품질 평가는 별도 통합 테스트로 분리한다.
 
+## AI 이미지 배포 (#40)
+
+배포 계약은 [`AI 워커 배포 Spec`](docs/specs/ai-worker-deployment.md)을 따른다.
+main 푸시의 독립 워크플로는 검증 후 GHCR SHA 이미지를 게시하고
+`/opt/palgam/ai/`에 AI 전용 Compose와 배포 스크립트를 설치해 `--help` smoke를
+실행한다. BE의 Compose 프로젝트·DB는 조작하지 않는다. 자동 스케줄은 없다.
+
+서버 운영자는 `deploy/ai.env.example`을 `/opt/palgam/env/ai.env`에 복사해
+실제 값을 채우고 권한을 600으로 제한한다. 승인된 어댑터는
+`/opt/palgam/ai/adapter`에 별도 공급한다. 전용 98G 볼륨
+`/srv/palgam-data/raw`가 마운트됐는지 확인한 뒤 `/srv/palgam-data/raw/ai`를
+생성하고 워커 UID 10001이 쓰도록 권한을 부여한다. 스크립트는 마운트나
+디렉터리가 없으면 중단한다. 현재 `/opt/palgam/ai`, `env/ai.env`, 어댑터는
+서버에 아직 준비되지 않았다. GHCR에 대한 서버 pull 권한도
+운영자가 제공해야 한다. SSH 배포에는 `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`,
+`DEPLOY_SSH_PRIVATE_KEY` GitHub Secrets가 필요하다.
+
+```sh
+# 서버에서 SHA 고정 이미지 수동 재배포 또는 롤백 (기존 SHA는 deployed-tag에서 확인)
+AI_IMAGE_TAG=sha-<40자-커밋-SHA> bash /opt/palgam/ai/deploy-ai.sh
+# 실제 수집 없이 단발 실행 상태 확인
+docker compose -p palgam-ai --env-file /opt/palgam/env/ai.env \
+  -f /opt/palgam/ai/ai-compose.yaml --profile manual run --rm --no-deps worker --help
+```
+
+스크립트는 pull과 smoke 성공 후에만 `deployed-tag`를 갱신한다.
+수집·분석·DB 적재 검증 전에는 `run-daily`나 00:00 스케줄을 운영하지 않는다.
+
 ## 수집 런타임
 
 등록 공개 API는 `palgam-ai collect --query <질의> --source <소스>`로 명시적으로
