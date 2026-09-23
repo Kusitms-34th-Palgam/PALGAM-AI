@@ -41,7 +41,7 @@ main 푸시의 독립 워크플로는 검증 후 GHCR SHA 이미지를 게시하
 서버 운영자는 `deploy/ai.env.example`을 `/opt/palgam/env/ai.env`에 복사해
 실제 값을 채우고 권한을 600으로 제한한다. 승인된 어댑터는
 `/opt/palgam/ai/adapter`에 별도 공급한다. 전용 98G 볼륨
-`/srv/palgam-data/raw`가 마운트됐는지 확인한 뒤 `/srv/palgam-data/raw/ai`를
+`/srv/palgam-data`가 마운트됐는지 확인한 뒤 `/srv/palgam-data/raw/ai`를
 생성하고 워커 UID 10001이 쓰도록 권한을 부여한다. 스크립트는 마운트나
 디렉터리가 없으면 중단한다. 현재 `/opt/palgam/ai`, `env/ai.env`, 어댑터는
 서버에 아직 준비되지 않았다. GHCR에 대한 서버 pull 권한도
