@@ -21,8 +21,9 @@ if [[ ! -d "$root/ai/adapter" ]]; then
   exit 1
 fi
 readonly raw_volume=/srv/palgam-data/raw
-if ! mountpoint -q "$raw_volume"; then
-  echo "AI raw data volume is not mounted: $raw_volume" >&2
+readonly data_volume="${raw_volume%/raw}"
+if ! mountpoint -q "$data_volume"; then
+  echo "AI data volume is not mounted: $data_volume" >&2
   exit 1
 fi
 if [[ ! -d "$raw_volume/ai" ]]; then
