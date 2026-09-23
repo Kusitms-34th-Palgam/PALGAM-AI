@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
+from palgam_ai.application.collection.run_daily_frontier import DailyFrontier
 from palgam_ai.application.collection.run_topic_frontier import CheckpointedTopicFrontierRun
 from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
 from palgam_ai.domain.collection.frontier import FrontierRun
@@ -22,11 +24,15 @@ from palgam_ai.infrastructure.collection.public_api_collectors import (
 from palgam_ai.infrastructure.persistence.frontier_checkpoint_store import FileFrontierCheckpointStore
 from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
+SEOUL = ZoneInfo("Asia/Seoul")
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="PALGAM collection and analysis worker")
     parser.add_argument(
-        "command", nargs="?", choices=("collect", "collect-frontier", "analyze", "import-run", "run-daily")
+        "command",
+        nargs="?",
+        choices=("collect", "collect-frontier", "collect-daily-discovery", "analyze", "import-run", "run-daily"),
     )
     parser.add_argument("--query", action="append", default=[], help="Collection query; repeat for multiple queries")
     parser.add_argument(
@@ -90,6 +96,20 @@ def main(
         try:
             run_date = _parse_run_date(args.run_date)
             run = _run_topic_frontier(Path(args.data_root), run_date, args.run_id, args.page_budget)
+        except (RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(_safe_frontier_json(run))
+        return run
+    if args.command == "run-daily":
+        build_parser().error("run-daily is unavailable until the persisted analysis and BE load are connected")
+    if args.command == "collect-daily-discovery":
+        if args.run_id is not None:
+            build_parser().error("collect-daily-discovery uses a fixed run ID")
+        try:
+            run_date = _parse_run_date(args.run_date) if args.run_date else datetime.now(SEOUL).date()
+            fetcher = InsaneSearchTopicPageCollector(configured_insane_search_fetcher())
+            budget = 12 if args.page_budget is None else args.page_budget
+            run = DailyFrontier(fetcher, Path(args.data_root), page_budget=budget).run(run_date)
         except (RuntimeError, ValueError) as error:
             build_parser().error(str(error))
         print(_safe_frontier_json(run))

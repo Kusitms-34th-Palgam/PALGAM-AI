@@ -46,6 +46,14 @@ Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search
 수행하고, 키·쿠키·원문 전문은 출력하거나 커밋하지 않는다. 엔진이 차단·인증·호출 제한을
 보고하면 우회하지 않고 각각 `access_blocked`, `auth_required`, `rate_limited`로 기록한다.
 
+`palgam-ai collect-daily-discovery --run-date YYYY-MM-DD --data-root data`는
+날짜별 프론티어를 체크포인트에서 재개하고 큐가 비었을 때 저장된 관측값의 발견 후보 ID를
+`daily-discovery.json`에 한 번만 기록한다. 미방문 큐가 있으면 같은 날짜로
+재실행해 이어가며, 확정된 날짜의 중복 실행은 거절한다.
+이는 **수동 발견 명령**이며 분석이나 BE 적재를 하지 않는다. `run-daily`는
+전체 자동 적재 경로가 연결되기 전까지 실패한다. 00:00 스케줄을 이 수동 명령에
+연결해서는 안 된다. 승인된 fetch 어댑터와 영속 `data/` 볼륨이 필요하다.
+
 운영 채택 소스와 이관 보류·연구 보관 모듈의 분류는
 [`Decision 002`](docs/decisions/002-collection-runtime-and-source-adoption.md)를 따른다.
 

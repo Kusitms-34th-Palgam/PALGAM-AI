@@ -16,6 +16,20 @@ def test_cli_rejects_collection_without_a_query(monkeypatch: pytest.MonkeyPatch)
         cli.main()
 
 
+def test_daily_command_fails_closed_without_loading_backend(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as error:
+        cli.main(["run-daily"])
+    assert error.value.code == 2
+    assert "unavailable until the persisted analysis" in capsys.readouterr().err
+
+
+def test_daily_discovery_rejects_zero_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "configured_insane_search_fetcher", lambda: lambda **_kwargs: None)
+    with pytest.raises(SystemExit) as error:
+        cli.main(["collect-daily-discovery", "--page-budget", "0"])
+    assert error.value.code == 2
+
+
 def test_cli_rejects_collection_without_an_explicit_source() -> None:
     with pytest.raises(SystemExit):
         cli.main(["collect", "--query", "dryer"])
