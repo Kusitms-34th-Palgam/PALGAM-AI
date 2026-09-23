@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,7 @@ def _new_row(candidate_id: str, title: str, scope_status: str, origin: str) -> d
         "e5": None,
         "e5_status": "MISSING",
         "e5_version": None,
+        "observed_e5": None,
         "market": None,
         "market_status": "MISSING",
         "market_version": None,
@@ -109,6 +111,8 @@ def build_rows(
     frontier_source_plan: dict[str, Any],
     legacy_opportunity_reviews: list[dict[str, Any]],
     frontier_opportunity_reviews: dict[str, Any],
+    market_overrides: dict[str, Any] | None = None,
+    opportunity_overrides: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join append-only evidence artifacts without inventing a missing score."""
 
@@ -151,15 +155,8 @@ def build_rows(
 
     for detail in comparison_details.get("responses", []):
         row = rows[detail["id"]]
-        _apply_component(
-            row,
-            value_key="e5",
-            status_key="e5_status",
-            version_key="e5_version",
-            value=_score(detail.get("customerEvidence", {}).get("score")),
-            status="AVAILABLE" if detail.get("customerEvidence", {}).get("score") is not None else "MISSING",
-            version="comparison-detail-v1",
-        )
+        # Historical detail E5 is not an attention-signal-v2 strict result.
+        # It must not enter current Overall even when it has a numeric score.
         _apply_component(
             row,
             value_key="market",
@@ -174,15 +171,10 @@ def build_rows(
         source_id = seed["candidate_id"]
         row = rows[canonical_id(source_id)]
         customer = seed.get("customer_evidence_score", {})
-        _apply_component(
-            row,
-            value_key="e5",
-            status_key="e5_status",
-            version_key="e5_version",
-            value=_score(customer.get("score")),
-            status=str(customer.get("status", "MISSING")),
-            version=(str(customer["formula_version"]) if isinstance(customer.get("formula_version"), str) else None),
-        )
+        row["e5"] = _score(customer.get("score"))
+        row["e5_status"] = str(customer.get("status", "MISSING"))
+        row["e5_version"] = customer.get("formula_version")
+        row["observed_e5"] = _score(seed.get("provisional_customer_evidence_score", {}).get("score"))
 
     for score in frontier_market.get("scores", []):
         source_id = score["candidate_id"]
@@ -224,6 +216,18 @@ def build_rows(
             version=str(opportunity.get("publicOpportunityFormulaVersion", review.get("schema", "unknown"))),
         )
 
+    for score in (market_overrides or {}).get("scores", []):
+        row = rows[canonical_id(score["candidate_id"])]
+        row["market"] = _score(score.get("market_score"))
+        row["market_status"] = score["score_status"]
+        row["market_version"] = score.get("formula_version", "absolute-v2")
+    for review in (opportunity_overrides or {}).get("reviews", []):
+        row = rows[canonical_id(review["candidate_id"])]
+        opportunity = _current_opportunity(review)
+        row["public_opportunity"] = _score(opportunity.get("publicOpportunityScore"))
+        row["opportunity_status"] = opportunity["scoreStatus"]
+        row["opportunity_version"] = opportunity["publicOpportunityFormulaVersion"]
+
     for row in rows.values():
         _finalize(row)
     return sorted(rows.values(), key=lambda row: row["candidate_id"])
@@ -236,6 +240,10 @@ def _finalize(row: dict[str, Any]) -> None:
         if value is None
     ]
     row["missing_components"] = missing
+    row["reference_overall"] = (
+        mean_emo(row["observed_e5"], row["market"], row["public_opportunity"])
+        if row["market_version"] == "absolute-v2" else None
+    )
     if row["scope_status"] != "IN_SCOPE":
         row["overall_status"] = "NOT_APPLICABLE"
         row["current_overall"] = None
@@ -246,14 +254,14 @@ def _finalize(row: dict[str, Any]) -> None:
         row["overall_status"] = "WAITING_" + "_".join(missing)
         row["current_overall"] = None
         row["bridge_overall"] = None
-    elif row["market_version"] == "absolute-v2":
+    elif row["market_version"] == "absolute-v2" and row["e5_version"] == "detail-e5-mean-v1":
         row["overall_status"] = "READY_PROVISIONAL"
         row["current_overall"] = value
         row["bridge_overall"] = None
     else:
-        row["overall_status"] = "LEGACY_M_BRIDGE"
+        row["overall_status"] = "LEGACY_M_BRIDGE" if row["market_version"] != "absolute-v2" else "NONCURRENT_INPUT"
         row["current_overall"] = None
-        row["bridge_overall"] = value
+        row["bridge_overall"] = value if row["market_version"] != "absolute-v2" else None
 
 
 def build_ledger(**inputs: Any) -> dict[str, Any]:
@@ -269,6 +277,7 @@ def build_ledger(**inputs: Any) -> dict[str, Any]:
             "overall_status": dict(sorted(status_counts.items())),
             "ready_current_overall": sum(row["current_overall"] is not None for row in rows),
             "legacy_m_bridge_overall": sum(row["bridge_overall"] is not None for row in rows),
+            "observed_e5_reference_overall": sum(row["reference_overall"] is not None for row in rows),
         },
         "rows": rows,
     }
@@ -321,6 +330,10 @@ def load_hashed_inputs(manifest_path: Path) -> tuple[dict[str, Any], dict[str, A
         raise ValueError(f"input manifest missing required inputs: {sorted(missing)}")
     if not isinstance(loaded["legacy_opportunity_reviews"], list):
         raise ValueError("legacy_opportunity_reviews must be a list")
+    if "market_overrides" in loaded and not isinstance(loaded["market_overrides"].get("scores"), list):
+        raise ValueError("market_overrides requires scores")
+    if "opportunity_overrides" in loaded and not isinstance(loaded["opportunity_overrides"].get("reviews"), list):
+        raise ValueError("opportunity_overrides requires reviews")
     metadata = {
         "input_manifest_path": str(manifest_path.resolve()),
         "input_manifest_sha256": _sha256(manifest_path),
@@ -359,16 +372,17 @@ def _render_score(row: dict[str, Any], key: str) -> str:
 def _markdown(ledger: dict[str, Any]) -> str:
     summary = ledger["summary"]
     ready = [row for row in ledger["rows"] if row["current_overall"] is not None]
+    references = [row for row in ledger["rows"] if row.get("reference_overall") is not None]
     bridge = sorted(
         (row for row in ledger["rows"] if row["bridge_overall"] is not None),
         key=lambda row: (-row["bridge_overall"], row["candidate_id"]),
     )
     lines = [
-        "# 전체 E/M/O/Overall 원장 — 2026-09-21",
+        f"# 전체 E/M/O/Overall 원장 — {date.today().isoformat()}",
         "",
         "## 결론",
         "",
-        f"저장된 시드 **{ledger['seed_count']}개 전체**를 합쳤다. `current_overall`은 E5·"
+        f"저장된 시드 **{ledger['seed_count']}개 전체**를 합쳤다. `current_overall`은 strict E5·"
         "`absolute-v2` M·공개 O가 모두 있는 경우에만 계산한다. 현재 조건을 모두 충족한 "
         f"후보는 **{summary['ready_current_overall']}개**이며, 비교 세트의 이전 M을 사용한 "
         f"산술값은 **{summary['legacy_m_bridge_overall']}개**를 별도 `bridge_overall`로 보존했다.",
@@ -385,6 +399,13 @@ def _markdown(ledger: dict[str, Any]) -> str:
         f"| {row['title']} | {row['e5']:.2f} | {row['market']:.2f} | "
         f"{row['public_opportunity']:.2f} | **{row['current_overall']:.2f}** |"
         for row in ready
+    )
+    lines.extend(["", "## 관측 E5 참조 Overall (순위·현재 Overall 아님)", "",
+                  "| 후보 | 관측 E5 | M | O | 참조 Overall |", "|---|---:|---:|---:|---:|"])
+    lines.extend(
+        f"| {row['title']} | {row['observed_e5']:.2f} | {row['market']:.2f} | "
+        f"{row['public_opportunity']:.2f} | {row['reference_overall']:.2f} |"
+        for row in references
     )
     lines.extend(
         [
@@ -403,7 +424,7 @@ def _markdown(ledger: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 51개 전체 상태",
+            f"## {ledger['seed_count']}개 전체 상태",
             "",
             "| 후보 ID | 범위 | E5 | M | 공개 O | 산출 상태 | 현재 Overall | 브리지 Overall |",
             "|---|---|---:|---:|---:|---|---:|---:|",

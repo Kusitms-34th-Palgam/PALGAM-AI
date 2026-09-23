@@ -51,7 +51,8 @@ def test_ledger_deduplicates_alias_and_never_uses_legacy_m_as_current_overall() 
     row = ledger["rows"][0]
     assert row["origins"] == ["comparison_set", "frontier"]
     assert row["market"] == 90.0
-    assert row["current_overall"] == 60.0
+    assert row["e5"] is None
+    assert row["current_overall"] is None
     assert row["bridge_overall"] is None
 
 
@@ -78,7 +79,7 @@ def test_ledger_marks_incomplete_and_excluded_rows_without_scoring_them() -> Non
 
     rows = {row["candidate_id"]: row for row in ledger["rows"]}
     assert rows["routine"]["overall_status"] == "NOT_APPLICABLE"
-    assert rows["product"]["overall_status"] == "WAITING_O"
+    assert rows["product"]["overall_status"] == "WAITING_E5_O"
     assert rows["product"]["current_overall"] is None
 
 
@@ -123,6 +124,32 @@ def test_ledger_consumes_e5_score_and_formula_version_from_customer_artifact() -
     assert row["e5"] == 40.0
     assert row["e5_version"] == "detail-e5-mean-v1"
     assert row["current_overall"] == 60.0
+
+
+def test_observed_e5_is_reference_only_and_null_overrides_old_o() -> None:
+    ledger = build_ledger(
+        comparison_set={"seeds": [{"id": "candidate", "title": "Candidate"}]},
+        comparison_details={"excluded": [], "responses": []},
+        frontier_entities={"entities": [{"id": "candidate", "title": "Candidate"}]},
+        frontier_market={"scores": [{"candidate_id": "candidate", "market_score": 90,
+                                     "formula_version": "absolute-v2"}]},
+        frontier_customer={"seeds": [{"candidate_id": "candidate", "customer_evidence_score": {
+            "score": None, "formula_version": "detail-e5-mean-v1"},
+            "provisional_customer_evidence_score": {"score": 50}}]},
+        frontier_source_plan={"candidates": [{"candidate_id": "candidate"}]},
+        legacy_opportunity_reviews=[{"candidate_id": "candidate", "opportunity": {
+            "publicOpportunityScore": 25, "scoreStatus": "CONFIRMED"}}],
+        frontier_opportunity_reviews={"reviews": []},
+        opportunity_overrides={"reviews": [{"candidate_id": "candidate", "opportunity": {
+            "publicOpportunityScore": None, "scoreStatus": "UNKNOWN",
+            "publicOpportunityFormulaVersion": "competitor-capability-coverage-v2"}}]},
+    )
+    row = ledger["rows"][0]
+    assert row["e5"] is None
+    assert row["observed_e5"] == 50.0
+    assert row["public_opportunity"] is None
+    assert row["current_overall"] is None
+    assert row["reference_overall"] is None
 
 
 def test_hashed_inputs_publish_exclusively_and_keep_integrity_separate_from_goal(tmp_path) -> None:

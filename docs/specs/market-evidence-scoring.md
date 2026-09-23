@@ -55,6 +55,10 @@ E/M/O 원장은 하드코드된 과거 산출물 경로를 읽지 않는다. 입
 경로와 SHA-256을 명시하며, 모든 해시를 검증한 뒤에만 새 출력 디렉터리에 원장·요약·입력
 메타데이터를 원자적으로 발행한다. 출력 디렉터리는 반드시 없어야 하므로 이전 원장을
 덮어쓰지 않는다.
+동일 후보의 최신 E5 산출물에 strict E5가 null이면 과거 비교 상세의 E5로 메우지 않는다.
+`current_overall`은 strict E5와 현재 버전 M·O가 모두 있을 때만 계산하며, 누락 축을
+제외한 관측 E5 평균으로 계산한 값은 별도 `reference_overall`로만 표시한다. 검토 결과가
+`UNKNOWN`이거나 M의 필수 차원이 결측이면 이전 숫자를 유지하지 않고 null로 덮는다.
 
 발행 메타데이터는 manifest 해시와 실제 소비한 경로·해시를 기록한다. `data_integrity_passed`는
 입력 계약 검증 및 원장 생성 성공을 뜻하고, `overall_goal_met`는 새 `current_overall > 1`이
@@ -94,6 +98,10 @@ M = 0.50 × market_size_score
 | `forecast_growth_score` | 출처가 제시한 전망 CAGR에 같은 성장 루브릭을 적용 |
 
 - 최근 성장은 동일 정의의 `previous_market_size`와 `market_size`가 모두 있을 때만 계산한다.
+- 실적 연도 두 점이어야 한다. 발행일이 현재 연도라고 해도 `projected`, `forecast`,
+  `expected to grow from`으로 표현된 수치는 실적이 아니다. 미래 전망치를 최근 성장의
+  끝점이나 시작점으로 쓰지 않는다. 같은 출처의 실제 과거 규모 두 점이 없으면 최근
+  성장점 및 M은 null이다.
 - 역사 CAGR은 세 개 이상 연도의 동일 범위 실적이 있을 때만 계산하며, 전망 CAGR으로 대치하지 않는다.
 - 세 구성요소 중 하나라도 없으면 M은 `null`이고 `partial` 사유를 보존한다. 값 50이나
   집단 평균으로 대치하지 않는다.

@@ -114,3 +114,65 @@ def test_absolute_v2_weights_market_context_only() -> None:
     # 0.50*50 (size) + 0.25*100 (recent) + 0.25*100 (forecast)
     assert result["components"]["market_size_score"] == 50.0
     assert result["market_score"] == 75.0
+
+
+def test_national_value_mentioning_operators_globally_is_not_a_global_observation() -> None:
+    row = _row(
+        "echo",
+        "Amazon, Google, and Apple are the three largest smart speaker platform operators globally. "
+        "The US robotic vacuum cleaner market was valued at approximately USD 6.4 Billion in 2025.",
+    )
+
+    assert scores.normalize_row(row) is None
+
+
+def test_score_selects_complete_b_tier_definition_regardless_of_file_order() -> None:
+    complete = scores.normalize_row(
+        _row(
+            "same",
+            "The global robotic vacuum cleaner market size was USD 5.65 billion in 2022, up from "
+            "USD 4.48 billion in 2021, growing at a CAGR of 30.0% from 2022 to 2030.",
+        )
+    )
+    partial = scores.normalize_row(
+        _row("same", "The global robotic vacuum cleaner market size was USD 7.05 billion in 2026.")
+    )
+    tier_c = {**complete, "source_tier": "C", "source_url": "https://example.com/c"}
+    assert complete and partial
+
+    for order in ([complete, partial, tier_c], [tier_c, partial, complete]):
+        (result,) = scores.score_observations(order)
+        assert result["market_score"] == 75.0
+        assert result["source_url"] == complete["source_url"]
+
+
+def test_forecast_points_do_not_become_recent_realized_growth() -> None:
+    row = _row(
+        "forecast",
+        "The global robotic vacuum cleaner market size was estimated at USD 4.48 billion in 2025 "
+        "and is projected to grow from USD 5.65 billion in 2026 to USD 10.0 billion by 2030, "
+        "at a CAGR of 15.0% from 2026 to 2030.",
+    )
+    observation = scores.normalize_row(row)
+    assert observation is not None
+    assert observation["base_year"] == 2025
+    assert observation["previous_market_size"] is None
+    assert scores.score_observations([observation])[0]["market_score"] is None
+
+
+def test_build_keeps_collected_market_mapping_when_numbers_do_not_normalize(tmp_path) -> None:
+    (tmp_path / "entities.json").write_text(json.dumps({"entities": [
+        {"id": "spot", "title": "Spot", "scoring_eligible": True}
+    ]}), encoding="utf-8")
+    pages = tmp_path / "market-context-pages"
+    pages.mkdir()
+    (pages / "one.json").write_text(json.dumps({**_row("spot", "Robotic vacuum market report"),
+        "status": "collected", "market_taxonomy": "robotic vacuum cleaner", "mapping_level": "direct"}),
+        encoding="utf-8")
+
+    _, output = scores.build(tmp_path, observations_name="observations.json", output_name="scores.json")
+    (result,) = json.loads(output.read_text(encoding="utf-8"))["scores"]
+    assert result["market_score"] is None
+    assert result["score_status"] == "partial"
+    assert result["mapping_level"] == "direct"
+    assert result["market_taxonomy"] == "robotic vacuum cleaner"
