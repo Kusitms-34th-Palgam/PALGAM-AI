@@ -14,6 +14,9 @@ def test_compose_binds_dedicated_raw_volume_only() -> None:
     assert f"- {RAW_VOLUME}/ai:/app/data" in compose
     assert "/opt/palgam/data/ai" not in compose
     assert "- /opt/palgam/ai/adapter:/app/adapter:ro" in compose
+    assert "name: palgam_internal" in compose
+    assert "external: true" in compose
+    assert "PALGAM_DB_URL: ${PALGAM_DB_URL:-}" in compose
 
 
 def test_deploy_rejects_unmounted_raw_volume_before_docker(tmp_path: Path) -> None:

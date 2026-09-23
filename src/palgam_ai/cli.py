@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from palgam_ai.application.analysis.run_daily_stored_analysis import analyze_daily_saved_evidence
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
+from palgam_ai.application.collection.run_daily_evidence import collect_daily_evidence
+from palgam_ai.application.collection.run_daily_frontier import DailyFrontier
 from palgam_ai.application.collection.run_topic_frontier import CheckpointedTopicFrontierRun
 from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
+from palgam_ai.application.persistence.load_reviewed_detail import ReviewedLoadError, load_reviewed_detail
 from palgam_ai.domain.collection.frontier import FrontierRun
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionRun
 from palgam_ai.infrastructure.collection.insane_search_runtime import configured_insane_search_fetcher
@@ -22,11 +28,25 @@ from palgam_ai.infrastructure.collection.public_api_collectors import (
 from palgam_ai.infrastructure.persistence.frontier_checkpoint_store import FileFrontierCheckpointStore
 from palgam_ai.infrastructure.persistence.run_layout import RunLayout
 
+SEOUL = ZoneInfo("Asia/Seoul")
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="PALGAM collection and analysis worker")
     parser.add_argument(
-        "command", nargs="?", choices=("collect", "collect-frontier", "analyze", "import-run", "run-daily")
+        "command",
+        nargs="?",
+        choices=(
+            "collect",
+            "collect-frontier",
+            "collect-daily-discovery",
+            "collect-daily-evidence",
+            "analyze-daily-evidence",
+            "analyze",
+            "import-run",
+            "load-reviewed-detail",
+            "run-daily",
+        ),
     )
     parser.add_argument("--query", action="append", default=[], help="Collection query; repeat for multiple queries")
     parser.add_argument(
@@ -38,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", help="Frontier run ID")
     parser.add_argument("--page-budget", type=int, help="Maximum frontier pages to request")
     parser.add_argument("--data-root", default="data", help="Root directory for preserved frontier runs")
+    parser.add_argument("--selection", help="Reviewed daily candidate selection JSON")
+    parser.add_argument("--query-budget", type=int, default=50, help="Maximum candidate evidence queries")
+    parser.add_argument("--analysis-policy", default="strict-v2", help="Stored evidence policy version")
+    for name in ("detail", "market", "lg", "mapping", "enrichment", "approval"):
+        parser.add_argument(f"--{name}", help=f"Reviewed {name} JSON file for load-reviewed-detail")
     return parser
 
 
@@ -94,6 +119,68 @@ def main(
             build_parser().error(str(error))
         print(_safe_frontier_json(run))
         return run
+    if args.command == "run-daily":
+        build_parser().error("run-daily is unavailable until the persisted analysis and BE load are connected")
+    if args.command == "load-reviewed-detail":
+        paths = (args.detail, args.market, args.lg, args.mapping, args.enrichment, args.approval)
+        if any(path is None for path in paths):
+            build_parser().error(
+                "load-reviewed-detail requires --detail --market --lg --mapping --enrichment --approval"
+            )
+        try:
+            count = load_reviewed_detail(*(Path(path) for path in paths), os.environ.get("PALGAM_DB_URL", ""))
+        except ReviewedLoadError as error:
+            build_parser().error(str(error))
+        print(json.dumps({"loaded_snapshots": count}))
+        return None
+    if args.command == "collect-daily-discovery":
+        if args.run_id is not None:
+            build_parser().error("collect-daily-discovery uses a fixed run ID")
+        try:
+            run_date = _parse_run_date(args.run_date) if args.run_date else datetime.now(SEOUL).date()
+            fetcher = InsaneSearchTopicPageCollector(configured_insane_search_fetcher())
+            budget = 12 if args.page_budget is None else args.page_budget
+            run = DailyFrontier(fetcher, Path(args.data_root), page_budget=budget).run(run_date)
+        except (RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(_safe_frontier_json(run))
+        return run
+    if args.command == "collect-daily-evidence":
+        if not args.run_date or not args.selection:
+            build_parser().error("collect-daily-evidence requires --run-date and --selection")
+        try:
+            run_date = _parse_run_date(args.run_date)
+            root = Path(args.data_root)
+            selection = Path(args.selection)
+            result = collect_daily_evidence(
+                root,
+                run_date,
+                selection,
+                configured_insane_search_fetcher(),
+                query_budget=args.query_budget,
+            )
+        except OSError:
+            build_parser().error("daily evidence input is unavailable")
+        except (RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(json.dumps(result, ensure_ascii=False))
+        return None
+    if args.command == "analyze-daily-evidence":
+        if not args.run_date:
+            build_parser().error("analyze-daily-evidence requires --run-date")
+        try:
+            from palgam_ai.infrastructure.analysis.openrouter import configured_openrouter_model
+
+            result = analyze_daily_saved_evidence(
+                Path(args.data_root), _parse_run_date(args.run_date), configured_openrouter_model(),
+                policy=args.analysis_policy,
+            )
+        except OSError:
+            build_parser().error("saved daily analysis input is unavailable")
+        except (RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(json.dumps(result, ensure_ascii=False))
+        return None
     return None
 
 

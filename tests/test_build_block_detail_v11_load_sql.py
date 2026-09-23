@@ -175,6 +175,31 @@ def test_sql_is_stable_and_contains_required_control_flow() -> None:
     assert "ON CONFLICT" not in sql and "UPDATE " not in sql and "CREATE " not in sql and "ALTER " not in sql
 
 
+def test_customer_evidence_requires_v11_classification_before_rendering() -> None:
+    draft = detail()
+    draft["rows"][0]["customer_evidence"] = [
+        {
+            "title": "Source",
+            "summary": "Reviewed excerpt",
+            "url": "https://example.test/source",
+        }
+    ]
+    with pytest.raises(LoadBundleValidationError, match="V11 classification"):
+        assemble_bundle(draft, v10(), lg(), mapping())
+
+    draft["rows"][0]["customer_evidence"][0].update(
+        {
+            "source_type": "BLOG_REVIEW",
+            "source_role": "THIRD_PARTY",
+            "channel": "web_article",
+            "canonical_key": "source-1",
+        }
+    )
+    sql = render_sql(assemble_bundle(draft, v10(), lg(), mapping()))
+    assert "source_type, source_role, channel, canonical_key" in sql
+    assert "assert_block_customer_evidence_classification_complete()" in sql
+
+
 def test_unknown_preserves_null_and_missing_mapping_fails() -> None:
     row = assembled()[0]
     assert row["parent"]["competition_gap_score"] is None

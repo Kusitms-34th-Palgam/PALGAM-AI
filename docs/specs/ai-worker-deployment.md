@@ -10,6 +10,7 @@ PALGAM-AI는 BE의 `/opt/palgam/compose/compose.yaml`, `palgam` Compose 프로�
 - 서버에서 확인한 마운트 지점은 `/srv/palgam-data`이며, 전용 98G 볼륨의 하위 디렉터리 `/srv/palgam-data/raw/ai`를 `/app/data`로 바인드 마운트한다. 원문과 실행 계보는 이 디렉터리에만 보존한다. 배포 전 운영자가 볼륨 마운트를 확인하고 `ai` 디렉터리를 워커 UID 10001이 쓰도록 준비한다. 배포 스크립트는 상위 볼륨 마운트 또는 디렉터리가 없으면 중단하며 루트 볼륨에 데이터 디렉터리를 생성하지 않는다. `/opt/palgam/env/ai.env`는 서버에서만 생성하며 이미지와 CI에 포함하지 않는다. Compose는 명시한 작업용 키만 컨테이너에 전달하고 GHCR 인증 토큰은 전달하지 않는다.
 - 승인된 `insane-search` fetch 어댑터는 서버의 `/opt/palgam/ai/adapter`에 운영자가 별도로 공급한다. `/app/adapter` 읽기 전용 마운트와 `PYTHONPATH=/app/adapter`를 통해 `PALGAM_INSANE_SEARCH_FETCHER=패키지.모듈:호출가능객체`로 지정한다. 미설정 또는 로딩 실패는 기존 setup 오류로 끝나며 대체 수집을 시도하지 않는다. 배포는 엔진을 설치하거나 복사하지 않는다.
 - 현재 `run-daily`는 전체 분석·DB 적재를 수행하지 않는다. #39와 BE 승인 조회 계약을 함께 검증하기 전에는 Asia/Seoul 00:00 스케줄을 설정하지 않으며, 수동 `run-daily`도 운영 완료 증거로 취급하지 않는다.
+- 검토된 상세를 수동으로 적재할 때만 별도 BE DML 전용 계정의 `PALGAM_DB_URL`을 서버 비밀 설정으로 주입한다. AI Compose는 외부 BE 네트워크 `palgam_internal`에 접속해 `postgres` 호스트를 사용하며 BE Compose·DB 컨테이너를 변경하지 않는다. 자격증명은 환경 설정으로만 전달하고 로그/이미지에 남기지 않는다.
 
 ## 배포와 실패
 

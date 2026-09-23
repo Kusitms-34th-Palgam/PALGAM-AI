@@ -74,6 +74,41 @@ Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search
 수행하고, 키·쿠키·원문 전문은 출력하거나 커밋하지 않는다. 엔진이 차단·인증·호출 제한을
 보고하면 우회하지 않고 각각 `access_blocked`, `auth_required`, `rate_limited`로 기록한다.
 
+`palgam-ai collect-daily-discovery --run-date YYYY-MM-DD --data-root data`는
+날짜별 프론티어를 체크포인트에서 재개하고 큐가 비었을 때 저장된 관측값의 발견 후보 ID를
+`daily-discovery.json`에 한 번만 기록한다. 미방문 큐가 있으면 같은 날짜로
+재실행해 이어가며, 확정된 날짜의 중복 실행은 거절한다.
+이는 **수동 발견 명령**이며 분석이나 BE 적재를 하지 않는다. `run-daily`는
+전체 자동 적재 경로가 연결되기 전까지 실패한다. 00:00 스케줄을 이 수동 명령에
+연결해서는 안 된다. 승인된 fetch 어댑터와 영속 `data/` 볼륨이 필요하다.
+
+발견 후보는 먼저 검토해 `{"schema":"palgam_ai.daily_candidate_selection.v1",
+"candidate_ids":["선택한 후보 ID"],"discovery_sha256":"daily-discovery.json의 SHA-256"}`
+형식의 파일로 선택한다. 발견 파일이 바뀌면 선택 파일도 새로 검토해야 한다.
+`palgam-ai collect-daily-evidence --run-date YYYY-MM-DD --selection selection.json
+--data-root data --query-budget 50`는 이 목록에만 검색·연결 원문을 수집한다.
+`data/<date>/daily-candidate-evidence/`의 `entities.json`과 `original/` 원문은
+저장 근거 분석기의 입력이며, 분석기는 파일 해시·후보 식별을 확인하고 외부 URL을
+다시 요청하지 않는다. 날짜별 발견 후보 전체를 자동 점수화하거나 LG/시장 점수를
+만들지는 않는다.
+
+선택된 후보의 원문 체크포인트가 있으면 `palgam-ai analyze-daily-evidence
+--run-date YYYY-MM-DD --data-root data`로 저장 근거 기반 E5 판독을 실행한다.
+OpenRouter 모델 자격증명이 없으면 판독은 안전한 실패 상태로 남고, 판독이 없으면
+점수는 null이다. 같은 원문·후보·모델·정책에서만 체크포인트를 재개한다. 모델
+호출은 수집·DB 트랜잭션과 분리되며, 시장 M/LG O 및 상세 승인 입력은 이 명령이
+생성하지 않는다.
+
+검토된 상세 입력을 BE에 수동 적재할 때만 `load-reviewed-detail`을 사용한다.
+`--detail`, `--market`, `--lg`, `--mapping`, `--enrichment`, `--approval` 파일을
+모두 지정한다. 승인 JSON은 `schema=palgam_ai.reviewed_detail_approval.v1`,
+`decision=approved`, `reviewer`, 그리고 앞의 다섯 입력 파일 바이트의 SHA-256을
+이름별(`detail`, `market`, `lg`, `mapping`, `enrichment`)로 담는다. `PALGAM_DB_URL`은
+BE Flyway가 아닌 DML 전용 DB 계정의 비밀 환경변수로 주입한다. 미승인·불완전
+snapshot은 거부하고 V13 이상 계약의 완결 READY만 원자적으로 적재한다.
+새 날짜 수집을 분석·검토 입력으로 자동 변환하는 기능은 아직 없으므로 이 명령이
+`run-daily` 전체를 대신하지 않는다.
+
 운영 채택 소스와 이관 보류·연구 보관 모듈의 분류는
 [`Decision 002`](docs/decisions/002-collection-runtime-and-source-adoption.md)를 따른다.
 
