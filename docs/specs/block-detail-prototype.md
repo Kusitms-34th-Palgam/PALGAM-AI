@@ -43,22 +43,53 @@
 
 ```text
 E5 = mean(문제 경험, 관심 신호, 제품 등장, 해결 가능성, 구매·사용 행동)
-M  = `absolute-v1` 시장 근거 작업이 계산·보존한 시드별 절대 점수
+M  = `absolute-v2` 시장 근거 작업이 계산·보존한 시드별 절대 점수
 O  = 공개근거 기회도: LG 직접 일치면 0, 아니면 완결된 고정 경쟁사 기능 확인 비율(0·25·50·75·100), UNKNOWN=null
 상세 Overall = mean(E5, M, O)
 ```
 
+## 저장근거 E5 A/B 정책
+
+저장 원문 E5 판독은 `strict-v2`, `context-v1`, `fallback-v1`,
+`context-fallback-v1`, `counter-zero-v1` A/B 정책으로 별도 불변 실행에 기록할 수 있다.
+정책은 출력 메타데이터와 판독 계보에 남고 결과를 비교한다. 선택된 정책만 후속 변경에서
+기본값이 될 수 있으며, 이 프로토타입은 실험 결과를 섞어 하나의 화면 점수로 표시하지 않는다.
+
+`counter-zero-v1`만 반증 전용 축을 측정된 0으로 계산한다. 지지와 반증이 모두 없는 축은
+모든 정책에서 null이고, E5는 여전히 다섯 축 모두 점수가 있을 때만 계산한다. 정확한 인용,
+원문 URL·해시, 후보 귀속은 정책과 무관하게 필수이며 다른 제품의 문제를 전이하지 않는다.
+
 E5·M·O는 차등 가중치의 성과 근거가 없으므로 각각 1/3이다. M은 시드별 절대 시장성
 점수이며, 시장 문맥과 제품별 외부 신호를 함께 갖춘 고정 루브릭 결과만 쓴다.
 
-상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v1` 결과만 표시한다. 같은
+저장 고객근거 보고서의 `customer_evidence_score.score`는 `detail-e5-mean-v1`로,
+다섯 축의 점수가 모두 null이 아닐 때만 위 E5의 산술평균을 기록한다. 일부 축만
+평가됐거나 반증만 있어 축 점수가 null이면 E5도 null이며, coverage나 미평가 축을
+0으로 대치해 평균내지 않는다. 보고서는 같은 객체에 `formula`와 `formula_version`을
+기록하고, `emo_overall_ledger.v1`은 그 버전을 E5 버전으로 보존한다.
+
+저장 고객근거 보고서는 strict E5를 바꾸지 않고 별도
+`provisional_customer_evidence_score`를 기록한다. 이는
+`mean(non-null Pain, Attention, Product, Technology, Commitment)` (`detail-e5-non-null-mean-v2`)이며,
+non-null 축만 분모에 넣고 같은 소수 둘째 자리 반올림을 적용한다. 객체에는
+`assessed_axes`, `total_axes=5`, `coverage`, 표준 축 순서의 `missing_axes`를 둔다.
+5/5는 `CONFIRMED`, 1–4/5는 `UNCONFIRMED`, 0/5는 `UNASSESSED`이고, 0/5의 score는
+null이다. `final_customer_evidence_score`는 화면용 공개 필드로, CONFIRMED일 때 strict E5,
+그 외에는 provisional non-null 평균을 사용하며 같은 status/coverage/missing_axes를 보존한다.
+`final_customer_evidence_score`는 화면·BE 적재용 E5다. E5·M·O 중 확인된 값만 평균내
+잠정 Overall을 저장·표시한다. 누락된 구성요소는 0으로 대치하지 않으며, 세 값 모두
+없을 때만 Overall은 null이다. 세 구성요소가 모두 있으면 `READY`, 하나 이상만 있으면
+`PARTIAL` 상태로 구분한다.
+
+상세 조립기는 M을 다시 계산하지 않고 저장된 `absolute-v2` 결과만 표시한다. 같은
 카테고리 시장 원문을 여러 시드가 공유해도 시장 문맥만 공유할 뿐 M을 공유하지 않는다.
-제품별 외부 신호가 부족하면 M과 제품 종합 잠정평가는 `null`이다. 다른 시드의
-추가·삭제는 기존 시드의 절대 M을 바꾸지 않는다.
+시장 규모·최근 성장·전망 성장 중 하나가 비면 M과 제품 종합 잠정평가는 `null`이다.
+제품명 언급량은 관심도이며 M에 들어가지 않는다. 다른 시드의 추가·삭제는 기존 시드의
+절대 M을 바꾸지 않는다.
 
 서로 다른 M 산식 버전은 하나의 Overall 순위로 섞지 않는다. 이전 비교 세트 M으로
 E5·공개 O를 다시 평균낸 값은 이관 확인용 `bridge_overall`로만 남기며, 화면의
-`overall.score`와 제품 간 현재 순위에는 `absolute-v1` M을 가진 `current_overall`만 쓴다.
+`overall.score`와 제품 간 현재 순위에는 `absolute-v2` M을 가진 `current_overall`만 쓴다.
 전체 시드의 이관·결측 상태는 `emo_overall_ledger.v1`로 재현한다.
 
 시장성 M은 `provisional_automated` 상태로 사람 승인 없이 계산·표시할 수 있다. 화면은
@@ -72,7 +103,8 @@ E5·공개 O를 다시 평균낸 값은 이관 확인용 `bridge_overall`로만 
 - 직접 경쟁 비교군 또는 LG 동일기능 관측이 완결되지 않으면 경쟁 공백과 O는 null이다.
   이때 `lgOpportunity.gapStatus = UNKNOWN`이다. LG 공개 사업 영역 밖 또는 제품 식별 불성립
   시드도 각각 `OUT_OF_SCOPE`, `INVALID_IDENTITY`로 O를 null로 남긴다. 둘은 누락이 아니다.
-- O가 null이면 상세 Overall도 null이며 화면은 `평가 중`으로 표시한다.
+- O가 null이어도 E5 또는 M이 있으면 측정된 구성요소만으로 PARTIAL Overall을 표시한다.
+  E5·M·O가 모두 null일 때만 Overall은 null이며 화면은 `평가 중`으로 표시한다.
 - `lgAdjacency`와 `technologyFit`은 O의 가점이 아니다. 각각 LG 공개 범위 및 동일 기능의
   확인 문맥이며, 공개 O는 완결된 비교군의 동일 기능 확인 비율을 100점 척도로 표시한다.
 - 시장이 시드의 정확한 기능보다 넓으면 `scope = 인접 시장`을 항상 표시한다.

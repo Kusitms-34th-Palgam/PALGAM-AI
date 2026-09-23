@@ -1,0 +1,116 @@
+{
+  "schema": "palgam_ai.lg_opportunity_legacy_rejudge.v1",
+  "as_of": "2026-09-22",
+  "reason": "legacy reviewed.json의 gap_status가 UNKNOWN이었던 2건을 저장된 공식 원문으로 재판독했다. 관측 재수집 없이 문서 해시가 일치하는 원문만 사용했다.",
+  "formula_reference": "docs/research/lg-opportunity-o-v2-2026-09-21/results.json (competitor-capability-coverage-v2)",
+  "cases": [
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "expected_competitor_keys": [
+        "samsung-electronics",
+        "haier",
+        "midea",
+        "electrolux"
+      ],
+      "source_run": "data/2026-09-21/lg-opportunity-evidence-20260921-05/collection-checkpoint.json",
+      "verdicts": [
+        {
+          "company_key": "lg",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "LG TWINWash는 본체와 페데스탈 2부하 구성이며, 독립 3드럼이 아니다.",
+          "quote": "LG® TWINWash™ is versatile; most of the wash cycles available in the main washer are available in the pedestal washer."
+        },
+        {
+          "company_key": "samsung-electronics",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "삼성 세탁기 카탈로그는 애지테이터/임펠러 구분만 서술하며 3독립드럼 언급이 없다.",
+          "quote": "Agitators are better at cleaning tough stains quickly, while impellers offer gentler, more energy-efficient washes and larger drum capacity."
+        },
+        {
+          "company_key": "haier",
+          "observation_status": "CONFIRMED",
+          "capability_match": true,
+          "reason": "Haier Leader가 업계 최초 일체형 3드럼(三滚筒) 세탁기를 출시했다고 보도한다.",
+          "quote": "全程0手洗！行业首台一体三滚筒洗衣机下线"
+        },
+        {
+          "company_key": "midea",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "Midea Laundry 공식 카탈로그에 3독립드럼 제품이 확인되지 않는다.",
+          "quote": null
+        },
+        {
+          "company_key": "electrolux",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "Electrolux Laundry 공식 카탈로그에 3독립드럼 제품이 확인되지 않는다.",
+          "quote": null
+        }
+      ],
+      "result": {
+        "gapStatus": "CONFIRMED",
+        "competitorGap": 0.0,
+        "competitorCapabilityCoverage": 25.0,
+        "publicOpportunityScore": 25.0
+      }
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "expected_competitor_keys": [
+        "samsung-electronics",
+        "roborock",
+        "dreame",
+        "ecovacs"
+      ],
+      "source_run": "data/2026-09-21/lg-opportunity-evidence-20260921-03/collection-checkpoint.json",
+      "verdicts": [
+        {
+          "company_key": "lg",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "LG CordZero 페이지는 흡입·브러시 기능만 서술하며 로봇팔(집기) 기능이 없다.",
+          "quote": "The Power Nozzle with anti-tangle brush lifts dirt, dust & hair from a variety of surfaces."
+        },
+        {
+          "company_key": "samsung-electronics",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "삼성 로봇청소기 카탈로그에 기계팔 기능이 확인되지 않는다.",
+          "quote": null
+        },
+        {
+          "company_key": "roborock",
+          "observation_status": "CONFIRMED",
+          "capability_match": true,
+          "reason": "Saros Z70이 최초 양산형 접이식 5축 기계팔 로봇청소기임을 공식 제품 페이지가 밝힌다.",
+          "quote": "Introducing Saros Z70 — the first mass-produced robotic vacuum with a foldable five-axis mechanical arm"
+        },
+        {
+          "company_key": "dreame",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "Dreame 로봇청소기 카탈로그에 기계팔 기능이 확인되지 않는다.",
+          "quote": null
+        },
+        {
+          "company_key": "ecovacs",
+          "observation_status": "CONFIRMED",
+          "capability_match": false,
+          "reason": "ECOVACS DEEBOT은 장애물 회피만 서술하며 집기 기계팔이 없다.",
+          "quote": "DEEBOT robot vacuum uses advanced technology to map your home, avoid obstacles, and plan efficient cleaning routes"
+        }
+      ],
+      "result": {
+        "gapStatus": "CONFIRMED",
+        "competitorGap": 0.0,
+        "competitorCapabilityCoverage": 25.0,
+        "publicOpportunityScore": 25.0
+      }
+    }
+  ]
+}

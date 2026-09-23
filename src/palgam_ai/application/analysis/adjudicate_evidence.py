@@ -53,6 +53,20 @@ ADJUDICATION_JSON_SCHEMA = {
     "additionalProperties": False,
 }
 
+_ATTENTION_POLICY_NAMES = frozenset({"attention-signal-v2", "broad-evidence-v2"})
+_ATTENTION_NUMBER = r"(?<![\d,])(?:0(?:\.0+)?|[1-9]\d*(?:,\d{3})*(?:\.\d+)?)(?![\d,])"
+_ATTENTION_MEASURABLE_RE = re.compile(
+    rf"(?:\b(?P<english>{_ATTENTION_NUMBER})\s*(?:views?|comments?|reviews?|ratings?|sales\s*(?:rank|count))\b|"
+    rf"(?:조회수|댓글|리뷰|평점|판매\s*(?:순위|량|건수))\s*(?P<korean>{_ATTENTION_NUMBER})(?:\s*건)?|"
+    rf"\b(?P<stars>{_ATTENTION_NUMBER})\s*stars?\s+out\s+of\s+{_ATTENTION_NUMBER}\b|"
+    rf"(?:(?:추천|recommend(?:ed|ation)?)\s*(?P<leading_percent>{_ATTENTION_NUMBER})\s*%|"
+    rf"(?P<trailing_percent>{_ATTENTION_NUMBER})\s*%\s*(?:추천|recommend(?:ed|ation)?)))",
+    re.IGNORECASE,
+)
+_NAVIGATION_RE = re.compile(
+    r"\b(?:home|menu|search|sign in|subscribe|shop|cart|navigation|cookie|privacy|terms)\b", re.IGNORECASE
+)
+
 
 class AnalysisModel(Protocol):
     """Production providers return a JSON string; CI can use a fixed fake."""
@@ -106,6 +120,7 @@ def validate_proposals(
     document: EvidenceDocument,
     *,
     identity_groups: list[list[str]] | None = None,
+    policy: str = "strict-v2",
 ) -> AdjudicationResult:
     """Accept only exact, attributable, candidate-specific quotes from the source text."""
 
@@ -126,7 +141,7 @@ def validate_proposals(
     rejected = 0
     seen: set[tuple[EvidenceAxis, EvidenceStance, str]] = set()
     for item in judgments:
-        judgment = _validated_item(item, candidate, document, identity_groups=identity_groups)
+        judgment = _validated_item(item, candidate, document, identity_groups=identity_groups, policy=policy)
         if judgment is None:
             rejected += 1
             continue
@@ -175,6 +190,7 @@ def _validated_item(
     document: EvidenceDocument,
     *,
     identity_groups: list[list[str]] | None = None,
+    policy: str = "strict-v2",
 ) -> AcceptedJudgment | None:
     if not isinstance(item, dict) or set(item) != {
         "candidate_id",
@@ -208,9 +224,11 @@ def _validated_item(
         applicability = Applicability(item["applicability"])
     except (KeyError, ValueError, TypeError):
         return None
-    if (
-        not isinstance(item["direct_experience"], bool)
-        or claim_type is not document.verified_claim_type
+    is_policy_attention_fact = _is_policy_attention_fact(axis, stance, quote, candidate, policy)
+    if not isinstance(item["direct_experience"], bool):
+        return None
+    if not is_policy_attention_fact and (
+        claim_type is not document.verified_claim_type
         or not _is_compatible(axis, applicability, quote, candidate, document)
     ):
         return None
@@ -223,9 +241,37 @@ def _validated_item(
         stance=stance,
         quote=quote,
         source_role=document.source_role,
-        claim_type=document.verified_claim_type,
-        applicability=applicability,
+        claim_type=claim_type_for_axis(axis),
+        applicability=Applicability.PRODUCT_MODEL if is_policy_attention_fact else applicability,
         direct_experience=document.direct_experience_verified,
+    )
+
+
+def _is_policy_attention_fact(
+    axis: EvidenceAxis,
+    stance: EvidenceStance,
+    quote: str,
+    candidate: CandidateEntity,
+    policy: str,
+) -> bool:
+    """Allow only exact, named quantitative attention facts for additive policies."""
+
+    return (
+        policy in _ATTENTION_POLICY_NAMES
+        and axis is EvidenceAxis.ATTENTION
+        and stance is EvidenceStance.SUPPORT
+        and _names_candidate(quote, candidate)
+        and _has_positive_attention_quantity(quote)
+        and not _NAVIGATION_RE.search(quote)
+    )
+
+
+def _has_positive_attention_quantity(quote: str) -> bool:
+    return any(
+        float(value.replace(",", "")) > 0
+        for match in _ATTENTION_MEASURABLE_RE.finditer(quote)
+        for value in match.groupdict().values()
+        if value is not None
     )
 
 
@@ -241,10 +287,22 @@ def _is_compatible(
     if document.verified_claim_type is not claim_type_for_axis(axis):
         return False
     if axis is EvidenceAxis.PAIN:
-        return applicability is Applicability.CUSTOMER_TASK and any(
-            _contains_alias(quote, task) for task in candidate.household_tasks
-        )
+        return applicability is Applicability.CUSTOMER_TASK and _is_concrete_customer_pain(quote)
     return applicability is Applicability.PRODUCT_MODEL and document.product_model_verified
+
+
+def _is_concrete_customer_pain(quote: str) -> bool:
+    """Recognize a customer problem, including a product-use limitation, without task aliases."""
+
+    return bool(
+        re.search(
+            r"(불편|번거|귀찮|힘들|어려|걱정|지끈|문제(?:는|가|였)|아쉬|단점|자극|무겁|"
+            r"irritat|heavy|tiring|painful|inconvenien|difficult|struggl|anxiety|intimidat|stress|"
+            r"drawback|hassle|worry|problem|risk|damage|limitation|does ?n.t work|fails?|falls? short)",
+            quote,
+            re.IGNORECASE,
+        )
+    )
 
 
 def _names_candidate(quote: str, candidate: CandidateEntity) -> bool:

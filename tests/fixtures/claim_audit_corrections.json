@@ -45,7 +45,7 @@
     "applicability": "customer_task",
     "direct_experience": false,
     "product_model_verified": false,
-    "accepted": true
+    "accepted": false
   },
   {
     "id": "neakasa-pain-is-first-hand",
@@ -93,7 +93,7 @@
     "applicability": "customer_task",
     "direct_experience": true,
     "product_model_verified": false,
-    "accepted": false
+    "accepted": true
   },
   {
     "id": "switchbot-feature-is-not-pain",

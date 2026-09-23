@@ -24,6 +24,150 @@ AI 모델은 후보 설명, 근거 판독 제안, 군집 설명을 구조화하�
 
 ## 동작
 
+### E5 재판독 실행 계약
+
+저장 원문 재판독은 원본 실행 디렉터리와 출력 실행 디렉터리를 분리한다. 실행기는
+`--mode create|resume --source-run --output-run --candidate-manifest`를 모두 명시한다.
+원본은 읽기 전용이며 문맥·엔티티·원문은 반드시 `source-run`에서만 읽고, 체크포인트와
+최종 고객 근거 산출물은 `output-run`에만 쓴다.
+
+E5 재판독 manifest는 하나 이상의 정규화된 canonical ID를 명시한다. ID는 소문자 영숫자와
+제품명의 의미 있는 `+`, 단어 구분용 `-`만 허용하며 정렬해
+메타데이터 해시에 결합하며, 정규화 후 중복될 수 없다. 각 ID는 source run의 정확히 하나인
+`scoring_eligible` 엔티티로 해결되어야 한다. 일곱 대상 manifest는 일반적인 부분집합으로
+계속 유효하다. 선택한 적격 엔티티에 저장 문맥이 없어도 실행은 유효하며 해당 후보는 보고서에
+`UNASSESSED`로 남긴다. 빈 manifest, 미해결·비적격 ID 또는 선택 밖 체크포인트/산출물은
+provider/model 호출 전에 거부한다.
+
+`create`는 없는 출력 루트에 원본 파일 해시, manifest 해시, provider/model/run-version을
+먼저 원자적으로 기록한다. `resume`은 기존 출력의 이 메타데이터가 정확히 일치할 때만
+유효 체크포인트를 보존하고 누락된 산출물만 쓴다. 어느 모드도 원본을 복사·수정하지 않는다.
+판독 규칙이나 프롬프트가 바뀌면 새 `run-version`과 새 출력 namespace를 사용하며, 이전
+실행의 체크포인트·산출물은 수정하지 않는다.
+
+### E5 표적 원문 확장 계약
+
+### 저장 원문의 구조화 제품·리뷰 근거 추출
+
+E5 재판독의 일반 코드 단계는 모든 `scoring_eligible` 후보의 보존 원문에서 JSON-LD와
+내장 hydration/GraphQL JSON 객체를 제한적으로 읽을 수 있다. 이는 판매자·후보·URL·CSS
+selector에 의존하지 않는 표준/의미 필드 어휘만 사용하며, 원본 파일은 읽기 전용으로 유지한다.
+
+- 후보의 alias 그룹과 모델/SKU 식별자가 **같은 구조화 제품 객체**에서 모두 일치할 때만 제품
+  레코드로 귀속한다. 여러 제품·추천 carousel·다른 제품의 하위 리뷰는 귀속하지 않는다.
+- 일반 텍스트 창보다 먼저 결정론적 context를 낸다. 양수이고 유한한 review/rating count는
+  Attention, 정확한 제품 identity와 판매/availability는 Product, 정확한 identity와 concrete
+  spec은 Technology에만 낸다. rating은 양수 count가 있을 때만 포함한다. 0·음수·비유한·형식
+  오류 count 및 navigation 수치는 거절한다. 구조화 리뷰 body는 해당 제품 아래에 있을 때만
+  Pain와 Commitment context로 내며 review id/date/rating/verified-purchase 메타데이터를 보존한다.
+- 각 context에는 원 URL, 원문 SHA-256, JSON path/object identity, extraction version 및 정확한
+  정규화 source fields를 provenance로 보존한다. candidate/axis/document hash/정규화 excerpt 기준으로
+  중복을 제거하고 ID와 출력 순서는 결정론적이다.
+- 입력 byte, JSON depth, object 수, 문서별 context 수와 excerpt 크기는 코드 상한을 강제한다.
+  상한 초과·파싱 오류·모호한 귀속은 fail-closed로 context를 내지 않는다.
+- 일반 코드는 추출 provenance를 원문에서 정확히 재생해 검증할 수 있는 Attention context만
+  결정론적으로 판독한다. 정확히 하나의 candidate-bound 제품 객체, 양수·유한 review/rating count,
+  정규화 excerpt와 원문 hash/path/object provenance가 모두 정확히 일치할 때만 support로 수용한다.
+  이 경로는 Luna 제안에 의존하지 않으며 count를 점수나 rating 기반 수치로 바꾸지 않는다. provenance
+  누락·변조, count 없음/0/음수/비유한, rating-only, candidate mismatch, 복수 객체와 carousel/recommendation
+  item은 거부하며 replay/report도 같은 검증을 다시 적용한다. strict E5, policy, runtime 기본값,
+  BE/API/DB 계약은 변경하지 않는다.
+- 같은 재생 검증 계약을 Product와 Technology에도 적용한다. Product는 정확한 identity 레코드가
+  실제 판매/availability/offer 값을 가질 때, Technology는 같은 레코드가 비어 있지 않은 concrete
+  spec을 가질 때만 support로 수용한다. 빈 문자열·null·홍보 문구만 있는 값은 근거가 아니며,
+  rating을 점수로 변환하거나 적합성을 추론하지 않는다.
+- 한 제품 상세 페이지가 같은 레코드를 여러 hydration event에 반복해 내보내면, 동일 identity로
+  확인된 모든 복사본에서 fact를 읽는다. 서로 다른 review count가 공존하면 모호하므로 거절한다.
+- 교체부품·호환 액세서리 listing은 해당 제품이 아니므로 제품 레코드로 귀속하지 않는다.
+
+### 검증된 리뷰 신원 결속
+
+추출기가 한 후보 제품 레코드 아래의 리뷰 body를 정확히 재생 검증한 경우, 그 리뷰의 Pain·Commitment
+판독은 인용문 안에 모델명을 다시 포함하지 않아도 신원이 결속된 것으로 본다. 고객 문장은 보통
+제품명을 반복하지 않기 때문이다.
+
+- 의미 판정은 계속 Luna와 policy가 소유한다. 결정론 자동 수용은 없다.
+- 인용문은 해당 리뷰 body의 정확한 연속 구간이어야 하며, 가격·재고·추천 보일러플레이트·
+  구매 의향은 계속 거절된다.
+- Apple TV 서비스/하드웨어 분리, 모호한 모델, 인접 제품 전이 차단은 그대로 적용된다. 다른
+  명시적 모델명이 같은 창에 있으면 거절한다.
+- provenance 누락·변조·hash/path/excerpt 불일치는 fail-closed이며 report 재검증도 동일하다.
+
+누락 축을 보강할 때 `scripts/extend_e5_targeted_evidence.py`는
+`--source-run --output-run --manifest`를 받는다. `output-run`은 반드시 없어야 하며,
+실행기는 source run 전체를 hard-link로 복제한 뒤 새 `targeted-pages/`에만 원문 record와
+extension metadata를 append한다. source run의 파일 해시와 manifest SHA-256은 metadata에
+남긴다. 같은 output path의 재실행·기존 파일 overwrite는 실패한다.
+
+검토 manifest(`palgam_ai.e5_targeted_evidence_manifest.v1`)의 document는 정확히
+`candidate_id`, `axis`, `url`, `expected_identity_alias_groups`, `rationale`를 가진다.
+후보는 E5의 정확한 ID여야 하고 axis는 현재 누락 표적 축만 가능하며 URL은 manifest 전체에서
+정확히 한 번만 나타난다. alias 그룹은 source entity의 정확한 모델 식별 그룹과 동일해야 한다.
+URL이나 페이지 host로 후보를 추론하지 않는다. 검색 결과·snippet URL은 거부하고, 수집 결과에서
+정확한 alias가 확인되지 않으면 실패 record로 보존한다. Apple TV+ 서비스는 Apple TV 하드웨어에,
+모호한 Xiaomi Dust Mite Vacuum Cleaner 명칭은 어느 축에도 연결하지 않는다. 변형 모델도 같은
+방식으로 거부한다.
+
+각 요청은 기존 insane-search collector의 공개 원문 fetch 경로, 25초 timeout과 요청 사이
+1.5초 대기를 사용한다. document record는 URL, `fetched_at`, 원문 `text`, SHA-256,
+`status`를 보존하고 manifest가 지정한 하나의 candidate+axis에만 연결한다. 실패·접근 제한도
+다른 요청을 중단하지 않고 빈 text hash와 오류 분류를 가진 `failed` record로 남긴다. runtime
+원문과 runtime manifest는 Git에 넣지 않는다.
+
+### E5 정책 비교의 paired 계약
+
+정책 A/B 실행기는 `--mode create|resume`과 `--workers 1..12`(기본 6)를 받는다. `create`는
+없는 paired 출력 루트만 만들고, `resume`은 기존 proposal-run immutable metadata가 원본,
+manifest, provider, model, run-version, neutral policy와 정확히 같을 때만 계속한다. worker 수는
+운영상 metadata이며 shared input identity에 포함하지 않으므로 resume에서 바꿀 수 있다.
+
+정책 A/B는 `paired-v1` proposal run에서 문맥마다 Luna를 정확히 한 번만 호출한다. 중립
+프롬프트는 후보별 정확한 인용·stance와 완전 연속 문장/span만 요구하며, 정책별 문맥 허용,
+fallback, counter-zero 또는 점수 수용 규칙을 포함하지 않는다. 각 checkpoint에는 원본 모델
+JSON 문자열(전송 실패면 `null`), provider/model, prompt SHA-256, context ID, source SHA-256을
+append-only 원자 쓰기로 즉시 보존한다. resume은 이 다섯 identity가 정확히 일치하는 checkpoint만
+재사용하고 불일치는 실패하며, 누락된 문맥만 호출한다. 출력 순서는 입력 문맥 순서다. 원문 전문이나
+credential은 proposal checkpoint에 쓰지 않는다.
+
+`create`는 선택적으로 `--seed-proposal-artifact`를 받을 수 있다. seed artifact는 정확한
+paired proposal schema, count, canonical proposal-run SHA-256을 가져야 하며 duplicate context ID나
+필수 identity/raw-response 필드가 없는 record는 전체 실행을 실패시킨다. 새 source에 없는 seed
+context는 무시한다. 현재 문맥의 context ID, source SHA-256, 현재 중립 prompt SHA-256, provider와
+model이 모두 같은 record만 새 proposal-run checkpoint로 append-only 복사한다. source·prompt가
+변했거나 provider/model이 다른 record는 재사용하지 않고 Luna를 새로 호출한다. proposal-run metadata는
+seed artifact SHA-256, 재사용 count와 새 호출 count를 기록하고, 최종 proposal hash는 입력 문맥의
+결정적 순서로 모든 proposal을 포함한다.
+
+정책 출력은 proposal context가 모두 완료된 뒤에만 각각 별도 append-only 디렉터리에 같은 raw proposal을 replay하며, shared proposal
+run hash/count와 context count를 metadata에 남긴다. replay checkpoint는 정규화, validation/
+semantic rejection, fallback 및 raw-response hash provenance를 보존한다. comparison은 strict-v2
+대비 accepted judgment·축·완성 E5 delta, precision fixture의 혼동 행렬과 hard guard
+ineligibility를 표시한다. resume은 없는 정책 디렉터리를 만들 수 있지만, 기존 artifact는 정확히
+같은 append-only 내용이어야 하며 divergence는 실패한다.
+
+`weak-signal-v1`과 `weak-signal-counter-zero-v1`은 동일한 수용 근거만 점수화하는 변형이다.
+interested/sponsored 지지 또는 단일 약한 지지는 일반 점수가 null일 때 결정적 16.67점을
+부여하고 새 status는 만들지 않는다. 반증만 있는 축은 전자에서는 null, 후자에서는 0이며,
+두 정책 모두 다섯 축 모두 non-null일 때만 complete E5를 계산한다.
+
+`span-v2`는 정확한 후보 식별과 축 신호가 인접한 최대 세 문장에 분리되어 있을 때만 원문 순서의
+완전 연속 span을 인용한다. `document-fallback-v2`는 제안이 없을 때 저장된 전체 원문에서 정확한
+문장/span을 결정적으로 재탐색하며, `span-document-fallback-v2`는 둘을 결합한다.
+`attention-signal-v2`는 후보에 직접 귀속된 양수 조회·댓글·리뷰·평점·판매순위 또는 명시적 인기 사실을
+수용한다. 정량 Attention 지지는 양수 count 또는 rating이어야 하며, 평점은 count 없이도 양수이면 된다.
+후보에 직접 귀속된 양수 추천 비율도 수용한다. `0 reviews`, `리뷰 0건`, 0% 및 0 판매순위/건수는 지지가
+아니며, 별도 안전한 반증 분류가 없으면 거부한다. `broad-evidence-v2`는 같은 수용 규칙에 약한 지지
+16.67과 반증 단독 0점을 적용한다.
+이들은 null을 새 상태로 분할하지 않으며 complete E5의 다섯 축 조건도 바꾸지 않는다. 보고서의
+`customer_evidence_score`는 계속 strict complete E5이고, 별도 `provisional_customer_evidence_score`는
+null 축을 제외한 평균으로 화면 커버리지를 표시한다. provisional의 status는 `CONFIRMED`(5/5),
+`UNCONFIRMED`(1–4/5), `UNASSESSED`(0/5)뿐이며, null을 여러 상태로 나누지 않는다. 비교 지표는
+strict `complete_e5_count`와 provisional score coverage를 함께 보고하며 정책 선택은 precision과
+이 커버리지 보고를 기준으로 한다. provisional/final 값은 기존 strict overall, BE 저장, 순위, SQL,
+`overall_goal_met`에 사용하지 않는다. paired 재생은
+기존 immutable raw proposal artifact를 `replay-existing`으로 읽을 수 있고, hash·source·context
+identity가 모두 일치할 때만 모델 호출 없이 새 출력 루트에 comparison-v4를 쓴다.
+
 ```text
 넓은 생활 주제 시드
   → Instagram 공개 주제 프론티어 너비 우선 확장
@@ -70,15 +214,32 @@ AI 모델은 후보 설명, 근거 판독 제안, 군집 설명을 구조화하�
    있다. 페이지 전체의 언급과 불편 문장을 연결해서는 안 된다.
    식별 토큰은 언어별 alias를 후보 소유 데이터의 AND-of-OR 그룹으로 관리한다. ASCII
    alias는 단어 경계를 지키고 단순 단복수·활용형만 허용하며, 짧은 alias가 더 긴 단어의
-   일부로 일치해서는 안 된다. 제품 후보는 브랜드/모델 식별을 유지하고, 카테고리 후보만
+   제품 후보는 브랜드/모델 식별을 유지하고, 카테고리 후보만
    명시된 다국어 과업 alias로 귀속할 수 있다.
+   엔티티별 identity-confounder alias는 모델 제안과 모든 결정론적 fallback 전에 동일하게
+   거부한다. 인용문이 식별을 생략해 제한 문맥으로 귀속되면, confounder도 바로 그 귀속
+   창에서 검사한다. Apple TV 하드웨어에서 Apple TV+, Apple TV 앱, iPhone remote는 별도
+   주체다. Pain·Commitment는 Apple TV 4K 또는 Siri Remote 같은 구체적 하드웨어/직접 사용
+   식별과 축 신호가 같은 인용문 또는 귀속 창 문장에 함께 있어야 하며, 과거 제품군 일반론,
+   추측, Mac 앱 재생, 서비스 자막, 액세서리·케이블 이력은 수용하지 않는다. Product·Technology의 공식 제품 사실은 기존
+   정확한 제품 식별 규칙을 유지한다.
    하나의 원문이 원래 Product·Technology 탐색에서 발견됐더라도 같은 제한 문맥에
    Pain 근거가 있으면 Pain 축에 별도 판독할 수 있다. 검색 결과 자체는 점수에 쓰지
    않는다.
    AI를 사용하면 판독 **제안**만 생성하고 일반 코드와 사람 검토가 채택 여부를
-   결정한다. 요청 축은 서버가 `ClaimType` enum으로 고정하고, 제품·모델 식별과
-   직접 사용 여부도 저장 원문에서 서버가 검증한다. 모델이 낸 `claim_type`,
-   `applicability`, `direct_experience`는 이 서버 결정값과 일치할 때만 보존한다.
+   결정한다. 구조적으로 유효하고 요청 축과 일치하는 제안에서는 서버가 `candidate_id`,
+   `axis`, `document_sha256`, `claim_type`, `applicability`를 요청 문맥의 값으로 정규화하고
+   변경 필드를 checkpoint의 `normalized_model_fields`에 남긴다. malformed JSON, 누락된
+   quote/stance, extra field, 교차 축 제안은 정규화하지 않고 거절한다. stance와 정확한 quote는
+   모델이 선택하지만 원문 해시·인용·식별 검증이 우선하며, `direct_experience`도 원문 검증값만
+   보존한다. 프롬프트는 후보 식별과 축 신호를 함께 가진 완전 문장 또는 최단 연속 span을
+   요구한다.
+   Pain은 `customer_task` 적용성 아래 정확한 후보에 귀속된 구체적 고객/사용자 문제여야 하며,
+   제품 사용의 한계(예: 무게·트리거 자극)를 포함한다. 생활 과업 alias의 문자 일치는 요구하지
+   않지만 일반 제품 사양·가격·가용성·홍보는 Pain이 아니다. Commitment의 명시적 문법은
+   구매/사용 외에 `I've/we've used`, `I've/we've had`, `I/we own`, 자가 보고 재구매 및
+   `사용 중`, `사용하고`, `쓰고 있`, `구입했`, `구매해서`를 포함한다. 다른 제품에 귀속된
+   문맥 조각, 가격·가용성, 불명확한 리뷰어 소유는 추론으로 보완하지 않는다.
 10. 군집화는 결정적 임베딩/유사도 기준으로 후보군을 만들고, AI는 군집의 제목·
    공통 현상·차이를 설명할 수 있다. 군집 설명은 근거 문서 참조를 가져야 한다.
 11. 축 평가와 종합 점수는 검증된 판독만 입력으로 사용한다. 분석 결과는 입력
@@ -186,6 +347,30 @@ DB 스키마는 PALGAM-BE Flyway가 소유한다. 다음 의미는 구현 전 BE
   규칙이 정확한 원문 인용·후보 식별·해시 검증을 통과하지 못하면 `UNASSESSED`로 남긴다.
 - 저장 원문 배치는 문맥별 체크포인트를 사용한다. 재실행은 완료된 판독을 재사용하며 원문을
   덮어쓰거나 수집기를 다시 호출하지 않는다.
+
+  ### E5 저장근거 A/B 판독 정책
+
+  Issue #31의 `--policy`는 불변 실행 메타데이터, 체크포인트 namespace, 입력 identity와
+  보고서 adjudicator metadata에 기록된다. resume은 policy가 다르면 거부한다. 이는 A/B
+  정책이며 결과 비교 후 선택된 하나만 기본 정책이 될 수 있다.
+
+  - `strict-v2`(기본): 기존의 정확한 인용·해시·URL·후보 식별 검증이다.
+  - `context-v1`: 정확한 인용은 바꾸지 않고 앞뒤 한 문장 창에서 후보 식별·축 신호와
+  Commitment 문법, Pain을 확인한다.
+  - `fallback-v1`: strict-v2에서 모델이 빈 결과 또는 거절을 반환해도 제한 excerpt의 완전한
+  문장을 결정론적으로 재검사한다.
+  - `context-fallback-v1`: context-v1과 fallback-v1을 결합한다.
+  - `counter-zero-v1`: context-fallback-v1에 더해 반증만 검증된 축을 측정된 0으로 점수화한다.
+  지지·반증 모두 없으면 null이다.
+
+  모든 정책은 다른 명명 제품의 문제를 후보로 전이하지 않는다. 제한 창에 여러 알려진
+  제품이 있을 때 축 신호가 선택 후보에 명시적으로 연결되지 않으면 거절한다. null 상태를
+  새 상태로 나누지 않으며 E5의 다섯 축 모두 필수인 산식도 바꾸지 않는다.
+  정책 선택 전에는 체크인된 정확도 fixture corpus를 각 정책의 attribution·semantic·fallback
+  gate에 네트워크 호출 없이 적용한다. 비교에는 `tp`, `fp`, `tn`, `fn`, precision, recall,
+  hard guard failures와 `eligible_for_selection`을 기록한다. cross-product·identity·availability
+  음성 fixture 하나라도 채택하면 해당 정책은 선택 부적격이다. 기존 실행 산출물은
+  `--evaluate-existing`으로 재평가해 새 `comparison-v2`만 쓰며, 원래 comparison은 변경하지 않는다.
 - Issue #31 실제 고객 근거 판독 기준 실행은 OpenCodex 로컬 OpenAI 호환 프록시
   `http://127.0.0.1:10100/v1/chat/completions`와 `gpt-5.6-luna`를 사용한다. 실행 버전과
   체크포인트 namespace는 결과에 남기며, 동일 입력·모델·실행 버전은 기존 체크포인트를

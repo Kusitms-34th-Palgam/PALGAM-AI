@@ -1,0 +1,41 @@
+{
+  "input_manifest_path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/tmp/emo-ledger-manifest-absolute-v2.json",
+  "input_manifest_sha256": "4a2f1da6d16e8a81a7f6e5966585dce991ab6c04e28e17460319a33d40985b47",
+  "consumed_inputs": {
+    "comparison_set": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/config/competitive-sets-v2.json",
+      "sha256": "596d3ab60d3ecdeb9479457ca56c5c8e291187e0099ec2acc7a8455e0fd4eae3"
+    },
+    "comparison_details": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/docs/research/all-block-details-2026-09-18/results.json",
+      "sha256": "12a753feecdebcf3bc995a0c5c237a671ab1e8f4059e601d071a658afdab7cbc"
+    },
+    "frontier_entities": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-20/frontier-product-evidence-20260920-02/entities.json",
+      "sha256": "8691b61990775144a8f25045c9a1d838d7a447b3c6405fe352db22c5de4161f2"
+    },
+    "frontier_market": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-20/frontier-product-evidence-20260920-02/frontier-market-provisional-scores-v3.json",
+      "sha256": "cd1ca03d7f865dccacbcf0500877afe34a159c24d10daaa4cf4c743b98c11b75"
+    },
+    "frontier_customer": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-22/emo-e5-policy-all-36-paired-20260922-01/attention-signal-v2/issue-31-customer-evidence-immutable.json",
+      "sha256": "495969bdf22fab2e477307f5776e76a305f3377284c3e552a94f8cba2f5b8101"
+    },
+    "frontier_source_plan": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/config/lg-opportunity-frontier-source-plan-v1.json",
+      "sha256": "7f2df77de7658fd78f60ef737104d1003f04a1f1e38d630712dab3a9189bfaa7"
+    },
+    "frontier_opportunity_reviews": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/reviewed-01.json",
+      "sha256": "0a0e220d99ca474901a51805a4873c162823a5e23c397acff21d1c58f177450e"
+    },
+    "legacy_opportunity_reviews": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/tmp/emo-ledger-inputs-absolute-v2.json",
+      "sha256": "4a5fce05817f836186763cde9f29c3cea022d8deaaee5057b4350e3469f98a53"
+    }
+  },
+  "schema": "palgam_ai.emo_overall_ledger_input.v2",
+  "data_integrity_passed": true,
+  "overall_goal_met": true
+}

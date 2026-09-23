@@ -14,31 +14,42 @@ import re
 import sys
 import time
 from datetime import UTC, datetime
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote, urlencode, urlsplit
 
 from palgam_ai.infrastructure.collection.insane_search_evidence import InsaneSearchEvidenceCollector
 
 TAXONOMY_RULES = (
-    (re.compile(r"(roborock|deebot|360 vis nav|l20 ultra|q7b)", re.IGNORECASE), "robotic vacuum cleaner", "direct"),
+    # Dyson's official Spot+Scrub Ai page describes a wet-and-dry robot vacuum, not a
+    # fabric/spot or steam cleaner, so it belongs to the robotic vacuum market.
+    (
+        re.compile(r"(roborock|deebot|360 vis nav|l20 ultra|q7b|spot\+scrub)", re.IGNORECASE),
+        "robotic vacuum cleaner",
+        "direct",
+    ),
     (re.compile(r"(wandvac|v12s|v15|powerdetect|powerpro|rocket|rotator)", re.IGNORECASE), "vacuum cleaner", "direct"),
     (re.compile(r"air purifier|ac0920", re.IGNORECASE), "air purifier", "direct"),
     (re.compile(r"(oura|apple watch)", re.IGNORECASE), "wearable technology", "adjacent"),
     (re.compile(r"(hue|curtain)", re.IGNORECASE), "smart home", "adjacent"),
     (re.compile(r"(instant pot|ninja foodi)", re.IGNORECASE), "small kitchen appliances", "adjacent"),
     (re.compile(r"(besta|billy|havsta|ivar|vedding[eé])", re.IGNORECASE), "home furniture", "adjacent"),
-    (re.compile(r"echo show", re.IGNORECASE), "smart speaker", "direct"),
+    # Echo Show is a smart display; smart speaker reports are the nearest published parent market.
+    (re.compile(r"echo show", re.IGNORECASE), "smart speaker", "adjacent"),
     (re.compile(r"apple tv", re.IGNORECASE), "streaming media device", "adjacent"),
     (re.compile(r"vision", re.IGNORECASE), "augmented reality headset", "direct"),
     (re.compile(r"anker prime", re.IGNORECASE), "consumer charging equipment", "adjacent"),
     (re.compile(r"pocket neo", re.IGNORECASE), "hair dryer", "direct"),
-    (re.compile(r"spot\+scrub|sc 2 easyfix", re.IGNORECASE), "steam cleaner", "direct"),
+    (re.compile(r"sc 2 easyfix", re.IGNORECASE), "steam cleaner", "direct"),
     (re.compile(r"scalgo|washing machine", re.IGNORECASE), "washing machine", "adjacent"),
     (re.compile(r"dust mite", re.IGNORECASE), "vacuum cleaner", "adjacent"),
 )
 QUERY_SUFFIXES = ("market size forecast CAGR", "market report regional outlook")
 SEARCH_ENDPOINT = "https://search.yahoo.com/search?"
 LINK_RE = re.compile(r"\[([^\]\n]{4,})\]\((https?://[^)\s]+)\)")
+# The engine may return the raw search HTML instead of markdown; only organic
+# ("algo") result anchors are publisher originals.
+HTML_ALGO_LINK_RE = re.compile(r'<a\b[^>]*\bdata-matarget="algo"[^>]*\bhref="(https?://[^"\s]+)"', re.IGNORECASE)
 
 
 def market_mapping(title: str) -> tuple[str | None, str]:
@@ -97,7 +108,11 @@ def market_links(text: str) -> tuple[tuple[str, str], ...]:
 
     links = []
     seen = set()
-    for label, raw_url in LINK_RE.findall(text):
+    found = [*LINK_RE.findall(text)]
+    found.extend(
+        (urlsplit(raw).hostname or raw, raw) for raw in (unescape(item) for item in HTML_ALGO_LINK_RE.findall(text))
+    )
+    for label, raw_url in found:
         url = original_url(raw_url)
         if url is None or url in seen:
             continue
