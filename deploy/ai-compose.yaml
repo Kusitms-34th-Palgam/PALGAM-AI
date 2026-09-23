@@ -1,0 +1,19 @@
+name: palgam-ai
+
+services:
+  worker:
+    image: ${AI_IMAGE}:${AI_IMAGE_TAG}
+    volumes:
+      - /srv/palgam-data/raw/ai:/app/data
+      - /opt/palgam/ai/adapter:/app/adapter:ro
+    working_dir: /app
+    environment:
+      PYTHONPATH: /app/adapter
+      PALGAM_INSANE_SEARCH_FETCHER: ${PALGAM_INSANE_SEARCH_FETCHER:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      NAVER_API_HUB_KEY_ID: ${NAVER_API_HUB_KEY_ID:-}
+      NAVER_API_HUB_KEY: ${NAVER_API_HUB_KEY:-}
+    profiles: [manual]
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
