@@ -407,6 +407,15 @@ def assemble_bundle(
                 raise LoadBundleValidationError(f"{candidate_id}: internal check note must be nonempty or null")
         _scored_observations(candidate_id, gap, observations)
         _validate_parent(candidate_id, merged)
+        customer_evidence = detail_row.get("customer_evidence", [])
+        if not isinstance(customer_evidence, list):
+            raise LoadBundleValidationError(f"{candidate_id}: customer evidence must be a list")
+        for item in customer_evidence:
+            if not isinstance(item, Mapping) or any(
+                not isinstance(item.get(field), str) or not item[field].strip()
+                for field in ("source_type", "source_role", "channel", "canonical_key")
+            ):
+                raise LoadBundleValidationError(f"{candidate_id}: customer evidence requires V11 classification")
         output.append(
             {
                 "candidate_id": candidate_id,
@@ -416,7 +425,7 @@ def assemble_bundle(
                 "observations": sorted(observations, key=lambda x: x["observation_id"]),
                 "internal_checks": sorted(checks, key=lambda x: x["type"]),
                 "customer_axes": detail_row.get("customer_axes", []),
-                "customer_evidence": detail_row.get("customer_evidence", []),
+                "customer_evidence": customer_evidence,
                 "market_series": detail_row.get("market_series", []),
             }
         )
@@ -528,7 +537,11 @@ def render_sql(rows: list[dict[str, Any]], rollback: bool = False) -> str:
             )
         for index, item in enumerate(row["customer_evidence"], 1):
             lines.append(
-                f"  INSERT INTO block_customer_evidence (snapshot_id, display_order, title, evidence_date, summary, url) VALUES (snapshot_id, {index}, {_q(item['title'])}, {_q(item.get('date'))}::date, {_q(item['summary'])}, {_q(item['url'])});"
+                "  INSERT INTO block_customer_evidence (snapshot_id, display_order, title, evidence_date, "
+                "summary, url, source_type, source_role, channel, canonical_key, duplicate_of_canonical_key) "
+                f"VALUES (snapshot_id, {index}, {_q(item['title'])}, {_q(item.get('date'))}::date, "
+                f"{_q(item['summary'])}, {_q(item['url'])}, {_q(item['source_type'])}, {_q(item['source_role'])}, "
+                f"{_q(item['channel'])}, {_q(item['canonical_key'])}, {_q(item.get('duplicate_of_canonical_key'))});"
             )
         for index, item in enumerate(row["market_series"], 1):
             lines.append(
@@ -537,6 +550,7 @@ def render_sql(rows: list[dict[str, Any]], rollback: bool = False) -> str:
         lines.append("END $$;")
     lines += [
         "SELECT assert_block_detail_snapshot_complete();",
+        "SELECT assert_block_customer_evidence_classification_complete();",
         "SELECT assert_block_market_research_complete();",
         "SELECT assert_block_lg_opportunity_provenance_complete();",
         "ROLLBACK;" if rollback else "COMMIT;",

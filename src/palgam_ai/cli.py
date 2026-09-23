@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
 from pathlib import Path
@@ -13,6 +14,7 @@ from palgam_ai.application.collection.collect_sources import CollectionCoordinat
 from palgam_ai.application.collection.run_daily_frontier import DailyFrontier
 from palgam_ai.application.collection.run_topic_frontier import CheckpointedTopicFrontierRun
 from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
+from palgam_ai.application.persistence.load_reviewed_detail import ReviewedLoadError, load_reviewed_detail
 from palgam_ai.domain.collection.frontier import FrontierRun
 from palgam_ai.domain.collection.models import CollectionRequest, CollectionRun
 from palgam_ai.infrastructure.collection.insane_search_runtime import configured_insane_search_fetcher
@@ -32,7 +34,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=("collect", "collect-frontier", "collect-daily-discovery", "analyze", "import-run", "run-daily"),
+        choices=(
+            "collect",
+            "collect-frontier",
+            "collect-daily-discovery",
+            "analyze",
+            "import-run",
+            "load-reviewed-detail",
+            "run-daily",
+        ),
     )
     parser.add_argument("--query", action="append", default=[], help="Collection query; repeat for multiple queries")
     parser.add_argument(
@@ -44,6 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", help="Frontier run ID")
     parser.add_argument("--page-budget", type=int, help="Maximum frontier pages to request")
     parser.add_argument("--data-root", default="data", help="Root directory for preserved frontier runs")
+    for name in ("detail", "market", "lg", "mapping", "enrichment", "approval"):
+        parser.add_argument(f"--{name}", help=f"Reviewed {name} JSON file for load-reviewed-detail")
     return parser
 
 
@@ -102,6 +114,18 @@ def main(
         return run
     if args.command == "run-daily":
         build_parser().error("run-daily is unavailable until the persisted analysis and BE load are connected")
+    if args.command == "load-reviewed-detail":
+        paths = (args.detail, args.market, args.lg, args.mapping, args.enrichment, args.approval)
+        if any(path is None for path in paths):
+            build_parser().error(
+                "load-reviewed-detail requires --detail --market --lg --mapping --enrichment --approval"
+            )
+        try:
+            count = load_reviewed_detail(*(Path(path) for path in paths), os.environ.get("PALGAM_DB_URL", ""))
+        except ReviewedLoadError as error:
+            build_parser().error(str(error))
+        print(json.dumps({"loaded_snapshots": count}))
+        return None
     if args.command == "collect-daily-discovery":
         if args.run_id is not None:
             build_parser().error("collect-daily-discovery uses a fixed run ID")

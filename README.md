@@ -82,6 +82,16 @@ Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search
 전체 자동 적재 경로가 연결되기 전까지 실패한다. 00:00 스케줄을 이 수동 명령에
 연결해서는 안 된다. 승인된 fetch 어댑터와 영속 `data/` 볼륨이 필요하다.
 
+검토된 상세 입력을 BE에 수동 적재할 때만 `load-reviewed-detail`을 사용한다.
+`--detail`, `--market`, `--lg`, `--mapping`, `--enrichment`, `--approval` 파일을
+모두 지정한다. 승인 JSON은 `schema=palgam_ai.reviewed_detail_approval.v1`,
+`decision=approved`, `reviewer`, 그리고 앞의 다섯 입력 파일 바이트의 SHA-256을
+이름별(`detail`, `market`, `lg`, `mapping`, `enrichment`)로 담는다. `PALGAM_DB_URL`은
+BE Flyway가 아닌 DML 전용 DB 계정의 비밀 환경변수로 주입한다. 미승인·불완전
+snapshot은 거부하고 V13 이상 계약의 완결 READY만 원자적으로 적재한다.
+새 날짜 수집을 분석·검토 입력으로 자동 변환하는 기능은 아직 없으므로 이 명령이
+`run-daily` 전체를 대신하지 않는다.
+
 운영 채택 소스와 이관 보류·연구 보관 모듈의 분류는
 [`Decision 002`](docs/decisions/002-collection-runtime-and-source-adoption.md)를 따른다.
 

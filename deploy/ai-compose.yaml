@@ -13,7 +13,15 @@ services:
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       NAVER_API_HUB_KEY_ID: ${NAVER_API_HUB_KEY_ID:-}
       NAVER_API_HUB_KEY: ${NAVER_API_HUB_KEY:-}
+      PALGAM_DB_URL: ${PALGAM_DB_URL:-}
     profiles: [manual]
     restart: "no"
     security_opt:
       - no-new-privileges:true
+    networks:
+      - be_database
+
+networks:
+  be_database:
+    external: true
+    name: palgam_internal

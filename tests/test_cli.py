@@ -23,6 +23,27 @@ def test_daily_command_fails_closed_without_loading_backend(capsys: pytest.Captu
     assert "unavailable until the persisted analysis" in capsys.readouterr().err
 
 
+def test_reviewed_detail_command_rejects_missing_inputs() -> None:
+    with pytest.raises(SystemExit) as error:
+        cli.main(["load-reviewed-detail"])
+    assert error.value.code == 2
+
+
+def test_reviewed_detail_command_only_emits_counts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[object] = []
+    monkeypatch.setattr(cli, "load_reviewed_detail", lambda *args: calls.extend(args) or 1)
+    monkeypatch.setenv("PALGAM_DB_URL", "postgresql://private-token")
+    cli.main([
+        "load-reviewed-detail", "--detail", "d.json", "--market", "m.json", "--lg", "l.json",
+        "--mapping", "map.json", "--enrichment", "e.json", "--approval", "a.json",
+    ])
+    assert len(calls) == 7
+    assert calls[-1] == "postgresql://private-token"
+    assert capsys.readouterr().out.strip() == '{"loaded_snapshots": 1}'
+
+
 def test_daily_discovery_rejects_zero_budget(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "configured_insane_search_fetcher", lambda: lambda **_kwargs: None)
     with pytest.raises(SystemExit) as error:
