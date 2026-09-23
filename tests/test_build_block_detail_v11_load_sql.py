@@ -103,6 +103,10 @@ def detail() -> dict:
             "related_technologies": [],
             "internal_checks": {},
             "analyzed_at": "2026-09-21T00:00:00+00:00",
+            "overall_summary": "Reviewed evidence summary.",
+            "customer_task": "Reviewed customer task.",
+            "product_gap": "Provisional gap under review.",
+            "competitor_activity": "Reviewed competitor activity.",
         }
     )
     return {
@@ -322,3 +326,16 @@ def test_sql_rejects_nonfinite_values_and_checks_exact_v11_signature() -> None:
     with pytest.raises(LoadBundleValidationError, match="finite"):
         render_sql([{**assembled()[0], "parent": {**assembled()[0]["parent"], "market_score": float("nan")}}])
     assert "verify_block_detail_snapshot_input_bundle(bigint,character,character)" in render_sql(assembled())
+
+
+def test_sql_rejects_empty_detail_text_before_rendering() -> None:
+    row = assembled()[0]
+    row["parent"]["customer_task"] = ""
+    with pytest.raises(LoadBundleValidationError, match="customer_task must be nonempty"):
+        render_sql([row])
+
+    for field in ("overall_summary", "product_gap", "competitor_activity"):
+        row = assembled()[0]
+        row["parent"][field] = None
+        with pytest.raises(LoadBundleValidationError, match=f"{field} must be nonempty"):
+            render_sql([row])

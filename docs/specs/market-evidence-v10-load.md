@@ -51,6 +51,27 @@ bundle은 DB 함수의 exact replay branch에서 insert하지 않고 parent hash
 identity의 다른 content는 insert 전 BE 함수가 실패시킨다. 새 identity만 advisory lock 안에서
 `max(version)+1`을 append한다. `--rollback`은 동일 SQL 끝을 `ROLLBACK`으로 만든다.
 
+## #35 적재 완결 enrichment
+
+V10+V11 detail bundle을 만들기 전에, 후보별로 한 번만 생성·배타적으로 publish한
+`palgam_ai.block_load_enrichment.v1` artifact를 입력한다. artifact는 새 이름의
+`data/<date>/load-enrichment-*/enrichment.json` 아래에만 만들며, 기존 artifact와 수집 원문은
+수정하거나 덮어쓰지 않는다. 이 단계만 OpenCodex Luna로 네 문장
+(`overall_summary`, `customer_task`, `product_gap`, `competitor_activity`)을 작성한다. SQL 생성과
+검증은 네트워크 없이 artifact만 소비한다.
+
+각 문장에는 같은 후보의 저장된 quote URL과 SHA-256을 가진 source ID가 하나 이상 있어야 한다.
+키워드는 candidate identity alias, category, 저장된 category/feature/spec term만 순서 보존해
+복사하며 빈 배열 또는 새 용어를 허용하지 않는다. 메가트렌드는 BE Flyway V1의 closed code list만
+사용하고 최대 두 개를 display order 1·2로 만든다. category 또는 candidate-bound capability/use
+evidence가 pet product를 가리키면 `PET`을 선택할 수 있다.
+
+모든 V11 생성기는 네 텍스트가 비어 있으면 SQL을 만들지 않는다. 생성 SQL은 insert 또는 exact
+replay 전 같은 block의 이전 snapshot에서 비어 있지 않은 네 텍스트를 새 `NULL`/공백으로 바꾸려는
+경우 transaction을 실패시킨다. intentional removal은 이 load contract 범위 밖이며 별도의 BE
+소유 절차 없이는 허용하지 않는다. 이 규칙은 V9의 nullable text column을 바꾸지 않고 append-only
+V11 contract와 candidate→block explicit mapping을 유지한다.
+
 V11 `UNKNOWN`은 gap/O를 NULL로 보존한다. `PROVISIONAL_GAP`은 정확히 gap/O=100이며 LG와 fixed
 competitor 4개가 CONFIRMED provenance여야 한다. AI review `CONFIRMED`/`UNKNOWN`은 그대로 BE status로
 전달하며 UNKNOWN capability match는 NULL이다. observation ID는 company, URL, document hash,
