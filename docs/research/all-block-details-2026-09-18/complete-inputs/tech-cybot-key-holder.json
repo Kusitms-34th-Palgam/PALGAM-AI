@@ -1,0 +1,115 @@
+{
+  "id": "tech-cybot-key-holder",
+  "name": "TECH CYBOT 무한거울 키 보관대",
+  "businessType": "카테고리 기회",
+  "keywords": [
+    "무한거울 키 보관대",
+    "interior_prop"
+  ],
+  "summary": "제품 판매 흔적은 있으나 독립 문제·사용 근거가 없고 LG 사업 접점도 낮아 우선순위가 낮습니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "반복 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 0.0,
+        "reason": "이해관계자만 주장 / 제3자 독립 출처 0곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "판매 페이지 외 독립 구매·사용 근거를 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "리테일러 판매 페이지 1건"
+    ],
+    "evidence": [
+      {
+        "title": "무한거울 키 보관대 판매 페이지",
+        "date": null,
+        "summary": "자석 키 보관·무한거울·동작감지 조명을 결합한 판매 흔적만 확인했습니다.",
+        "url": "https://bangladesh.desertcart.com/products/802942474-led-key-holder-for-wall-1-pc-magnetic-garage-display"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 스마트 미러 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 3.38,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 2.95,
+    "historicalCagr": null,
+    "historicalCagrNote": "키 보관대와 동일 범위의 시장 시계열 없음",
+    "forecastCagr": 15.03,
+    "source": {
+      "name": "Fortune Business Insights",
+      "url": "https://www.fortunebusinessinsights.com/smart-mirror-market-104616"
+    },
+    "sizeScore": 39.286,
+    "recentGrowthScore": 89.286,
+    "forecastGrowthScore": 96.429
+  },
+  "lgOpportunity": {
+    "technologyFit": 25.0,
+    "customerChannelFit": 25.0,
+    "portfolioFit": 25.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "우선순위 낮음",
+    "business": "LG Home Entertainment·라이프스타일",
+    "customerTask": "현관에서 열쇠를 정해진 위치에 보관하고 장식 조명을 제공한다.",
+    "productGap": "무한거울형 키 보관 소품 잠정 공백",
+    "competitorActivity": "저가 리테일 제품은 있으나 가전 브랜드 직접 경쟁은 미약",
+    "relatedProducts": [],
+    "relatedTechnologies": [
+      {
+        "name": "센서 조명·디스플레이",
+        "status": "인접 역량",
+        "url": null
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "가전 사업 적합성"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "객단가"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "분실 감소 효과"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "유통 채널"
+      }
+    ]
+  }
+}

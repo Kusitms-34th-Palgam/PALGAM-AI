@@ -1,0 +1,121 @@
+{
+  "id": "virtual-window-projector",
+  "name": "가상 창문용 침실 프로젝터",
+  "businessType": "카테고리 기회",
+  "keywords": [
+    "가상 창문 프로젝터",
+    "projector"
+  ],
+  "summary": "무창 환경의 스트레스와 인공창 효과는 연구로 확인됐고 LG 프로젝터 역량도 높지만 소비자 제품 수요는 미검증입니다.",
+  "customerEvidence": {
+    "axes": [
+      {
+        "name": "문제 경험",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "관심 신호",
+        "score": 0.0,
+        "reason": "소비자 관심 시계열을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "제품 등장",
+        "score": 0.0,
+        "reason": "동일 과업의 반복 판매제품을 확인하지 못했습니다.",
+        "tone": "missing"
+      },
+      {
+        "name": "해결 가능성",
+        "score": 33.33,
+        "reason": "지명된 출처가 서술하지만 반복 확인 없음 / 제3자 독립 출처 1곳",
+        "tone": "positive"
+      },
+      {
+        "name": "구매·사용 행동",
+        "score": 0.0,
+        "reason": "구매·지속 사용 자료를 확인하지 못했습니다.",
+        "tone": "missing"
+      }
+    ],
+    "channels": [
+      "동료평가 연구 1건",
+      "LG 공식 프로젝터 자료"
+    ],
+    "evidence": [
+      {
+        "title": "무창 공간 인공창 연구",
+        "date": "2024",
+        "summary": "인공창이 자연광·창밖 풍경을 모사해 시각적·심리적 편안함을 제공하는지를 실험했습니다.",
+        "url": "https://www.sciencedirect.com/science/article/pii/S0360132324004979"
+      }
+    ]
+  },
+  "market": {
+    "name": "글로벌 프로젝터 시장",
+    "scope": "인접 시장",
+    "currentYear": 2026,
+    "currentSizeUsdBillion": 12.6,
+    "previousYear": 2025,
+    "previousSizeUsdBillion": 11.86,
+    "historicalCagr": null,
+    "historicalCagrNote": "가상 창문 용도와 동일 범위의 과거 실적 없음",
+    "forecastCagr": 6.23,
+    "source": {
+      "name": "Market Data Forecast",
+      "url": "https://www.marketdataforecast.com/market-reports/projectors-market"
+    },
+    "sizeScore": 67.857,
+    "recentGrowthScore": 25.0,
+    "forecastGrowthScore": 25.0
+  },
+  "lgOpportunity": {
+    "technologyFit": 100.0,
+    "customerChannelFit": 75.0,
+    "portfolioFit": 100.0,
+    "competitorGap": null,
+    "gapStatus": "UNKNOWN",
+    "judgment": "용도 검증 우선",
+    "business": "LG Media Entertainment·프로젝터",
+    "customerTask": "창문 없는 침실에 자연 풍경과 조명감을 제공한다.",
+    "productGap": "인공창 전용 콘텐츠·자동 장면 제어 패키지 잠정 공백",
+    "competitorActivity": "프로젝터 공급사는 다수이나 인공창 전용 제품은 제한적으로 관측",
+    "relatedProducts": [
+      {
+        "name": "LG CineBeam PF600U",
+        "url": "https://www.lg.com/us/newsroom/media-entertainment/lg-reveals-multifunctional-3-in-1-projector-combining-lighting-and-speaker-at-ces-2025"
+      }
+    ],
+    "relatedTechnologies": [
+      {
+        "name": "프로젝션·무드 조명·스피커",
+        "status": "확인",
+        "url": "https://www.lg.com/us/newsroom/media-entertainment/lg-reveals-multifunctional-3-in-1-projector-combining-lighting-and-speaker-at-ces-2025"
+      }
+    ],
+    "internalChecks": [
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "수면 영향"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "콘텐츠 권리"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "소음·밝기"
+      },
+      {
+        "type": "OTHER",
+        "status": "HOLD",
+        "note": "설치 방식"
+      }
+    ]
+  }
+}

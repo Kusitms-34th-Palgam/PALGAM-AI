@@ -1,0 +1,41 @@
+{
+  "input_manifest_path": "/private/tmp/palgam-emo-ledger-inputs-recall.json",
+  "input_manifest_sha256": "5c3be83f6748403aeb84d78e7acaa1b8e57690deca6b517d707b7c4dc444ac0f",
+  "consumed_inputs": {
+    "comparison_set": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/config/competitive-sets-v2.json",
+      "sha256": "596d3ab60d3ecdeb9479457ca56c5c8e291187e0099ec2acc7a8455e0fd4eae3"
+    },
+    "comparison_details": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/docs/research/all-block-details-2026-09-18/results.json",
+      "sha256": "12a753feecdebcf3bc995a0c5c237a671ab1e8f4059e601d071a658afdab7cbc"
+    },
+    "frontier_entities": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-20/frontier-product-evidence-20260920-02/entities.json",
+      "sha256": "8691b61990775144a8f25045c9a1d838d7a447b3c6405fe352db22c5de4161f2"
+    },
+    "frontier_market": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-20/frontier-product-evidence-20260920-02/frontier-market-provisional-scores-v2.json",
+      "sha256": "0b1bac153be7c8342a9d07852106a3d6cc4bcb4f66777bacebff0ffd897cb1ac"
+    },
+    "frontier_customer": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-21/emo-e5-luna-recall-20260921-01/issue-31-customer-evidence-immutable.json",
+      "sha256": "d25eb92d9a19c51ef4c9e93a8d3a5d93b5bc1b021bfa36be7ec8a1955968b4f7"
+    },
+    "frontier_source_plan": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/config/lg-opportunity-frontier-source-plan-v1.json",
+      "sha256": "7f2df77de7658fd78f60ef737104d1003f04a1f1e38d630712dab3a9189bfaa7"
+    },
+    "frontier_opportunity_reviews": {
+      "path": "/Users/wingwogus/.codex/worktrees/80b1/PALGAM-AI/data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/reviewed-01.json",
+      "sha256": "0a0e220d99ca474901a51805a4873c162823a5e23c397acff21d1c58f177450e"
+    },
+    "legacy_opportunity_reviews": {
+      "path": "/private/tmp/palgam-legacy-opportunity-reviews-recall.json",
+      "sha256": "5fbda46b78f15b749ba22252f74c2ddf65dadc881a697077c68a92679a075570"
+    }
+  },
+  "schema": "palgam_ai.emo_overall_ledger_input.v2",
+  "data_integrity_passed": true,
+  "overall_goal_met": true
+}

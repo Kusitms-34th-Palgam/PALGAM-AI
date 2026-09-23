@@ -1,0 +1,655 @@
+{
+  "schema": "palgam_ai.lg_opportunity_source_plan.v1",
+  "review_version": "lg-opportunity-v1",
+  "scope": "비교 가능한 14개 시드의 LG 및 고정 경쟁사 4개 비교군. 수집 성공은 기능 일치 판정이 아니며, 원문 검토 전에는 gap을 계산하지 않는다.",
+  "sources": [
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG CordZero ThinQ Robot Vacuum 공식 제품",
+      "source_role": "official_product",
+      "url": "https://www.lg.com/us/business/floor-care/lg-r975gm1"
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Robot Vacuum 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/vacuums/robot/"
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "company_key": "roborock",
+      "kind": "product",
+      "name": "Roborock Saros Z70 공식 제품",
+      "source_role": "official_product",
+      "url": "https://us.roborock.com/pages/roborock-saros-z70"
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "company_key": "dreame",
+      "kind": "product",
+      "name": "Dreame Robot Vacuum 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://global.dreametech.com/collections/all/robot-vacuum"
+    },
+    {
+      "candidate_id": "roborock-saros-z70",
+      "capability_taxonomy": "robot-vacuum/manipulator",
+      "company_key": "ecovacs",
+      "kind": "product",
+      "name": "ECOVACS DEEBOT 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.ecovacs.com/global/deebot-robotic-vacuum-cleaner"
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG TWINWash 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/ca_en/washing-machines/twinwash/usage/"
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Washer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/washers/"
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "company_key": "haier",
+      "kind": "product",
+      "name": "Haier Leader 3드럼 공식 출시 발표",
+      "source_role": "official_release",
+      "url": "https://www.haier.com/press-events/news/20250417_259930.shtml"
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "company_key": "midea",
+      "kind": "product",
+      "name": "Midea Laundry 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.midea.com/global/laundry"
+    },
+    {
+      "candidate_id": "haier-leader-3drum",
+      "capability_taxonomy": "laundry/three-independent-drums",
+      "company_key": "electrolux",
+      "kind": "product",
+      "name": "Electrolux Laundry 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.electrolux.com/en/laundry/"
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "capability_taxonomy": "cooking/retrofittable-stove-knob-safety",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Cooking Appliances 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/cooking-appliances"
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "capability_taxonomy": "cooking/retrofittable-stove-knob-safety",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Range 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/ranges/"
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "capability_taxonomy": "cooking/retrofittable-stove-knob-safety",
+      "company_key": "ge-appliances",
+      "kind": "product",
+      "name": "GE Appliances Range 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.geappliances.com/ge/range-stove.htm"
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "capability_taxonomy": "cooking/retrofittable-stove-knob-safety",
+      "company_key": "bosch",
+      "kind": "product",
+      "name": "Bosch Cooktop 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.bosch-home.com/us/products/cooking-baking/cooktops"
+    },
+    {
+      "candidate_id": "ome-smart-knob",
+      "capability_taxonomy": "cooking/retrofittable-stove-knob-safety",
+      "company_key": "ome-kitchen",
+      "kind": "product",
+      "name": "Ome Smart Knob 2.0 공식 제품 페이지",
+      "source_role": "official_product",
+      "url": "https://www.omekitchen.com/products/ome-smart-knob"
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "capability_taxonomy": "garment-care/hat-specific-care",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Styler 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/discover-lg-styler"
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "capability_taxonomy": "garment-care/hat-specific-care",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung AirDresser 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/air-dresser/"
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "capability_taxonomy": "garment-care/hat-specific-care",
+      "company_key": "coway",
+      "kind": "catalogue",
+      "name": "Coway 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://coway-usa.com/"
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "capability_taxonomy": "garment-care/hat-specific-care",
+      "company_key": "shinil-electronics",
+      "kind": "catalogue",
+      "name": "신일전자 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.shinil.co.kr/"
+    },
+    {
+      "candidate_id": "hat-care-device",
+      "capability_taxonomy": "garment-care/hat-specific-care",
+      "company_key": "xiaomi",
+      "kind": "catalogue",
+      "name": "Xiaomi Smart Device 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/product-list/xiaomi/"
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "capability_taxonomy": "garment-care/commercial-sneaker-washing",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Laundry 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/washers-dryers"
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "capability_taxonomy": "garment-care/commercial-sneaker-washing",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Washer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/washers/"
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "capability_taxonomy": "garment-care/commercial-sneaker-washing",
+      "company_key": "coway",
+      "kind": "catalogue",
+      "name": "Coway 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://coway-usa.com/"
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "capability_taxonomy": "garment-care/commercial-sneaker-washing",
+      "company_key": "winix",
+      "kind": "catalogue",
+      "name": "Winix 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.winixamerica.com/"
+    },
+    {
+      "candidate_id": "sneaker-washer",
+      "capability_taxonomy": "garment-care/commercial-sneaker-washing",
+      "company_key": "xiaomi",
+      "kind": "catalogue",
+      "name": "Xiaomi Smart Device 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/product-list/xiaomi/"
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "capability_taxonomy": "projector/ambient-virtual-window",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Projector 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/projectors"
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "capability_taxonomy": "projector/ambient-virtual-window",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Projector 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/projectors/"
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "capability_taxonomy": "projector/ambient-virtual-window",
+      "company_key": "epson",
+      "kind": "product",
+      "name": "Epson Home Projector 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://epson.com/For-Home/Projectors/c/h1"
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "capability_taxonomy": "projector/ambient-virtual-window",
+      "company_key": "xiaomi",
+      "kind": "catalogue",
+      "name": "Xiaomi Smart Device 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/product-list/xiaomi/"
+    },
+    {
+      "candidate_id": "virtual-window-projector",
+      "capability_taxonomy": "projector/ambient-virtual-window",
+      "company_key": "anker",
+      "kind": "product",
+      "name": "Nebula by Anker Projector 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://us.seenebula.com/"
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "capability_taxonomy": "laundry/portable-bucket-washing",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Laundry 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/washers-dryers"
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "capability_taxonomy": "laundry/portable-bucket-washing",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung Washer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/washers/"
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "capability_taxonomy": "laundry/portable-bucket-washing",
+      "company_key": "haier",
+      "kind": "catalogue",
+      "name": "Haier Global 공식 회사·제품 범위",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.haier.com/global/about-haier/global/"
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "capability_taxonomy": "laundry/portable-bucket-washing",
+      "company_key": "xiaomi",
+      "kind": "catalogue",
+      "name": "Xiaomi Smart Device 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/product-list/xiaomi/"
+    },
+    {
+      "candidate_id": "veilexor-bucket-washer",
+      "capability_taxonomy": "laundry/portable-bucket-washing",
+      "company_key": "electrolux",
+      "kind": "catalogue",
+      "name": "Electrolux Laundry 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.electrolux.com/en/laundry/"
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "capability_taxonomy": "garment-care/vacuum-steaming",
+      "company_key": "lg",
+      "kind": "product",
+      "name": "LG Styler 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/discover-lg-styler"
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "capability_taxonomy": "garment-care/vacuum-steaming",
+      "company_key": "samsung-electronics",
+      "kind": "product",
+      "name": "Samsung AirDresser 공식 제품군",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/air-dresser/"
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "capability_taxonomy": "garment-care/vacuum-steaming",
+      "company_key": "dyson",
+      "kind": "catalogue",
+      "name": "Dyson 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.dyson.com/vacuum-cleaners"
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "capability_taxonomy": "garment-care/vacuum-steaming",
+      "company_key": "neakasa",
+      "kind": "catalogue",
+      "name": "Neakasa 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://neakasa.com/"
+    },
+    {
+      "candidate_id": "neakasa-vacuum-steamer",
+      "capability_taxonomy": "garment-care/vacuum-steaming",
+      "company_key": "tineco",
+      "kind": "catalogue",
+      "name": "Tineco 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://us.tineco.com/"
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "capability_taxonomy": "smart-home/retrofittable-curtain-automation",
+      "company_key": "lg",
+      "kind": "technology",
+      "name": "LG ThinQ 공식 플랫폼",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/lg-thinq"
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "capability_taxonomy": "smart-home/retrofittable-curtain-automation",
+      "company_key": "samsung-electronics",
+      "kind": "technology",
+      "name": "Samsung SmartThings 공식 플랫폼",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/apps/smartthings/"
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "capability_taxonomy": "smart-home/retrofittable-curtain-automation",
+      "company_key": "switchbot",
+      "kind": "product",
+      "name": "SwitchBot Curtain 3 공식 제품",
+      "source_role": "official_product",
+      "url": "https://www.switch-bot.com/products/switchbot-curtain-3"
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "capability_taxonomy": "smart-home/retrofittable-curtain-automation",
+      "company_key": "aqara",
+      "kind": "product",
+      "name": "Aqara Curtain Driver E1 공식 제품",
+      "source_role": "official_product",
+      "url": "https://us.aqara.com/products/curtain-driver-e1"
+    },
+    {
+      "candidate_id": "switchbot-curtain",
+      "capability_taxonomy": "smart-home/retrofittable-curtain-automation",
+      "company_key": "xiaomi",
+      "kind": "technology",
+      "name": "Xiaomi Smart Curtain 공식 지원 문서",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/support/article/KA-13848/"
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "capability_taxonomy": "kitchen/frozen-drink-making",
+      "company_key": "lg",
+      "kind": "catalogue",
+      "name": "LG Kitchen 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/kitchen-appliances"
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "capability_taxonomy": "kitchen/frozen-drink-making",
+      "company_key": "samsung-electronics",
+      "kind": "catalogue",
+      "name": "Samsung Kitchen 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/kitchen/"
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "capability_taxonomy": "kitchen/frozen-drink-making",
+      "company_key": "ninja",
+      "kind": "product",
+      "name": "Ninja SLUSHi 공식 제품",
+      "source_role": "official_product",
+      "url": "https://www.ninjakitchen.com/products/ninja-slushi-professional-frozen-drink-maker-zidFS301"
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "capability_taxonomy": "kitchen/frozen-drink-making",
+      "company_key": "cuckoo",
+      "kind": "catalogue",
+      "name": "CUCKOO 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://cuckooamerica.com/collections/all"
+    },
+    {
+      "candidate_id": "ninja-slushi",
+      "capability_taxonomy": "kitchen/frozen-drink-making",
+      "company_key": "philips",
+      "kind": "catalogue",
+      "name": "Philips Kitchen 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.usa.philips.com/c-m-ho"
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "capability_taxonomy": "coffee/automated-espresso",
+      "company_key": "lg",
+      "kind": "catalogue",
+      "name": "LG Kitchen 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/kitchen-appliances"
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "capability_taxonomy": "coffee/automated-espresso",
+      "company_key": "samsung-electronics",
+      "kind": "catalogue",
+      "name": "Samsung Kitchen 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/home-appliances/kitchen/"
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "capability_taxonomy": "coffee/automated-espresso",
+      "company_key": "breville",
+      "kind": "product",
+      "name": "Breville Oracle 공식 제품",
+      "source_role": "official_product",
+      "url": "https://www.breville.com/us/en/products/espresso/bes995.html"
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "capability_taxonomy": "coffee/automated-espresso",
+      "company_key": "delonghi",
+      "kind": "catalogue",
+      "name": "DeLonghi 전자동 커피 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.delonghi.com/en-us/e/coffee/automatic-coffee-makers"
+    },
+    {
+      "candidate_id": "breville-oracle",
+      "capability_taxonomy": "coffee/automated-espresso",
+      "company_key": "philips",
+      "kind": "catalogue",
+      "name": "Philips 전자동 에스프레소 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.usa.philips.com/c-m-ho"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "lg",
+      "kind": "technology",
+      "name": "LG ThinQ 공식 플랫폼",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/lg-thinq"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "samsung-electronics",
+      "kind": "technology",
+      "name": "Samsung Galaxy Watch 낙상 감지 공식 지원 문서",
+      "source_role": "official_product",
+      "url": "https://www.samsung.com/us/support/answer/ANS10003423/"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "apple",
+      "kind": "technology",
+      "name": "Apple Watch 낙상 감지 공식 지원 문서",
+      "source_role": "official_product",
+      "url": "https://support.apple.com/en-us/108896"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "garmin",
+      "kind": "catalogue",
+      "name": "Garmin Smartwatch 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.garmin.com/en-US/c/wearables-smartwatches/"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "oura",
+      "kind": "catalogue",
+      "name": "Oura Ring 공식 제품 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://ouraring.com/"
+    },
+    {
+      "candidate_id": "luffu-link",
+      "capability_taxonomy": "health-wearable/family-care-alerts",
+      "company_key": "luffu",
+      "kind": "product",
+      "name": "Luffu Link 공식 제품",
+      "source_role": "official_product",
+      "url": "https://luffu.com/"
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "capability_taxonomy": "interior/infinity-mirror-key-storage",
+      "company_key": "lg",
+      "kind": "technology",
+      "name": "LG ThinQ 공식 플랫폼",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/lg-thinq"
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "capability_taxonomy": "interior/infinity-mirror-key-storage",
+      "company_key": "samsung-electronics",
+      "kind": "technology",
+      "name": "Samsung SmartThings 공식 플랫폼",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/apps/smartthings/"
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "capability_taxonomy": "interior/infinity-mirror-key-storage",
+      "company_key": "xiaomi",
+      "kind": "catalogue",
+      "name": "Xiaomi Smart Device 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.mi.com/global/product-list/xiaomi/"
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "capability_taxonomy": "interior/infinity-mirror-key-storage",
+      "company_key": "ikea",
+      "kind": "catalogue",
+      "name": "IKEA Smart Home 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.ikea.com/us/en/cat/smart-home-31791/"
+    },
+    {
+      "candidate_id": "tech-cybot-key-holder",
+      "capability_taxonomy": "interior/infinity-mirror-key-storage",
+      "company_key": "philips",
+      "kind": "catalogue",
+      "name": "Philips Hue 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.philips-hue.com/en-us"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "lg",
+      "kind": "catalogue",
+      "name": "LG Business 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.lg.com/us/business"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "samsung-electronics",
+      "kind": "catalogue",
+      "name": "Samsung Business 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.samsung.com/us/business/"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "bambu-lab",
+      "kind": "product",
+      "name": "Bambu Lab 3D Printer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://us.store.bambulab.com/collections/3d-printers"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "creality",
+      "kind": "product",
+      "name": "Creality 3D Printer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://store.creality.com/collections/3d-printers"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "prusa",
+      "kind": "product",
+      "name": "Prusa 3D Printer 공식 카탈로그",
+      "source_role": "official_catalogue_anchor",
+      "url": "https://www.prusa3d.com/category/3d-printers/"
+    },
+    {
+      "candidate_id": "womp-3d",
+      "capability_taxonomy": "three-d-print/browser-to-physical-product",
+      "company_key": "womp",
+      "kind": "product",
+      "name": "Womp 3D Printing 공식 제품",
+      "source_role": "official_product",
+      "url": "https://womp.com/3dprinting"
+    }
+  ]
+}

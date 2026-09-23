@@ -1,0 +1,41 @@
+{
+  "formula_version": "absolute-v2",
+  "observations": [
+    {
+      "candidate_id": "low-signal-model",
+      "candidate_title": "Low Signal Model",
+      "market_taxonomy": "robotic vacuum cleaner",
+      "mapping_level": "direct",
+      "geography": "global",
+      "currency": "USD",
+      "unit": "billion",
+      "base_year": 2022,
+      "market_size": 5.65,
+      "previous_market_size": 4.48,
+      "previous_year": 2021,
+      "forecast_cagr": 23.4,
+      "source_tier": "B",
+      "source_url": "https://www.grandviewresearch.com/fixture-low"
+    },
+    {
+      "candidate_id": "high-signal-model",
+      "candidate_title": "High Signal Model",
+      "market_taxonomy": "robotic vacuum cleaner",
+      "mapping_level": "direct",
+      "geography": "global",
+      "currency": "USD",
+      "unit": "billion",
+      "base_year": 2022,
+      "market_size": 5.65,
+      "previous_market_size": 4.48,
+      "previous_year": 2021,
+      "forecast_cagr": 23.4,
+      "source_tier": "B",
+      "source_url": "https://www.grandviewresearch.com/fixture-high"
+    }
+  ],
+  "expected_scores": {
+    "low-signal-model": 75.0,
+    "high-signal-model": 75.0
+  }
+}
