@@ -14,7 +14,7 @@ PALGAM-AI는 BE의 `/opt/palgam/compose/compose.yaml`, `palgam` Compose 프로�
 
 ## 배포와 실패
 
-- main 푸시에서 검증 성공 후 `sha-<40 hex>` 이미지를 빌드·게시한다. 배포는 AI 전용 SSH 디렉터리에 Compose와 스크립트를 올리고 지정 SHA를 pull한 다음 단발 `--help` smoke를 실행한다. 실행 중인 BE/DB를 재시작하거나 `docker compose down` 하지 않는다.
+- `main` 반영만으로 서버를 변경하지 않는다. 서버 자격증명·어댑터·데이터 볼륨을 공급하고 검증한 뒤 운영자가 `Deploy AI worker` 워크플로의 `workflow_dispatch`에서 `deploy=true`를 명시할 때만 현재 main SHA 이미지를 빌드·게시한다. 배포는 AI 전용 SSH 디렉터리에 Compose와 스크립트를 올리고 지정 SHA를 pull한 다음 단발 `--help` smoke를 실행한다. 실행 중인 BE/DB를 재시작하거나 `docker compose down` 하지 않는다.
 - 배포 성공 시 SHA를 `/opt/palgam/ai/deployed-tag`에 기록한다. 실패하면 기록을 갱신하지 않는다. 기록된 이전 SHA 또는 운영자가 지정한 검증된 SHA를 동일 스크립트에 넘겨 재배포한다. 원문 데이터와 서버 비밀정보는 그대로 둔다.
 - 현재 `/opt/palgam/ai`, `/opt/palgam/env/ai.env`, 어댑터는 미설치 상태다. 실제 서버 smoke, 이미지 pull, GHCR 인증, 롤백은 운영 자격증명과 서버 접근이 필요한 별도 검증이다. CI는 컨테이너 빌드와 구성 정적 검사까지만 한다.
 
