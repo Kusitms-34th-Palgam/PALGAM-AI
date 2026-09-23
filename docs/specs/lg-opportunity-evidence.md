@@ -53,6 +53,11 @@ capability_match, url, retrieved_at, document_sha256, review_version, quote, sou
 직접 뒷받침하는지를 나타내는 boolean이다. `CONFIRMED` 관측에는 반드시 있고,
 `UNKNOWN` 관측에는 없다. 따라서 LG 공식 카탈로그 범위 검토가 완료됐지만 동일 기능이
 없는 경우는 `CONFIRMED` + `capability_match=false`로 남긴다.
+상위 카테고리 일치만으로 `capability_match=true`를 만들지 않는다. 예를 들어
+TV 내장 스트리밍 OS의 존재는 별도 스트리밍 셋톱박스 기능의 직접 일치가 아니다.
+이 범위 비교가 미완결이면 `UNKNOWN/null`을 유지한다. 제조사 공식 원문의
+비일치 판정도 검토 범위를 명시해야 하며, 단일 제품 페이지에 특정 기능이 없다는
+사실만으로 브랜드 전체에 기능이 없다고 확정하지 않는다.
 
 수집 실패·접근 차단 관측은 `UNKNOWN`으로 남기며, 원문을 받지 못했으면
 `document_sha256`은 null일 수 있다. 이 예외는 `UNKNOWN`에만 허용되고,

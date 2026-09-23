@@ -28,3 +28,22 @@ def test_original_url_unwraps_yahoo_result_redirect() -> None:
     )
 
     assert market_context.original_url(url) == "https://example.com/market-report/value"
+
+
+def test_market_mapping_follows_official_product_type() -> None:
+    assert market_context.market_mapping("Dyson Spot+Scrub") == ("robotic vacuum cleaner", "direct")
+    assert market_context.market_mapping("Kärcher SC 2 EasyFix") == ("steam cleaner", "direct")
+    assert market_context.market_mapping("Amazon Echo Show 8") == ("smart speaker", "adjacent")
+
+
+def test_market_links_reads_organic_anchors_from_raw_search_html() -> None:
+    html = (
+        '<a class="x" data-matarget="algo" target="_blank" '
+        'href="https://www.example-research.com/steam-cleaner-market?a=1&amp;b=2">Steam</a>'
+        '<a data-matarget="ad" href="https://ads.example.com/steam-cleaner">Ad</a>'
+        '<a href="https://www.yahoo.com/news">News</a>'
+    )
+
+    assert market_context.market_links(html) == (
+        ("www.example-research.com", "https://www.example-research.com/steam-cleaner-market?a=1&b=2"),
+    )
