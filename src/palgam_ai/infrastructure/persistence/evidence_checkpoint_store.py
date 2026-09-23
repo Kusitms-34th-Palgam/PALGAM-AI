@@ -34,6 +34,10 @@ class FileEvidenceCheckpointStore:
         digest = hashlib.sha256(identity.encode()).hexdigest()[:24]
         metadata_path = directory / f"{digest}.json"
         if metadata_path.exists():
+            if kind == "original":
+                existing = json.loads(metadata_path.read_text(encoding="utf-8"))
+                if existing.get("fetch", {}).get("content_sha256") != fetch.content_sha256:
+                    raise ValueError("original checkpoint content changed for an existing context")
             return metadata_path
         raw_hash = hashlib.sha256(fetch.text.encode()).hexdigest()[:24] if fetch.text is not None else digest
         raw_path = directory / f"{digest}-{raw_hash}.txt"

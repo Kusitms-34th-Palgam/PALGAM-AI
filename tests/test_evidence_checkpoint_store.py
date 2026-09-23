@@ -4,6 +4,8 @@ import hashlib
 import json
 from datetime import date
 
+import pytest
+
 from palgam_ai.domain.collection.models import CollectionStatus
 from palgam_ai.infrastructure.collection.insane_search_evidence import EvidenceFetch
 from palgam_ai.infrastructure.persistence.evidence_checkpoint_store import FileEvidenceCheckpointStore
@@ -50,3 +52,13 @@ def test_same_original_url_keeps_distinct_candidate_axis_contexts(tmp_path) -> N
     assert json.loads(pain.read_text())["context"]["axis"] == "pain"
     assert json.loads(product.read_text())["context"]["axis"] == "product"
     assert len(list(layout.evidence_kind_directory("original").glob("*.json"))) == 2
+    changed = "A changed original body"
+    changed_fetch = EvidenceFetch(
+        fetch.requested_url,
+        CollectionStatus.COLLECTED,
+        changed,
+        hashlib.sha256(changed.encode()).hexdigest(),
+        "success",
+    )
+    with pytest.raises(ValueError, match="checkpoint content changed"):
+        store.save_if_absent("original", changed_fetch, context={"candidate_id": "roborock-q7", "axis": "pain"})
