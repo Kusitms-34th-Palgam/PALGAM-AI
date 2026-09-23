@@ -1,8 +1,12 @@
 name: Deploy AI worker
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy the current main SHA to the configured PALGAM server'
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ concurrency:
 
 jobs:
   verify-build-deploy:
+    if: inputs.deploy == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

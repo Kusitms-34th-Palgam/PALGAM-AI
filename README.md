@@ -34,7 +34,8 @@ uv run pytest
 ## AI 이미지 배포 (#40)
 
 배포 계약은 [`AI 워커 배포 Spec`](docs/specs/ai-worker-deployment.md)을 따른다.
-main 푸시의 독립 워크플로는 검증 후 GHCR SHA 이미지를 게시하고
+`main` 반영은 서버에 자동 배포하지 않는다. 운영자가 `Deploy AI worker`
+GitHub Actions 워크플로에서 `deploy=true`를 명시적으로 실행하면 검증 후 GHCR SHA 이미지를 게시하고
 `/opt/palgam/ai/`에 AI 전용 Compose와 배포 스크립트를 설치해 `--help` smoke를
 실행한다. BE의 Compose 프로젝트·DB는 조작하지 않는다. 자동 스케줄은 없다.
 
