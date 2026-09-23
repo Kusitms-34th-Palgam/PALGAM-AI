@@ -52,5 +52,5 @@ def test_deploy_rejects_unmounted_raw_volume_before_docker(tmp_path: Path) -> No
     )
 
     assert result.returncode == 1
-    assert "AI raw data volume is not mounted" in result.stderr
+    assert "AI data volume is not mounted" in result.stderr
     assert not (root / "data").exists()
