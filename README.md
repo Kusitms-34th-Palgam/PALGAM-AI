@@ -82,6 +82,16 @@ Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search
 전체 자동 적재 경로가 연결되기 전까지 실패한다. 00:00 스케줄을 이 수동 명령에
 연결해서는 안 된다. 승인된 fetch 어댑터와 영속 `data/` 볼륨이 필요하다.
 
+발견 후보는 먼저 검토해 `{"schema":"palgam_ai.daily_candidate_selection.v1",
+"candidate_ids":["선택한 후보 ID"],"discovery_sha256":"daily-discovery.json의 SHA-256"}`
+형식의 파일로 선택한다. 발견 파일이 바뀌면 선택 파일도 새로 검토해야 한다.
+`palgam-ai collect-daily-evidence --run-date YYYY-MM-DD --selection selection.json
+--data-root data --query-budget 50`는 이 목록에만 검색·연결 원문을 수집한다.
+`data/<date>/daily-candidate-evidence/`의 `entities.json`과 `original/` 원문은
+저장 근거 분석기의 입력이며, 분석기는 파일 해시·후보 식별을 확인하고 외부 URL을
+다시 요청하지 않는다. 날짜별 발견 후보 전체를 자동 점수화하거나 LG/시장 점수를
+만들지는 않는다.
+
 검토된 상세 입력을 BE에 수동 적재할 때만 `load-reviewed-detail`을 사용한다.
 `--detail`, `--market`, `--lg`, `--mapping`, `--enrichment`, `--approval` 파일을
 모두 지정한다. 승인 JSON은 `schema=palgam_ai.reviewed_detail_approval.v1`,

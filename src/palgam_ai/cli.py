@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
+from palgam_ai.application.collection.run_daily_evidence import collect_daily_evidence
 from palgam_ai.application.collection.run_daily_frontier import DailyFrontier
 from palgam_ai.application.collection.run_topic_frontier import CheckpointedTopicFrontierRun
 from palgam_ai.application.persistence.import_run import ImportManifestError, build_import_sql
@@ -38,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
             "collect",
             "collect-frontier",
             "collect-daily-discovery",
+            "collect-daily-evidence",
             "analyze",
             "import-run",
             "load-reviewed-detail",
@@ -54,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", help="Frontier run ID")
     parser.add_argument("--page-budget", type=int, help="Maximum frontier pages to request")
     parser.add_argument("--data-root", default="data", help="Root directory for preserved frontier runs")
+    parser.add_argument("--selection", help="Reviewed daily candidate selection JSON")
+    parser.add_argument("--query-budget", type=int, default=50, help="Maximum candidate evidence queries")
     for name in ("detail", "market", "lg", "mapping", "enrichment", "approval"):
         parser.add_argument(f"--{name}", help=f"Reviewed {name} JSON file for load-reviewed-detail")
     return parser
@@ -138,6 +142,24 @@ def main(
             build_parser().error(str(error))
         print(_safe_frontier_json(run))
         return run
+    if args.command == "collect-daily-evidence":
+        if not args.run_date or not args.selection:
+            build_parser().error("collect-daily-evidence requires --run-date and --selection")
+        try:
+            run_date = _parse_run_date(args.run_date)
+            root = Path(args.data_root)
+            selection = Path(args.selection)
+            result = collect_daily_evidence(
+                root,
+                run_date,
+                selection,
+                configured_insane_search_fetcher(),
+                query_budget=args.query_budget,
+            )
+        except (OSError, RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(json.dumps(result, ensure_ascii=False))
+        return None
     return None
 
 

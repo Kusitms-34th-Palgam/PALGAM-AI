@@ -186,7 +186,7 @@ def load_stored_contexts(run: Path, *, max_context_chars: int = 3_000) -> tuple[
     entities_payload = _load_json(run / "entities.json")
     entities = {item["id"]: item for item in entities_payload["entities"]}
     related = _related_payload(run, entities)["seeds"]
-    pages = _page_index(run)
+    pages = _page_index(run, entities)
     selected: list[StoredEvidenceContext] = []
     seen: set[tuple[str, str, str]] = set()
 
@@ -493,8 +493,7 @@ def _adjudicate_one(
     allow_deterministic_fallback: bool = True,
     policy: str = "strict-v2",
 ) -> dict:
-    page = _load_json(run / context.document_path)
-    text = page["text"]
+    text = _load_document(run, context.document_path)
     review_binding = _structured_review_binding(context, entity, text)
     semantic_text = review_binding if review_binding is not None else text
     document = EvidenceDocument(
@@ -985,30 +984,20 @@ def build_issue_31_report(
     }
 
 
-def _result_judgment_is_admissible(
-    judgment: dict, result: dict, entity: dict, run: Path, policy: str
-) -> bool:
+def _result_judgment_is_admissible(judgment: dict, result: dict, entity: dict, run: Path, policy: str) -> bool:
     """Revalidate reports with the same structured guard as adjudication."""
 
-    text = _load_json(run / result["document_path"])["text"]
+    text = _load_document(run, result["document_path"])
     if not result.get("structured_provenance"):
-        return _judgment_is_admissible(
-            judgment["axis"], judgment["stance"], judgment["quote"], text, entity, policy
-        )
-    context = StoredEvidenceContext(
-        **{key: result[key] for key in StoredEvidenceContext.__dataclass_fields__}
-    )
+        return _judgment_is_admissible(judgment["axis"], judgment["stance"], judgment["quote"], text, entity, policy)
+    context = StoredEvidenceContext(**{key: result[key] for key in StoredEvidenceContext.__dataclass_fields__})
     if context.axis in STRUCTURED_REVIEW_AXES:
         binding = _structured_review_binding(context, entity, text)
         return binding is not None and _judgment_is_admissible(
             judgment["axis"], judgment["stance"], judgment["quote"], binding, entity, policy, identity_verified=True
         )
     structured, invalid = _structured_judgment(context, entity, text)
-    return (
-        not invalid
-        and structured is not None
-        and judgment == structured
-    )
+    return not invalid and structured is not None and judgment == structured
 
 
 def detail_e5_score(axes: dict[str, dict]) -> float | None:
@@ -1141,7 +1130,7 @@ def write_issue_31_artifacts(output_run: Path, report: dict, *, suffix: str = ""
     return json_path, markdown_path
 
 
-def _page_index(run: Path) -> dict[tuple[str, str, str], tuple[dict, ...]]:
+def _page_index(run: Path, entities: dict[str, dict] | None = None) -> dict[tuple[str, str, str], tuple[dict, ...]]:
     indexed: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for folder in ("pages", "fast-pages", "manual-pages", "targeted-pages"):
         for path in sorted((run / folder).glob("*.json")):
@@ -1149,6 +1138,59 @@ def _page_index(run: Path) -> dict[tuple[str, str, str], tuple[dict, ...]]:
             row["_path"] = str(path.relative_to(run))
             key = (row.get("entity", ""), row.get("axis", ""), row.get("url", ""))
             indexed[key].append(row)
+    originals = run / "original"
+    for path in sorted(originals.glob("*.json")):
+        row = _load_json(path)
+        if row.get("schema") != "palgam_ai.engine_evidence.v1" or row.get("kind") != "original":
+            continue
+        context, fetch = row.get("context"), row.get("fetch")
+        if not isinstance(context, dict) or not isinstance(fetch, dict):
+            raise ValueError("saved original has invalid metadata")
+        if fetch.get("status") != "collected":
+            continue
+        candidate_id, axis, intent, url = (
+            context.get("candidate_id"),
+            context.get("axis"),
+            context.get("intent"),
+            fetch.get("requested_url"),
+        )
+        if (
+            not all(isinstance(value, str) and value for value in (candidate_id, url))
+            or axis not in AXES
+            or intent not in {"support", "counter"}
+        ):
+            raise ValueError("saved original lacks candidate/axis/intent identity")
+        relative = row.get("raw_content_path")
+        if not isinstance(relative, str):
+            raise ValueError("saved original has no raw path")
+        raw_path = Path(relative)
+        if raw_path.is_absolute() or len(raw_path.parts) != 2 or raw_path.parts[0] != "original":
+            raise ValueError("saved original raw path escapes its run")
+        if raw_path.name != path.with_suffix(".txt").name and not raw_path.name.startswith(path.stem + "-"):
+            raise ValueError("saved original raw path does not match metadata")
+        target = run / raw_path
+        if target.is_symlink() or not target.is_file():
+            raise ValueError("saved original raw file is unavailable")
+        text = target.read_text(encoding="utf-8")
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        if digest != fetch.get("content_sha256"):
+            raise ValueError("saved original raw hash mismatch")
+        entity = (entities or {}).get(candidate_id)
+        if entity is None or not entity.get("scoring_eligible") or not _matches_groups(text, _identity_groups(entity)):
+            continue
+        indexed[(candidate_id, axis, url)].append(
+            {
+                "entity": candidate_id,
+                "axis": axis,
+                "intent": intent,
+                "url": url,
+                "kind": "original",
+                "status": "collected",
+                "relevance": "relevant",
+                "text": text,
+                "_path": str(raw_path),
+            }
+        )
     return {key: tuple(rows) for key, rows in indexed.items()}
 
 
@@ -1158,7 +1200,7 @@ def _related_payload(run: Path, entities: dict[str, dict]) -> dict:
     manifest = run / "related-original-urls-by-seed.json"
     if manifest.is_file():
         return _load_json(manifest)
-    pages = _page_index(run)
+    pages = _page_index(run, entities)
     seeds = []
     total = 0
     for candidate_id, entity in entities.items():
@@ -1170,7 +1212,7 @@ def _related_payload(run: Path, entities: dict[str, dict]) -> dict:
             page = _best_page(rows, candidate_id, url)
             if page is None or page.get("relevance") != "relevant" or not page.get("text"):
                 continue
-            identity = (axis, url)
+            identity = (axis, page.get("intent", "support"), url)
             if identity in seen:
                 continue
             seen.add(identity)
@@ -1672,7 +1714,7 @@ def _result_record(
 
 
 def _judgment_provenance(result: dict, run: Path) -> dict:
-    text = _load_json(run / result["document_path"])["text"]
+    text = _load_document(run, result["document_path"])
     disclosure = (
         "disclosed_sponsored"
         if SPONSORED_RE.search(text)
@@ -1690,7 +1732,7 @@ def _judgment_provenance(result: dict, run: Path) -> dict:
 
 
 def _scoring_evidence(judgment: dict, run: Path) -> ScoringEvidence:
-    text = _load_json(run / judgment["document_path"])["text"]
+    text = _load_document(run, judgment["document_path"])
     return ScoringEvidence(
         axis=EvidenceAxis(judgment["axis"]),
         stance=EvidenceStance(judgment["stance"]),
@@ -1773,6 +1815,24 @@ def _display(value: object) -> str:
 
 def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_document(run: Path, relative: str) -> str:
+    path = Path(relative)
+    if path.parts and path.parts[0] == "original":
+        if path.is_absolute() or len(path.parts) != 2 or not path.name.endswith(".txt"):
+            raise ValueError("invalid saved original path")
+        metadata = run / "original" / f"{path.stem.split('-', 1)[0]}.json"
+        if (run / path).is_symlink() or metadata.is_symlink():
+            raise ValueError("saved original path must not be a symlink")
+        row = _load_json(metadata)
+        if row.get("raw_content_path") != relative or row.get("fetch", {}).get("status") != "collected":
+            raise ValueError("saved original metadata mismatch")
+        text = (run / path).read_text(encoding="utf-8")
+        if hashlib.sha256(text.encode()).hexdigest() != row["fetch"].get("content_sha256"):
+            raise ValueError("saved original raw hash mismatch")
+        return text
+    return _load_json(run / relative)["text"]
 
 
 def _write_json(path: Path, payload: dict) -> None:
