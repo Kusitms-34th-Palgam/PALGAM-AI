@@ -14,6 +14,7 @@ services:
       NAVER_API_HUB_KEY_ID: ${NAVER_API_HUB_KEY_ID:-}
       NAVER_API_HUB_KEY: ${NAVER_API_HUB_KEY:-}
       PALGAM_DB_URL: ${PALGAM_DB_URL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     profiles: [manual]
     restart: "no"
     security_opt:

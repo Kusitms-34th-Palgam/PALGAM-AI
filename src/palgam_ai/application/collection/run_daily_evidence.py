@@ -111,6 +111,7 @@ def collect_daily_evidence(
                     "household_tasks": list(item.household_tasks),
                     "scoring_eligible": True,
                     "identity_level": "product",
+                    "exclusion_reason": None,
                     "identity_alias_groups": [_aliases(item.brand), _aliases(item.product_or_model)],
                     "discovery_mentions": [mention.topic_url for mention in item.mentions],
                 }

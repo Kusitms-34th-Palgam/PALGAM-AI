@@ -92,6 +92,13 @@ Instagram 프론티어와 검색으로 발견한 연결 원문은 `insane-search
 다시 요청하지 않는다. 날짜별 발견 후보 전체를 자동 점수화하거나 LG/시장 점수를
 만들지는 않는다.
 
+선택된 후보의 원문 체크포인트가 있으면 `palgam-ai analyze-daily-evidence
+--run-date YYYY-MM-DD --data-root data`로 저장 근거 기반 E5 판독을 실행한다.
+OpenRouter 모델 자격증명이 없으면 판독은 안전한 실패 상태로 남고, 판독이 없으면
+점수는 null이다. 같은 원문·후보·모델·정책에서만 체크포인트를 재개한다. 모델
+호출은 수집·DB 트랜잭션과 분리되며, 시장 M/LG O 및 상세 승인 입력은 이 명령이
+생성하지 않는다.
+
 검토된 상세 입력을 BE에 수동 적재할 때만 `load-reviewed-detail`을 사용한다.
 `--detail`, `--market`, `--lg`, `--mapping`, `--enrichment`, `--approval` 파일을
 모두 지정한다. 승인 JSON은 `schema=palgam_ai.reviewed_detail_approval.v1`,

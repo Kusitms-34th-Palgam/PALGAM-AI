@@ -10,6 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from palgam_ai.application.analysis.run_daily_stored_analysis import analyze_daily_saved_evidence
 from palgam_ai.application.collection.collect_sources import CollectionCoordinator
 from palgam_ai.application.collection.run_daily_evidence import collect_daily_evidence
 from palgam_ai.application.collection.run_daily_frontier import DailyFrontier
@@ -40,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
             "collect-frontier",
             "collect-daily-discovery",
             "collect-daily-evidence",
+            "analyze-daily-evidence",
             "analyze",
             "import-run",
             "load-reviewed-detail",
@@ -58,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-root", default="data", help="Root directory for preserved frontier runs")
     parser.add_argument("--selection", help="Reviewed daily candidate selection JSON")
     parser.add_argument("--query-budget", type=int, default=50, help="Maximum candidate evidence queries")
+    parser.add_argument("--analysis-policy", default="strict-v2", help="Stored evidence policy version")
     for name in ("detail", "market", "lg", "mapping", "enrichment", "approval"):
         parser.add_argument(f"--{name}", help=f"Reviewed {name} JSON file for load-reviewed-detail")
     return parser
@@ -156,7 +159,25 @@ def main(
                 configured_insane_search_fetcher(),
                 query_budget=args.query_budget,
             )
-        except (OSError, RuntimeError, ValueError) as error:
+        except OSError:
+            build_parser().error("daily evidence input is unavailable")
+        except (RuntimeError, ValueError) as error:
+            build_parser().error(str(error))
+        print(json.dumps(result, ensure_ascii=False))
+        return None
+    if args.command == "analyze-daily-evidence":
+        if not args.run_date:
+            build_parser().error("analyze-daily-evidence requires --run-date")
+        try:
+            from palgam_ai.infrastructure.analysis.openrouter import configured_openrouter_model
+
+            result = analyze_daily_saved_evidence(
+                Path(args.data_root), _parse_run_date(args.run_date), configured_openrouter_model(),
+                policy=args.analysis_policy,
+            )
+        except OSError:
+            build_parser().error("saved daily analysis input is unavailable")
+        except (RuntimeError, ValueError) as error:
             build_parser().error(str(error))
         print(json.dumps(result, ensure_ascii=False))
         return None

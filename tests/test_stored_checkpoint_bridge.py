@@ -28,6 +28,8 @@ def _source(tmp_path: Path, *, status: CollectionStatus = CollectionStatus.COLLE
                         "brand": "Roborock",
                         "product_or_model": "Q7",
                         "scoring_eligible": True,
+                        "identity_level": "product",
+                        "exclusion_reason": None,
                         "identity_alias_groups": [["Roborock"], ["Q7"]],
                     }
                 ]
