@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from palgam_ai.application.analysis.build_block_market_v10_load import validate_load_input
+from palgam_ai.application.analysis.load_enrichment import TEXT_FIELDS, validate_enrichment
 from palgam_ai.domain.analysis.lg_opportunity import InternalCheckStatus, InternalCheckType
 
 
@@ -134,7 +135,9 @@ def _block_id(value: Any, candidate_id: str) -> str:
 def _mapping(mapping: Mapping[str, Any], candidate_id: str) -> dict[str, Any]:
     row = mapping.get(candidate_id)
     if not isinstance(row, Mapping):
-        raise LoadBundleValidationError(f"{candidate_id}: explicit positive canonical numeric block_id mapping is required")
+        raise LoadBundleValidationError(
+            f"{candidate_id}: explicit positive canonical numeric block_id mapping is required"
+        )
     companies = row.get("companies")
     if not isinstance(companies, Mapping):
         raise LoadBundleValidationError(f"{candidate_id}: configured LG/competitor company mapping is required")
@@ -263,7 +266,9 @@ def _scored_observations(candidate_id: str, gap: str, observations: list[dict[st
         raise LoadBundleValidationError(f"{candidate_id}: scored gap states require only CONFIRMED provenance")
     slots = [item["competitor_slot"] for item in competitors]
     if sorted(slots) != [1, 2, 3, 4]:
-        raise LoadBundleValidationError(f"{candidate_id}: scored gap states require exactly competitor slots 1 through 4")
+        raise LoadBundleValidationError(
+            f"{candidate_id}: scored gap states require exactly competitor slots 1 through 4"
+        )
     if gap == "PROVISIONAL_GAP":
         if any(item["capability_match"] is not False for item in lg_items) or any(
             item["capability_match"] is not True for item in competitors
@@ -275,7 +280,11 @@ def _scored_observations(candidate_id: str, gap: str, observations: list[dict[st
 def _validate_parent(candidate_id: str, parent: Mapping[str, Any]) -> None:
     scores = (parent["customer_evidence_score"], parent["market_score"], parent["lg_opportunity_score"])
     overall = parent["overall_score"]
-    if any(value is not None and (isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value)) for value in (*scores, overall)):
+    if any(
+        value is not None
+        and (isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value))
+        for value in (*scores, overall)
+    ):
         raise LoadBundleValidationError(f"{candidate_id}: scores must be finite numbers or null")
     if overall is not None:
         if parent["status"] != "READY" or any(value is None for value in scores):
@@ -328,7 +337,10 @@ def assemble_bundle(
         if gap == "UNKNOWN":
             if any(value is not None for value in reviewed_scores.values()):
                 raise LoadBundleValidationError(f"{candidate_id}: UNKNOWN reviewed opportunity scores must be null")
-        elif any(isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) for value in reviewed_scores.values()):
+        elif any(
+            isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value)
+            for value in reviewed_scores.values()
+        ):
             raise LoadBundleValidationError(f"{candidate_id}: reviewed opportunity scores must be finite numbers")
         for field, value in reviewed_scores.items():
             supplied = parent[field]
@@ -360,8 +372,7 @@ def assemble_bundle(
             ):
                 raise LoadBundleValidationError(f"{candidate_id}: invalid reviewed observation status")
             if status == "CONFIRMED" and (
-                not isinstance(item.get("capability_match"), bool)
-                or not item.get("document_sha256")
+                not isinstance(item.get("capability_match"), bool) or not item.get("document_sha256")
             ):
                 raise LoadBundleValidationError(f"{candidate_id}: CONFIRMED provenance is incomplete")
             if item.get("kind") not in {"product", "technology", "PRODUCT", "TECHNOLOGY"}:
@@ -423,6 +434,10 @@ def _insert_values(fields: tuple[str, ...], values: Mapping[str, Any]) -> str:
 
 def render_sql(rows: list[dict[str, Any]], rollback: bool = False) -> str:
     """Render byte-stable SQL with a no-mutation exact replay branch."""
+    for row in rows:
+        for field in TEXT_FIELDS:
+            if not isinstance(row["parent"].get(field), str) or not row["parent"][field].strip():
+                raise LoadBundleValidationError(f"{row['candidate_id']}: {field} must be nonempty")
     lines = [
         "-- Generated deterministic V10+V11 load; execute only against migrated PALGAM-BE.",
         "BEGIN;",
@@ -458,6 +473,14 @@ def render_sql(rows: list[dict[str, Any]], rollback: bool = False) -> str:
             "DO $$ DECLARE existing_id bigint; snapshot_id bigint; BEGIN",
             f"  IF NOT EXISTS (SELECT 1 FROM block WHERE id = {bid}) THEN RAISE EXCEPTION 'mapped block % does not exist', {bid}; END IF;",
             f"  SELECT verify_block_detail_snapshot_input_bundle({bid}, '{input_hash}', '{content_hash}') INTO existing_id;",
+            # A new append and an exact replay both reject an accidental loss of
+            # text that a prior version retained.
+            f"  IF EXISTS (SELECT 1 FROM block_detail_snapshot previous WHERE previous.block_id = {bid} AND ("
+            + " OR ".join(
+                f"(nullif(btrim(previous.{field}), '') IS NOT NULL AND nullif(btrim({_q(parent[field])}), '') IS NULL)"
+                for field in TEXT_FIELDS
+            )
+            + f")) THEN RAISE EXCEPTION 'detail text regression for block %', {bid}; END IF;",
             "  IF existing_id IS NOT NULL THEN",
             # ``snapshot_id`` is also a local variable in this block, so every replayed
             # column must be table-qualified or PostgreSQL cannot resolve the reference.
@@ -529,11 +552,20 @@ def main() -> int:
     parser.add_argument("mapping", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--rollback", action="store_true")
+    parser.add_argument("--enrichment", type=Path, required=True)
     args = parser.parse_args()
+    enrichment = _read(args.enrichment)
+    rows = assemble_bundle(_read(args.detail), _read(args.v10), _read(args.lg), _read(args.mapping))
+    if set(enrichment.get("rows", {})) != {row["candidate_id"] for row in rows}:
+        raise LoadBundleValidationError("enrichment candidate sets must agree exactly")
+    for row in rows:
+        enriched = validate_enrichment(enrichment, row["candidate_id"])
+        for field in TEXT_FIELDS:
+            if row["parent"][field] != enriched[field]["text"]:
+                raise LoadBundleValidationError(f"{row['candidate_id']}: {field} differs from immutable artifact")
+        row["enrichment_sha256"] = _hash(enriched)
     args.output.write_text(
-        render_sql(
-            assemble_bundle(_read(args.detail), _read(args.v10), _read(args.lg), _read(args.mapping)), args.rollback
-        ),
+        render_sql(rows, args.rollback),
         encoding="utf-8",
     )
     return 0

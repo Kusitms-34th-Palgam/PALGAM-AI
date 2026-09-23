@@ -14,6 +14,9 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from palgam_ai.application.analysis.load_enrichment import keywords as grounded_keywords
+from palgam_ai.application.analysis.load_enrichment import trends
+
 ROOT = Path(__file__).resolve().parents[1]
 SEEDS_CONFIG = ROOT / "config" / "competitive-sets-v2.json"
 EXTERNAL_KEY_PREFIX = "frontier-20260911/"
@@ -38,22 +41,6 @@ END $$;
 # 임의의 코드로 대체하지 않고 가장 가까운 web_article 로 보존하며, 채널 보강이
 # 필요하다는 사실은 명세의 "채널 코드 갭"에 남긴다.
 DEFAULT_CHANNEL = "web_article"
-
-# 확신이 있는 연결만 넣는다. 최대 2개이며, 애매한 시드는 비워 둔다.
-MEGA_TRENDS: dict[str, tuple[str, ...]] = {
-    "roborock-saros-z70": ("SMART_HOME",),
-    "haier-leader-3drum": ("SMALL_SPACE",),
-    "ome-smart-knob": ("SMART_HOME",),
-    "hat-care-device": ("PREMIUM_CARE",),
-    "sneaker-washer": ("PREMIUM_CARE",),
-    "virtual-window-projector": ("WELLNESS",),
-    "veilexor-bucket-washer": ("SMALL_SPACE", "SINGLE_PERSON"),
-    "neakasa-vacuum-steamer": ("PREMIUM_CARE",),
-    "switchbot-curtain": ("SMART_HOME",),
-    "breville-oracle": ("PREMIUM_CARE",),
-    "luffu-link": ("AGING", "WELLNESS"),
-}
-
 
 TEMPLATE = """-- PALGAM 발굴 후보 적재
 -- 생성 시각: {generated}
@@ -163,6 +150,7 @@ END $$;
 {transaction_end};
 """
 
+
 def quote(value) -> str:
     if value is None:
         return "NULL"
@@ -217,11 +205,7 @@ def why_trending(row: dict, sources: dict[tuple[str, str], str]) -> list[dict]:
             continue
         items.append(
             {
-                "text": axis.upper()
-                + " "
-                + str(assessment["score"])
-                + "/4 · "
-                + assessment["rationale"],
+                "text": axis.upper() + " " + str(assessment["score"]) + "/4 · " + assessment["rationale"],
                 "sourceUrl": sources.get((row["id"], axis)),
             }
         )
@@ -260,7 +244,7 @@ def build(args) -> int:
 
     blocks = []
     for row, seed in loadable:
-        keywords = [seed["category"], *seed.get("feature_terms", [])]
+        keywords = grounded_keywords(seed)
         blocks.append(
             "    ("
             + ", ".join(
@@ -351,8 +335,9 @@ def build(args) -> int:
         )
 
     trend_rows = []
-    for row, _seed in loadable:
-        for order, code in enumerate(MEGA_TRENDS.get(row["id"], ()), start=1):
+    for row, seed in loadable:
+        for trend in trends(seed):
+            order, code = trend["display_order"], trend["code"]
             trend_rows.append(
                 "    (" + quote(EXTERNAL_KEY_PREFIX + row["id"]) + ", " + quote(code) + ", " + str(order) + ")"
             )

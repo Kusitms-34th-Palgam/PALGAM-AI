@@ -28,6 +28,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
+from palgam_ai.application.analysis.load_enrichment import (
+    TEXT_FIELDS,
+    digest,
+    read_enrichment,
+    validate_enrichment,
+)
+
 AXES = ("Pain", "Attention", "Product", "Technology", "Commitment")
 AXIS_LABELS = {
     "Pain": "\ubb38\uc81c \uacbd\ud5d8",
@@ -100,6 +107,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worktree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--enrichment", type=Path, required=True)
     args = parser.parse_args()
     root = args.worktree
 
@@ -114,21 +122,18 @@ def main() -> int:
     scores = _load(
         root / "data/2026-09-20/frontier-product-evidence-20260920-02/frontier-market-provisional-scores-v3.json"
     )["scores"]
-    reviews = _load(
-        root / "data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/reviewed-01.json"
-    )["reviews"]
+    reviews = _load(root / "data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/reviewed-01.json")["reviews"]
     o_v2 = _load(root / "docs/research/lg-opportunity-o-v2-2026-09-21/results.json")["reviews"]
-    entities = _load(
-        root / "data/2026-09-20/frontier-product-evidence-20260920-02/entities.json"
-    )["entities"]
-    pages = _load(
-        root / "data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/merged-01.json"
-    )["pages"]
+    entities = _load(root / "data/2026-09-20/frontier-product-evidence-20260920-02/entities.json")["entities"]
+    pages = _load(root / "data/2026-09-21/lg-opportunity-frontier-evidence-20260921-01/merged-01.json")["pages"]
 
     ev = {row["candidate_id"]: row for row in evidence["seeds"]}
     obs = {row["candidate_id"]: row for row in observations}
     sc = {row["candidate_id"]: row for row in scores}
     lg = {row["candidate_id"]: row for row in reviews}
+    enrichment = read_enrichment(args.enrichment)
+    if set(enrichment.get("rows", {})) != set(lg):
+        raise ValueError("enrichment must cover exactly the reviewed candidates")
     o2 = {row["candidate_id"]: row for row in o_v2}
     ent = {row["id"]: row for row in entities}
     page_by_key = {(row["candidate_id"], row["url"]): row for row in pages}
@@ -145,6 +150,7 @@ def main() -> int:
     ]
 
     for candidate_id in sorted(lg):
+        enriched = validate_enrichment(enrichment, candidate_id)
         review = lg[candidate_id]
         opportunity = review["opportunity"]
         entity = ent.get(candidate_id, {})
@@ -155,14 +161,8 @@ def main() -> int:
         market_row = obs.get(candidate_id)
         v2 = o2.get(candidate_id, {})
 
-        axis_values = [
-            (evidence_row.get("axes") or {}).get(axis, {}).get("score") for axis in AXES
-        ]
-        strict = (
-            None
-            if any(value is None for value in axis_values)
-            else _round2(sum(axis_values) / 5)
-        )
+        axis_values = [(evidence_row.get("axes") or {}).get(axis, {}).get("score") for axis in AXES]
+        strict = None if any(value is None for value in axis_values) else _round2(sum(axis_values) / 5)
         provisional = evidence_row.get("provisional_customer_evidence_score") or {}
         e5 = strict if strict is not None else provisional.get("score")
         market = score_row.get("market_score")
@@ -170,18 +170,13 @@ def main() -> int:
         gap_status = opportunity.get("gapStatus")
         # Overall is the mean of measured E5, M, and O components. Missing
         # components are excluded, never replaced with zero.
-        measured_components = [
-            value for value in (e5, market, opportunity_score) if value is not None
-        ]
+        measured_components = [value for value in (e5, market, opportunity_score) if value is not None]
         ready = len(measured_components) == 3 and gap_status is not None
-        overall = (
-            _round2(sum(measured_components) / len(measured_components))
-            if measured_components
-            else None
-        )
+        overall = _round2(sum(measured_components) / len(measured_components)) if measured_components else None
         components = score_row.get("components") or {}
 
         lines.append("-- candidate " + candidate_id)
+        keyword_json = json.dumps(enriched["keywords"], ensure_ascii=False, sort_keys=True)
         lines.append(
             "INSERT INTO block (external_key, title, summary, business_division, relation_type, "
             "keywords, created_at, updated_at) VALUES ("
@@ -190,26 +185,42 @@ def main() -> int:
             + _q(title)
             + ", NULL, "
             + _q(_business_division(category))
-            + ", NULL, '[]'::jsonb, now(), now()) "
+            + ", NULL, "
+            + _q(keyword_json)
+            + "::jsonb, now(), now()) "
             "ON CONFLICT (external_key) WHERE external_key IS NOT NULL DO UPDATE SET "
-            "title = EXCLUDED.title, business_division = EXCLUDED.business_division, "
+            "title = EXCLUDED.title, business_division = EXCLUDED.business_division, keywords = EXCLUDED.keywords, "
             "updated_at = now();"
         )
+        for trend in enriched["trends"]:
+            lines.append(
+                "INSERT INTO block_mega_trend (block_id, mega_trend_id, display_order) "
+                "SELECT b.id, m.id, " + str(trend["display_order"]) + " FROM block b "
+                "JOIN mega_trend m ON m.code = "
+                + _q(trend["code"])
+                + " WHERE b.external_key = "
+                + _q(candidate_id)
+                + " ON CONFLICT (block_id, mega_trend_id) DO NOTHING;"
+            )
         lines.append("DO $$ DECLARE")
         lines.append("  v_block_id bigint; snapshot_id bigint; v_existing bigint;")
         lines.append("BEGIN")
+        lines.append("  SELECT id INTO v_block_id FROM block WHERE external_key = " + _q(candidate_id) + ";")
+        for field in TEXT_FIELDS:
+            if not enriched[field]["text"].strip():
+                raise ValueError(f"{candidate_id}: empty {field}")
         lines.append(
-            "  SELECT id INTO v_block_id FROM block WHERE external_key = "
-            + _q(candidate_id)
-            + ";"
+            "  IF EXISTS (SELECT 1 FROM block_detail_snapshot previous WHERE previous.block_id = v_block_id AND ("
+            + " OR ".join(
+                "(nullif(btrim(previous."
+                + field
+                + "), '') IS NOT NULL AND nullif(btrim("
+                + _q(enriched[field]["text"])
+                + "), '') IS NULL)"
+                for field in TEXT_FIELDS
+            )
+            + ")) THEN RAISE EXCEPTION 'detail text regression for block %', v_block_id; END IF;"
         )
-        # Re-running the generated SQL must not append a second snapshot version.
-        lines.append(
-            "  SELECT id INTO v_existing FROM block_detail_snapshot WHERE block_id = v_block_id "
-            "AND dataset_version = " + _q(DATASET_VERSION) + " LIMIT 1;"
-        )
-        lines.append("  IF v_existing IS NOT NULL THEN RETURN; END IF;")
-
         parent = {
             "formula_version": "v11",
             "dataset_version": DATASET_VERSION,
@@ -222,7 +233,10 @@ def main() -> int:
                 else "E5, \uc2dc\uc7a5\uc131 M, LG \uae30\ud68c\ub3c4 O\uac00 \ubaa8\ub450 \uc5c6\uc5b4 Overall\uc744 \uc0b0\ucd9c\ud558\uc9c0 \uc54a\uc558\ub2e4."
             ),
             "overall_score": overall,
-            "overall_summary": None,
+            "overall_summary": enriched["overall_summary"]["text"],
+            "customer_task": enriched["customer_task"]["text"],
+            "product_gap": enriched["product_gap"]["text"],
+            "competitor_activity": enriched["competitor_activity"]["text"],
             "customer_evidence_score": e5,
             "market_score": market,
             "market_size_relative_score": components.get("market_size_score"),
@@ -262,65 +276,82 @@ def main() -> int:
             "canonical_content_sha256": None,
         }
         if market_row:
-            merged.update({
-                "market_taxonomy": market_row.get("market_taxonomy"),
-                "market_mapping_level": (score_row.get("mapping_level") or "").upper() or None,
-                "market_mapping_rationale": market_row.get("limitations"),
-                "market_scope_type": "ADJACENT"
-                if market_row.get("mapping_level") == "adjacent"
-                else "DIRECT",
-                "market_research_status": "COMPLETE"
-                if score_row.get("score_status") == "provisional_automated"
-                else "PARTIAL",
-                "market_research_status_reason": score_row.get("reason"),
-                "market_geography": market_row.get("geography"),
-                "market_currency": market_row.get("currency"),
-                "market_base_year": market_row.get("base_year"),
-                "market_context_missing_reason": None,
-                "previous_size_year": market_row.get("previous_year"),
-                "previous_size_value": market_row.get("previous_market_size"),
-                # ck_block_detail_snapshot_previous_size requires year/value/unit to be
-                # all present or all absent.
-                "previous_size_unit": market_row.get("unit")
-                if market_row.get("previous_market_size") is not None
-                else None,
-                "previous_size_missing_reason": None
-                if market_row.get("previous_market_size") is not None
-                else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \uc774\uc804 \uc2dc\uc7a5 \uaddc\ubaa8\uac00 \uc5c6\uc5c8\ub2e4.",
-                "current_size_missing_reason": None
-                if market_row.get("market_size") is not None
-                else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \ud604\uc7ac \uc2dc\uc7a5 \uad00\ubaa8\uac00 \uc5c6\uc5c8\ub2e4.",
-                "recent_growth_missing_reason": "\uc774\uc804\u00b7\ud604\uc7ac \uad00\ucd95 \uac04\uaca9\uc774 3\ub144\uc744 \ub118\uc5b4 \ucd5c\uadfc \uc131\uc7a5\ub960\ub85c \uc4f0\uc9c0 \uc54a\uc558\ub2e4.",
-                "forecast_cagr_missing_reason": None
-                if market_row.get("forecast_cagr") is not None
-                else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \uc804\ub9dd CAGR\uc774 \uc5c6\uc5c8\ub2e4.",
-                "historical_cagr_period_years": None,
-            })
+            merged.update(
+                {
+                    "market_taxonomy": market_row.get("market_taxonomy"),
+                    "market_mapping_level": (score_row.get("mapping_level") or "").upper() or None,
+                    "market_mapping_rationale": market_row.get("limitations"),
+                    "market_scope_type": "ADJACENT" if market_row.get("mapping_level") == "adjacent" else "DIRECT",
+                    "market_research_status": "COMPLETE"
+                    if score_row.get("score_status") == "provisional_automated"
+                    else "PARTIAL",
+                    "market_research_status_reason": score_row.get("reason"),
+                    "market_geography": market_row.get("geography"),
+                    "market_currency": market_row.get("currency"),
+                    "market_base_year": market_row.get("base_year"),
+                    "market_context_missing_reason": None,
+                    "previous_size_year": market_row.get("previous_year"),
+                    "previous_size_value": market_row.get("previous_market_size"),
+                    # ck_block_detail_snapshot_previous_size requires year/value/unit to be
+                    # all present or all absent.
+                    "previous_size_unit": market_row.get("unit")
+                    if market_row.get("previous_market_size") is not None
+                    else None,
+                    "previous_size_missing_reason": None
+                    if market_row.get("previous_market_size") is not None
+                    else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \uc774\uc804 \uc2dc\uc7a5 \uaddc\ubaa8\uac00 \uc5c6\uc5c8\ub2e4.",
+                    "current_size_missing_reason": None
+                    if market_row.get("market_size") is not None
+                    else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \ud604\uc7ac \uc2dc\uc7a5 \uad00\ubaa8\uac00 \uc5c6\uc5c8\ub2e4.",
+                    "recent_growth_missing_reason": "\uc774\uc804\u00b7\ud604\uc7ac \uad00\ucd95 \uac04\uaca9\uc774 3\ub144\uc744 \ub118\uc5b4 \ucd5c\uadfc \uc131\uc7a5\ub960\ub85c \uc4f0\uc9c0 \uc54a\uc558\ub2e4.",
+                    "forecast_cagr_missing_reason": None
+                    if market_row.get("forecast_cagr") is not None
+                    else "\uc218\uc9d1 \uc6d0\ubb38\uc5d0 \uc804\ub9dd CAGR\uc774 \uc5c6\uc5c8\ub2e4.",
+                    "historical_cagr_period_years": None,
+                }
+            )
         else:
-            merged.update({
-                "market_taxonomy": score_row.get("market_taxonomy"),
-                "market_mapping_level": (score_row.get("mapping_level") or "").upper() or None,
-                "market_mapping_rationale": score_row.get("reason"),
-                "market_scope_type": "UNRESOLVED",
-                "market_research_status": "FAILED",
-                "market_research_status_reason": score_row.get("reason")
-                or "\uc2dc\uc7a5 \uad00\uce21\uc744 \uc815\uaddc\ud654\ud558\uc9c0 \ubabb\ud588\ub2e4.",
-                "market_geography": None,
-                "market_currency": None,
-                "market_base_year": None,
-                "market_context_missing_reason": "\uc2e0\ub8b0 \uac00\ub2a5\ud55c \uc2dc\uc7a5 \ubb38\ub9e5\uc744 \uc218\uc9d1\ud558\uc9c0 \ubabb\ud588\ub2e4.",
-                "previous_size_year": None,
-                "previous_size_value": None,
-                "previous_size_unit": None,
-                "previous_size_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
-                "current_size_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
-                "recent_growth_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
-                "forecast_cagr_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
-                "historical_cagr_period_years": None,
-            })
+            merged.update(
+                {
+                    "market_taxonomy": score_row.get("market_taxonomy"),
+                    "market_mapping_level": (score_row.get("mapping_level") or "").upper() or None,
+                    "market_mapping_rationale": score_row.get("reason"),
+                    "market_scope_type": "UNRESOLVED",
+                    "market_research_status": "FAILED",
+                    "market_research_status_reason": score_row.get("reason")
+                    or "\uc2dc\uc7a5 \uad00\uce21\uc744 \uc815\uaddc\ud654\ud558\uc9c0 \ubabb\ud588\ub2e4.",
+                    "market_geography": None,
+                    "market_currency": None,
+                    "market_base_year": None,
+                    "market_context_missing_reason": "\uc2e0\ub8b0 \uac00\ub2a5\ud55c \uc2dc\uc7a5 \ubb38\ub9e5\uc744 \uc218\uc9d1\ud558\uc9c0 \ubabb\ud588\ub2e4.",
+                    "previous_size_year": None,
+                    "previous_size_value": None,
+                    "previous_size_unit": None,
+                    "previous_size_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
+                    "current_size_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
+                    "recent_growth_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
+                    "forecast_cagr_missing_reason": "\uc218\uc9d1\ub41c \uc2dc\uc7a5 \uad00\uce21\uc774 \uc5c6\uc5c8\ub2e4.",
+                    "historical_cagr_period_years": None,
+                }
+            )
 
         fields = list(parent) + list(merged)
         values = {**parent, **merged}
+        bundle_hash = digest({"enrichment": enriched, "values": values, "evidence": evidence_row,
+                              "review": review, "market": market_row, "score": score_row})
+        values["input_bundle_sha256"] = bundle_hash
+        values["canonical_content_sha256"] = bundle_hash
+        lines.append(
+            "  SELECT id INTO v_existing FROM block_detail_snapshot WHERE block_id = v_block_id "
+            "AND dataset_version = " + _q(DATASET_VERSION) + " LIMIT 1;"
+        )
+        lines.append(
+            "  IF v_existing IS NOT NULL THEN "
+            "IF (SELECT input_bundle_sha256 FROM block_detail_snapshot WHERE id = v_existing) "
+            "IS DISTINCT FROM " + _q(bundle_hash) + " THEN "
+            "RAISE EXCEPTION 'dataset replay content mismatch for block %', v_block_id; "
+            "END IF; RETURN; END IF;"
+        )
         rendered: list[str] = []
         for field in fields:
             value = values[field]
@@ -401,12 +432,8 @@ def main() -> int:
                     )
                 )
             if market_row.get("market_size") is not None:
-                series.append(
-                    (market_row["base_year"], market_row["market_size"], "USD_BILLION")
-                )
-            for index, (year, value, unit) in enumerate(
-                sorted(series, key=lambda item: item[0]), 1
-            ):
+                series.append((market_row["base_year"], market_row["market_size"], "USD_BILLION"))
+            for index, (year, value, unit) in enumerate(sorted(series, key=lambda item: item[0]), 1):
                 lines.append(
                     "  INSERT INTO block_market_series (snapshot_id, display_order, series_year, "
                     "value, unit) VALUES (snapshot_id, "
@@ -431,10 +458,7 @@ def main() -> int:
             ):
                 if market_row.get(field) is not None:
                     citations.append((metric, value_quote))
-            if (
-                market_row.get("previous_market_size") is not None
-                and market_row.get("market_size") is not None
-            ):
+            if market_row.get("previous_market_size") is not None and market_row.get("market_size") is not None:
                 citations.append(
                     (
                         "RECENT_GROWTH",

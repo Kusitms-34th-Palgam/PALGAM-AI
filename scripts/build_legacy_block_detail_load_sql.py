@@ -23,6 +23,7 @@ from palgam_ai.application.analysis.build_block_detail_v11_load_sql import (
 )
 from palgam_ai.application.analysis.build_block_market_v10_load import build_load_input
 from palgam_ai.application.analysis.build_lg_opportunity_evidence import build_lg_opportunity_evidence
+from palgam_ai.application.analysis.load_enrichment import TEXT_FIELDS, digest, read_enrichment, validate_enrichment
 
 DATASET_VERSION = "legacy-2026-09-22-absolute-v2"
 ANALYZED_AT = "2026-09-22T00:00:00+00:00"
@@ -176,9 +177,7 @@ def _review_row(review: dict, pages: dict[tuple[str, str], dict]) -> dict:
         if subject_kind is None:
             raise ValueError(f"{review['candidate_id']}: unsupported observation kind {item.get('kind')!r}")
         page = pages.get((review["candidate_id"], item["url"])) or {}
-        observations.append(
-            {**item, "kind": subject_kind, "quote": item.get("quote") or _excerpt(page.get("content"))}
-        )
+        observations.append({**item, "kind": subject_kind, "quote": item.get("quote") or _excerpt(page.get("content"))})
     opportunity = build_lg_opportunity_evidence(
         review["candidate_id"],
         observations,
@@ -260,18 +259,14 @@ def _parent(
     components = score_row.get("components") or {}
     values = load_row["values"]
     citation = (load_row.get("citations") or [{}])[0]
-    overall = (
-        None
-        if not ready
-        else _rounded_mean(e5, market_score, opportunity_score)
-    )
+    overall = None if not ready else _rounded_mean(e5, market_score, opportunity_score)
     return {
         "formula_version": "v11",
         "dataset_version": DATASET_VERSION,
         "status": "READY" if ready else "PARTIAL",
         "status_reason": None if ready else "시장 관측이 B 등급이 아니어서 절대 M을 확정하지 못했다.",
         "overall_score": overall,
-        "overall_summary": None,
+        "overall_summary": base["summary"],
         "customer_evidence_score": e5,
         "market_score": market_score,
         "market_size_relative_score": components.get("market_size_score"),
@@ -320,6 +315,7 @@ def main() -> int:
     parser.add_argument("--rejudge", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rollback", action="store_true")
+    parser.add_argument("--enrichment", type=Path, required=True)
     args = parser.parse_args()
     root = args.worktree.resolve()
 
@@ -329,6 +325,9 @@ def main() -> int:
     for case in _load(args.rejudge)["cases"]:
         reviews[case["candidate_id"]] = _rejudged_review(case, root)
     candidate_ids = set(block_map)
+    enrichment = read_enrichment(args.enrichment)
+    if set(enrichment.get("rows", {})) != candidate_ids:
+        raise ValueError("enrichment must cover exactly the mapped candidates")
     if set(reviews) != candidate_ids:
         raise ValueError("reviewed artifacts and the block map must cover the same candidates")
     pages = {
@@ -349,8 +348,7 @@ def main() -> int:
         for path in sorted((root / "docs/research/all-block-details-2026-09-18/complete-inputs").glob("*.json"))
     }
     results = {
-        row["id"]: row
-        for row in _load(root / "docs/research/all-block-details-2026-09-18/results.json")["responses"]
+        row["id"]: row for row in _load(root / "docs/research/all-block-details-2026-09-18/results.json")["responses"]
     }
 
     detail_rows = []
@@ -358,6 +356,7 @@ def main() -> int:
     mapping = {}
     for candidate_id in sorted(candidate_ids):
         base = complete[candidate_id]
+        enriched = validate_enrichment(enrichment, candidate_id)
         review = reviews[candidate_id]
         row = _review_row(review, pages)
         detail_rows.append(
@@ -391,13 +390,40 @@ def main() -> int:
                 "market_series": _market_series(load_by_candidate[candidate_id]),
             }
         )
+        for field in TEXT_FIELDS:
+            detail_rows[-1]["parent"][field] = enriched[field]["text"]
         lg_rows.append(row)
         mapping[candidate_id] = _mapping(review, block_map[candidate_id])
 
     detail = {"schema": "palgam_ai.block_detail_load_bundle.v1", "rows": detail_rows}
     lg = combine_lg_reviews(lg_rows)
     rows = assemble_bundle(detail, v10, lg, mapping)
-    args.output.write_text(render_sql(rows, args.rollback), encoding="utf-8")
+    for row in rows:
+        row["enrichment_sha256"] = digest(enrichment["rows"][row["candidate_id"]])
+    sql = render_sql(rows, args.rollback)
+    block_links = []
+    for row in rows:
+        item = enrichment["rows"][row["candidate_id"]]
+        block_links.append(
+            "UPDATE block SET keywords = '"
+            + json.dumps(item["keywords"], ensure_ascii=False).replace("'", "''")
+            + "'::jsonb, updated_at = now() WHERE id = "
+            + row["block_id"]
+            + " AND keywords = '[]'::jsonb;"
+        )
+        for trend in item["trends"]:
+            block_links.append(
+                "INSERT INTO block_mega_trend (block_id, mega_trend_id, display_order) "
+                "SELECT "
+                + row["block_id"]
+                + ", id, "
+                + str(trend["display_order"])
+                + " FROM mega_trend WHERE code = '"
+                + trend["code"]
+                + "' ON CONFLICT (block_id, mega_trend_id) DO NOTHING;"
+            )
+    sql = sql.replace("BEGIN;\n", "BEGIN;\n" + "\n".join(block_links) + "\n", 1)
+    args.output.write_text(sql, encoding="utf-8")
     print(f"wrote {args.output} ({len(rows)} rows)")
     return 0
 
